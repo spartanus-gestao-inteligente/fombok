@@ -121,7 +121,7 @@ void main() {
         expectedRegistryOutput,
       );
       expect(fombokRegistrySource, 'fombok.yaml');
-      expect(fombokRegenerateCommand, 'dart run fombok start -g');
+      expect(fombokRegenerateCommand, 'flutter pub run fombok start -g');
     });
 
     test('the registry builder writes into the decided folder', () {

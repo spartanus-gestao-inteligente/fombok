@@ -24,7 +24,7 @@ void main() {
         lessThan(code.indexOf('features__user__model')),
       );
       expect(code, contains('GENERATED CODE - DO NOT MODIFY BY HAND'));
-      expect(code, contains('dart run fombok start -g'));
+      expect(code, contains('flutter pub run fombok start -g'));
     });
 
     test('an empty configuration still produces a valid registry', () {

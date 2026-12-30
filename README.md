@@ -32,7 +32,7 @@ becomes the reference.
    first generation pass:
 
    ```sh
-   dart run fombok start -g
+   flutter pub run fombok start -g
    ```
 
 3. Enable a class in `fombok.yaml` and save. Every switch starts off, so
@@ -44,7 +44,7 @@ becomes the reference.
        yes: true
    ```
 
-Then run `dart run fombok start` to watch the project and regenerate on save.
+Then run `flutter pub run fombok start` to watch the project and regenerate on save.
 Control C ends the watcher; there is no stop command. The generated code lives
 in `lib/fombok_generated/` and the application imports only
 `lib/fombok_generated/fombok_registry.dart`.
@@ -288,7 +288,7 @@ idempotently, preserving every other editor setting, comment and file. Hiding
 is cosmetic and per machine: it does not stop `dart format`, `dart analyze`,
 search or Go to File from reaching the files. A project without VS Code or
 Android Studio simply sees a normal folder and loses nothing. Deleting the
-folder by accident is recovered by running `dart run build_runner build`
+folder by accident is recovered by running `flutter pub run build_runner build`
 again.
 
 ## Removal: the three replaced packages cannot coexist
@@ -352,7 +352,7 @@ generated API client and the field descriptors:
 ```sh
 cd example
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+flutter pub run build_runner build --delete-conflicting-outputs
 flutter run
 ```
 
@@ -416,7 +416,7 @@ The generated code under `lib/fombok_generated` is not committed (decision
 0039), so a fresh clone generates it before running the suite:
 
     flutter pub get
-    dart run build_runner build
+    flutter pub run build_runner build
     flutter analyze
     flutter test
 

@@ -5,7 +5,7 @@
 library;
 
 /// The command that regenerates a file, shown in the header.
-const String fombokRegenerateCommand = 'dart run fombok start -g';
+const String fombokRegenerateCommand = 'flutter pub run fombok start -g';
 
 /// The generated header for [sourcePath] (a path relative to the project
 /// root, or [fombokRegistrySource] for the registry).

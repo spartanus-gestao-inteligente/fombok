@@ -25,7 +25,7 @@ checkout generates it first, and the generator must be rerun after a model, a
 client, the configuration or a generator template changes:
 
 ```sh
-dart run build_runner build --delete-conflicting-outputs
+flutter pub run build_runner build --delete-conflicting-outputs
 ```
 
 The same step runs in CI before analysis and tests.
@@ -47,7 +47,7 @@ When a generated shape changes on purpose, regenerate the working tree and
 update the golden files together with the generator change:
 
 ```sh
-dart run build_runner build --delete-conflicting-outputs
+flutter pub run build_runner build --delete-conflicting-outputs
 cp lib/fombok_generated/example__user_model.generated.dart \
    test/golden/example__user_model.generated.dart.golden
 ```
@@ -62,7 +62,7 @@ generates its own code:
 ```sh
 cd example
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+flutter pub run build_runner build --delete-conflicting-outputs
 flutter run
 ```
 
