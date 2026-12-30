@@ -73,9 +73,9 @@ FombokCurrencyInfo _withCode(FombokCurrencyInfo info, String code) =>
 FombokLocale _localeOf(String tag) =>
     FombokLocale.tryParse(tag) ?? FombokLocale.ptBr;
 
-/// CPF rule built on [Cpf]: mask `000.000.000-00`, parse to 11 digits.
+/// CPF rule built on [FombokCpf]: mask `000.000.000-00`, parse to 11 digits.
 abstract final class FombokCpfRule {
-  static String formatInput(String raw) => Cpf.mask(raw);
+  static String formatInput(String raw) => FombokCpf.mask(raw);
 
   static String? parse(String raw) {
     final digits = _digitsOnly(raw, limit: 11);
@@ -85,10 +85,10 @@ abstract final class FombokCpfRule {
   static String formatOutput(Object? value) {
     if (value == null) return '';
     final digits = _digitsOnly(value.toString(), limit: 11);
-    return digits.length == 11 ? Cpf.format(digits) : value.toString();
+    return digits.length == 11 ? FombokCpf.format(digits) : value.toString();
   }
 
-  static bool isValid(String raw) => Cpf.isValid(raw);
+  static bool isValid(String raw) => FombokCpf.isValid(raw);
 
   static List<String> validate(Object? value) {
     if (value == null || value.toString().trim().isEmpty) {
@@ -98,13 +98,13 @@ abstract final class FombokCpfRule {
     if (digits.length != 11) {
       return const ['cpf.format'];
     }
-    return Cpf.isValid(digits) ? const [] : const ['cpf.invalid'];
+    return FombokCpf.isValid(digits) ? const [] : const ['cpf.invalid'];
   }
 }
 
-/// CNPJ rule built on [Cnpj], numeric and 2026 alphanumeric.
+/// CNPJ rule built on [FombokCnpj], numeric and 2026 alphanumeric.
 abstract final class FombokCnpjRule {
-  static String formatInput(String raw) => Cnpj.mask(raw);
+  static String formatInput(String raw) => FombokCnpj.mask(raw);
 
   static String? parse(String raw) {
     final text = _alnumUpper(raw);
@@ -114,10 +114,10 @@ abstract final class FombokCnpjRule {
   static String formatOutput(Object? value) {
     if (value == null) return '';
     final text = _alnumUpper(value.toString());
-    return text.length == 14 ? Cnpj.format(text) : value.toString();
+    return text.length == 14 ? FombokCnpj.format(text) : value.toString();
   }
 
-  static bool isValid(String raw) => Cnpj.isValid(raw);
+  static bool isValid(String raw) => FombokCnpj.isValid(raw);
 
   static List<String> validate(Object? value) {
     if (value == null || value.toString().trim().isEmpty) {
@@ -127,12 +127,12 @@ abstract final class FombokCnpjRule {
     if (text.length != 14) {
       return const ['cnpj.format'];
     }
-    return Cnpj.isValid(text) ? const [] : const ['cnpj.invalid'];
+    return FombokCnpj.isValid(text) ? const [] : const ['cnpj.invalid'];
   }
 }
 
 /// Phone rule built on [FombokPhoneNumber]: libphonenumber validation and the
-/// AsYouType formatter, parameterized by the locale of `@FombokPhone`.
+/// AsYouType formatter, parameterized by the locale of `@Phone`.
 abstract final class FombokPhoneRule {
   static String formatInput(String raw, {String locale = 'pt-BR'}) =>
       FombokPhoneNumber.formatAsYouType(raw, locale: _localeOf(locale));
@@ -187,7 +187,7 @@ abstract final class FombokEmailRule {
 }
 
 /// Postal code rule built on [FombokPostalCodeValue], parameterized by the
-/// locale of `@FombokPostalCode`.
+/// locale of `@PostalCode`.
 abstract final class FombokPostalCodeRule {
   static String formatInput(String raw, {String locale = 'pt-BR'}) =>
       FombokPostalCodeValue.mask(raw, _localeOf(locale));
@@ -242,8 +242,8 @@ abstract final class FombokPostalCodeRule {
   }
 }
 
-/// Money rule built on [Money] and [FombokCurrencyInfo], parameterized by the
-/// currency and the scale of `@FombokMoney`.
+/// FombokMoney rule built on [FombokMoney] and [FombokCurrencyInfo], parameterized by the
+/// currency and the scale of `@Money`.
 abstract final class FombokMoneyRule {
   static String formatInput(
     String raw, {
@@ -294,10 +294,10 @@ abstract final class FombokMoneyRule {
     int scale = 2,
   }) {
     if (value == null) return '';
-    final wire = value is Money ? value.toWireString() : value.toString();
-    final Money parsed;
+    final wire = value is FombokMoney ? value.toWireString() : value.toString();
+    final FombokMoney parsed;
     try {
-      parsed = Money.parse(wire, currency: currency);
+      parsed = FombokMoney.parse(wire, currency: currency);
     } on FormatException {
       return wire;
     }
@@ -327,14 +327,14 @@ abstract final class FombokMoneyRule {
     if (value == null || value.toString().trim().isEmpty) {
       return const [];
     }
-    if (value is Money) {
+    if (value is FombokMoney) {
       return const [];
     }
     if (value is double) {
       return const ['money.double'];
     }
     try {
-      Money.parse(value.toString(), currency: currency);
+      FombokMoney.parse(value.toString(), currency: currency);
       return const [];
     } on FormatException {
       return const ['money.invalid'];
@@ -343,7 +343,7 @@ abstract final class FombokMoneyRule {
 }
 
 /// Date rule built on the core date types, parameterized by the pattern of
-/// `@FombokDate`.
+/// `@Date`.
 abstract final class FombokDateRule {
   static List<String> _tokens(String pattern) =>
       pattern.split(RegExp(r'[/\-.]'));
@@ -506,145 +506,145 @@ class _FombokDocumentRule {
 
 final _FombokDocumentRule _ssnRule = _FombokDocumentRule(
   code: 'ssn',
-  mask: Ssn.mask,
-  format: Ssn.format,
-  isValid: Ssn.isValid,
+  mask: FombokSsn.mask,
+  format: FombokSsn.format,
+  isValid: FombokSsn.isValid,
   clean: _digitsOnly,
   expectedLength: 9,
 );
 
-/// SSN rule built on [Ssn] (United States, structural only).
+/// SSN rule built on [FombokSsn] (United States, structural only).
 abstract final class FombokSsnRule {
   static String formatInput(String raw) => _ssnRule.formatInput(raw);
   static String? parse(String raw) => _ssnRule.parse(raw);
   static String formatOutput(Object? value) => _ssnRule.formatOutput(value);
-  static bool isValid(String raw) => Ssn.isValid(raw);
+  static bool isValid(String raw) => FombokSsn.isValid(raw);
   static List<String> validate(Object? value) => _ssnRule.validate(value);
 }
 
 final _FombokDocumentRule _einRule = _FombokDocumentRule(
   code: 'ein',
-  mask: Ein.mask,
-  format: Ein.format,
-  isValid: Ein.isValid,
+  mask: FombokEin.mask,
+  format: FombokEin.format,
+  isValid: FombokEin.isValid,
   clean: _digitsOnly,
   expectedLength: 9,
 );
 
-/// EIN rule built on [Ein] (United States).
+/// EIN rule built on [FombokEin] (United States).
 abstract final class FombokEinRule {
   static String formatInput(String raw) => _einRule.formatInput(raw);
   static String? parse(String raw) => _einRule.parse(raw);
   static String formatOutput(Object? value) => _einRule.formatOutput(value);
-  static bool isValid(String raw) => Ein.isValid(raw);
+  static bool isValid(String raw) => FombokEin.isValid(raw);
   static List<String> validate(Object? value) => _einRule.validate(value);
 }
 
 final _FombokDocumentRule _dniRule = _FombokDocumentRule(
   code: 'dni',
-  mask: Dni.mask,
-  format: Dni.format,
-  isValid: Dni.isValid,
+  mask: FombokDni.mask,
+  format: FombokDni.format,
+  isValid: FombokDni.isValid,
   clean: _alnumUpper,
   expectedLength: 9,
 );
 
-/// DNI rule built on [Dni] (Spain).
+/// DNI rule built on [FombokDni] (Spain).
 abstract final class FombokDniRule {
   static String formatInput(String raw) => _dniRule.formatInput(raw);
   static String? parse(String raw) => _dniRule.parse(raw);
   static String formatOutput(Object? value) => _dniRule.formatOutput(value);
-  static bool isValid(String raw) => Dni.isValid(raw);
+  static bool isValid(String raw) => FombokDni.isValid(raw);
   static List<String> validate(Object? value) => _dniRule.validate(value);
 }
 
 final _FombokDocumentRule _nieRule = _FombokDocumentRule(
   code: 'nie',
-  mask: Nie.mask,
-  format: Nie.format,
-  isValid: Nie.isValid,
+  mask: FombokNie.mask,
+  format: FombokNie.format,
+  isValid: FombokNie.isValid,
   clean: _alnumUpper,
   expectedLength: 9,
 );
 
-/// NIE rule built on [Nie] (Spain).
+/// NIE rule built on [FombokNie] (Spain).
 abstract final class FombokNieRule {
   static String formatInput(String raw) => _nieRule.formatInput(raw);
   static String? parse(String raw) => _nieRule.parse(raw);
   static String formatOutput(Object? value) => _nieRule.formatOutput(value);
-  static bool isValid(String raw) => Nie.isValid(raw);
+  static bool isValid(String raw) => FombokNie.isValid(raw);
   static List<String> validate(Object? value) => _nieRule.validate(value);
 }
 
 final _FombokDocumentRule _sirenRule = _FombokDocumentRule(
   code: 'siren',
-  mask: Siren.mask,
-  format: Siren.format,
-  isValid: Siren.isValid,
+  mask: FombokSiren.mask,
+  format: FombokSiren.format,
+  isValid: FombokSiren.isValid,
   clean: _digitsOnly,
   expectedLength: 9,
 );
 
-/// SIREN rule built on [Siren] (France).
+/// SIREN rule built on [FombokSiren] (France).
 abstract final class FombokSirenRule {
   static String formatInput(String raw) => _sirenRule.formatInput(raw);
   static String? parse(String raw) => _sirenRule.parse(raw);
   static String formatOutput(Object? value) => _sirenRule.formatOutput(value);
-  static bool isValid(String raw) => Siren.isValid(raw);
+  static bool isValid(String raw) => FombokSiren.isValid(raw);
   static List<String> validate(Object? value) => _sirenRule.validate(value);
 }
 
 final _FombokDocumentRule _siretRule = _FombokDocumentRule(
   code: 'siret',
-  mask: Siret.mask,
-  format: Siret.format,
-  isValid: Siret.isValid,
+  mask: FombokSiret.mask,
+  format: FombokSiret.format,
+  isValid: FombokSiret.isValid,
   clean: _digitsOnly,
   expectedLength: 14,
 );
 
-/// SIRET rule built on [Siret] (France).
+/// SIRET rule built on [FombokSiret] (France).
 abstract final class FombokSiretRule {
   static String formatInput(String raw) => _siretRule.formatInput(raw);
   static String? parse(String raw) => _siretRule.parse(raw);
   static String formatOutput(Object? value) => _siretRule.formatOutput(value);
-  static bool isValid(String raw) => Siret.isValid(raw);
+  static bool isValid(String raw) => FombokSiret.isValid(raw);
   static List<String> validate(Object? value) => _siretRule.validate(value);
 }
 
 final _FombokDocumentRule _jpRule = _FombokDocumentRule(
   code: 'jpCorporateNumber',
-  mask: JpCorporateNumber.mask,
-  format: JpCorporateNumber.format,
-  isValid: JpCorporateNumber.isValid,
+  mask: FombokJpCorporateNumber.mask,
+  format: FombokJpCorporateNumber.format,
+  isValid: FombokJpCorporateNumber.isValid,
   clean: _digitsOnly,
   expectedLength: 13,
 );
 
-/// Japanese corporate number rule built on [JpCorporateNumber].
+/// Japanese corporate number rule built on [FombokJpCorporateNumber].
 abstract final class FombokJpCorporateNumberRule {
   static String formatInput(String raw) => _jpRule.formatInput(raw);
   static String? parse(String raw) => _jpRule.parse(raw);
   static String formatOutput(Object? value) => _jpRule.formatOutput(value);
-  static bool isValid(String raw) => JpCorporateNumber.isValid(raw);
+  static bool isValid(String raw) => FombokJpCorporateNumber.isValid(raw);
   static List<String> validate(Object? value) => _jpRule.validate(value);
 }
 
 final _FombokDocumentRule _cnRule = _FombokDocumentRule(
   code: 'cnUnifiedSocialCreditCode',
-  mask: CnUnifiedSocialCreditCode.mask,
-  format: CnUnifiedSocialCreditCode.format,
-  isValid: CnUnifiedSocialCreditCode.isValid,
+  mask: FombokCnUnifiedSocialCreditCode.mask,
+  format: FombokCnUnifiedSocialCreditCode.format,
+  isValid: FombokCnUnifiedSocialCreditCode.isValid,
   clean: _alnumUpper,
   expectedLength: 18,
 );
 
 /// Chinese unified social credit code rule built on
-/// [CnUnifiedSocialCreditCode].
+/// [FombokCnUnifiedSocialCreditCode].
 abstract final class FombokCnUnifiedSocialCreditCodeRule {
   static String formatInput(String raw) => _cnRule.formatInput(raw);
   static String? parse(String raw) => _cnRule.parse(raw);
   static String formatOutput(Object? value) => _cnRule.formatOutput(value);
-  static bool isValid(String raw) => CnUnifiedSocialCreditCode.isValid(raw);
+  static bool isValid(String raw) => FombokCnUnifiedSocialCreditCode.isValid(raw);
   static List<String> validate(Object? value) => _cnRule.validate(value);
 }

@@ -4,8 +4,8 @@ import 'document_utils.dart';
 ///
 /// Source: Receita Federal do Brasil, CPF check digits by modulo 11 over the
 /// first nine digits (two check digits), rejecting a repeated sequence.
-class Cpf {
-  const Cpf._(this.value);
+class FombokCpf {
+  const FombokCpf._(this.value);
 
   /// Canonical value: 11 digits.
   final String value;
@@ -17,12 +17,12 @@ class Cpf {
 
   /// Parses [input] accepting the formatted or the raw form, or returns null
   /// when the CPF is invalid.
-  static Cpf? tryParse(String input) {
+  static FombokCpf? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
       return null;
     }
-    return Cpf._(digits);
+    return FombokCpf._(digits);
   }
 
   static bool isValid(String input) =>
@@ -68,7 +68,7 @@ class Cpf {
 
   @override
   bool operator ==(Object other) =>
-      other is Cpf && other.value == value;
+      other is FombokCpf && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

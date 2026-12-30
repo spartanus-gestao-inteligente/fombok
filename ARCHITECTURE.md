@@ -34,7 +34,7 @@ lib/
     enum/                enum codec runtime
     field/               field descriptors and locale-aware field rules
     locale/              six-locale value objects and validators
-    money/               Money value object and mapper
+    money/               FombokMoney value object and mapper
     naming/              deterministic generated file names
     page/                Spring Data Page envelope
     runtime/             shared mapper registration

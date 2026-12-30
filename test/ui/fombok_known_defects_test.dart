@@ -37,7 +37,7 @@ void main() {
 
     // Defect: lib/src/field/fombok_field_rules.dart:304-316,
     // FombokMoneyRule.formatOutput throws FormatException on text that
-    // Money.parse rejects, and FombokTextField calls it from initState
+    // FombokMoney.parse rejects, and FombokTextField calls it from initState
     // (lib/src/ui/input/fombok_text_field.dart:130) without protection, so
     // the widget crashes for initialValue 'abc' or '12,34'. Every other type
     // shows the text as given.

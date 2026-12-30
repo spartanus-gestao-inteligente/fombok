@@ -10,8 +10,8 @@ import 'document_utils.dart';
 ///
 /// Collecting an SSN carries privacy obligations: see the privacy note in the
 /// README of decision 0030.
-class Ssn {
-  const Ssn._(this.value);
+class FombokSsn {
+  const FombokSsn._(this.value);
 
   /// Canonical value: nine digits.
   final String value;
@@ -41,12 +41,12 @@ class Ssn {
     '987654329',
   };
 
-  static Ssn? tryParse(String input) {
+  static FombokSsn? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
       return null;
     }
-    return Ssn._(digits);
+    return FombokSsn._(digits);
   }
 
   static bool isValid(String input) =>
@@ -89,7 +89,7 @@ class Ssn {
 
   @override
   bool operator ==(Object other) =>
-      other is Ssn && other.value == value;
+      other is FombokSsn && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

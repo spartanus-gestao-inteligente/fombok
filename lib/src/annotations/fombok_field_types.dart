@@ -1,19 +1,22 @@
-/// Type and mask binding annotations on the model (decisions 0033 and 0035).
+/// Type and mask binding annotations on the model (decisions 0033, 0035 and
+/// 0066).
 ///
 /// One short annotation per type binds the attribute to a type, and the type
-/// brings the mask, the formatting, the parsing and the check. The common case
-/// has no parameter at all, because the rule comes from the type itself;
-/// parameters exist only as an escape hatch (custom message, optional field).
-/// The generator emits, per annotated field, a field descriptor that the
-/// input widget consumes. The binding never authorises generation: that
-/// stays with fombok.yaml (decision 0018).
+/// brings the mask, the formatting, the parsing and the check. The short names
+/// live inside a class marked `@FombokModel` (decision 0066): the class
+/// annotation declares the model managed by Fombok, so the field annotations
+/// do not need a prefix. The common case has no parameter at all, because the
+/// rule comes from the type itself; parameters exist only as an escape hatch
+/// (custom message, optional field). The generator emits, per annotated
+/// field, a field descriptor that the input widget consumes. The binding
+/// never authorises generation: that stays with fombok.yaml (decision 0018).
 library;
 
 /// Binds the field to a CPF, the Brazilian individual document.
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokCpf {
-  const FombokCpf({this.message, this.optional = false});
+class Cpf {
+  const Cpf({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -23,8 +26,8 @@ class FombokCpf {
 /// accepts both the numeric and the alphanumeric format of 2026).
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokCnpj {
-  const FombokCnpj({this.message, this.optional = false});
+class Cnpj {
+  const Cnpj({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -33,8 +36,8 @@ class FombokCnpj {
 /// Binds the field to a phone number with the format and the mask of a locale.
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokPhone {
-  const FombokPhone({
+class Phone {
+  const Phone({
     this.locale = 'pt-BR',
     this.message,
     this.optional = false,
@@ -49,9 +52,9 @@ class FombokPhone {
 /// Binds the field to a monetary amount, read and written as a plain decimal
 /// string without ever passing through a `double` (decision 0042).
 ///
-/// The Dart field type must be `Money` or `Money?`.
-class FombokMoney {
-  const FombokMoney({
+/// The Dart field type must be `FombokMoney` or `FombokMoney?`.
+class Money {
+  const Money({
     this.currency = 'BRL',
     this.scale = 2,
     this.message,
@@ -73,8 +76,8 @@ class FombokMoney {
 /// The Dart field type must be `FombokLocalDate`, `FombokLocalDateTime` or
 /// `String`. The wire value stays ISO-8601 (`yyyy-MM-dd`) regardless of the
 /// locale; the pattern is only the screen mask and format.
-class FombokDate {
-  const FombokDate({
+class Date {
+  const Date({
     this.pattern,
     this.locale = 'pt-BR',
     this.message,
@@ -96,8 +99,8 @@ class FombokDate {
 /// 0032: format only, one global rule for every locale).
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokEmail {
-  const FombokEmail({this.message, this.optional = false});
+class Email {
+  const Email({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -106,8 +109,8 @@ class FombokEmail {
 /// Binds the field to a postal code of a locale, CEP in Brazil by default.
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokPostalCode {
-  const FombokPostalCode({
+class PostalCode {
+  const PostalCode({
     this.locale = 'pt-BR',
     this.message,
     this.optional = false,
@@ -121,8 +124,8 @@ class FombokPostalCode {
 /// Binds the field to a United States Social Security Number (SSN).
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokSsn {
-  const FombokSsn({this.message, this.optional = false});
+class Ssn {
+  const Ssn({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -131,8 +134,8 @@ class FombokSsn {
 /// Binds the field to a United States Employer Identification Number (EIN).
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokEin {
-  const FombokEin({this.message, this.optional = false});
+class Ein {
+  const Ein({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -141,8 +144,8 @@ class FombokEin {
 /// Binds the field to a Spanish National Identity Document (DNI).
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokDni {
-  const FombokDni({this.message, this.optional = false});
+class Dni {
+  const Dni({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -151,8 +154,8 @@ class FombokDni {
 /// Binds the field to a Spanish Foreigner Identity Number (NIE).
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokNie {
-  const FombokNie({this.message, this.optional = false});
+class Nie {
+  const Nie({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -161,8 +164,8 @@ class FombokNie {
 /// Binds the field to a French SIREN company identifier.
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokSiren {
-  const FombokSiren({this.message, this.optional = false});
+class Siren {
+  const Siren({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -171,8 +174,8 @@ class FombokSiren {
 /// Binds the field to a French SIRET establishment identifier.
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokSiret {
-  const FombokSiret({this.message, this.optional = false});
+class Siret {
+  const Siret({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -181,8 +184,8 @@ class FombokSiret {
 /// Binds the field to a Japanese corporate number (13 digits).
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokJpCorporateNumber {
-  const FombokJpCorporateNumber({this.message, this.optional = false});
+class JpCorporateNumber {
+  const JpCorporateNumber({this.message, this.optional = false});
 
   final String? message;
   final bool optional;
@@ -191,8 +194,8 @@ class FombokJpCorporateNumber {
 /// Binds the field to a Chinese unified social credit code (18 characters).
 ///
 /// The Dart field type must be `String` or `String?`.
-class FombokCnUnifiedSocialCreditCode {
-  const FombokCnUnifiedSocialCreditCode({this.message, this.optional = false});
+class CnUnifiedSocialCreditCode {
+  const CnUnifiedSocialCreditCode({this.message, this.optional = false});
 
   final String? message;
   final bool optional;

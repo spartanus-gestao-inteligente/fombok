@@ -10,7 +10,9 @@ library;
 import 'src/page/fombok_page.dart' show FombokPage;
 
 export 'src/annotations/fombok_constraints.dart';
+export 'src/annotations/fombok_enum.dart';
 export 'src/annotations/fombok_field_types.dart';
+export 'src/annotations/fombok_model.dart';
 export 'src/date/fombok_dates.dart';
 export 'src/enum/fombok_enum_mapper.dart';
 export 'src/field/fombok_field_descriptor.dart';

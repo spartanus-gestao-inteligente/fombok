@@ -95,7 +95,7 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
             ),
             const SizedBox(height: 12),
             Text(
-              'CPF valid: ${Cpf.isValid(_order.cpf ?? '')}, '
+              'CPF valid: ${FombokCpf.isValid(_order.cpf ?? '')}, '
               'CEP: ${FombokPostalCodeValue.format('01310100', FombokLocale.ptBr)}',
             ),
           ],

@@ -8,8 +8,8 @@ import 'document_utils.dart';
 /// the six digit administrative division, positions 9 to 17 the subject
 /// identifier and position 18 the check character computed modulo 31 with the
 /// weights 1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28.
-class CnUnifiedSocialCreditCode {
-  const CnUnifiedSocialCreditCode._(this.value);
+class FombokCnUnifiedSocialCreditCode {
+  const FombokCnUnifiedSocialCreditCode._(this.value);
 
   /// Canonical value: 18 uppercase characters.
   final String value;
@@ -39,12 +39,12 @@ class CnUnifiedSocialCreditCode {
     28,
   ];
 
-  static CnUnifiedSocialCreditCode? tryParse(String input) {
+  static FombokCnUnifiedSocialCreditCode? tryParse(String input) {
     final normalised = DocumentUtils.alnumUpper(input);
     if (!isValidNormalised(normalised)) {
       return null;
     }
-    return CnUnifiedSocialCreditCode._(normalised);
+    return FombokCnUnifiedSocialCreditCode._(normalised);
   }
 
   static bool isValid(String input) =>
@@ -90,7 +90,7 @@ class CnUnifiedSocialCreditCode {
 
   @override
   bool operator ==(Object other) =>
-      other is CnUnifiedSocialCreditCode && other.value == value;
+      other is FombokCnUnifiedSocialCreditCode && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

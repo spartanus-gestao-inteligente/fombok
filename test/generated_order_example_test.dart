@@ -58,7 +58,7 @@ void main() {
       expect(order.status, PaymentStatus.pendingPayment);
       expect(order.standing, CustomerStanding.active);
       expect(order.cpf, '52998224725');
-      expect(order.total, Money.parse('199.90'));
+      expect(order.total, FombokMoney.parse('199.90'));
       expect(order.total!.minorUnits, BigInt.from(19990));
       expect(order.createdAt, FombokLocalDate.parse('2026-12-29'));
       expect(order.contactEmail, 'ada@example.com');
@@ -133,7 +133,7 @@ void main() {
       expect(total.currency, 'BRL');
       expect(total.scale, 2);
       expect(total.parse('1.234,56'), '1234.56');
-      expect(total.format(Money.parse('199.90')), '199,90');
+      expect(total.format(FombokMoney.parse('199.90')), '199,90');
 
       final createdAt =
           exampleOrderModelFombokFieldDescriptors['Order.createdAt']!;
@@ -158,8 +158,7 @@ void main() {
       expect(email.validate(null), isEmpty);
       expect(email.validate('ada@example.com'), isEmpty);
       final violations = email.validate('ada@');
-      expect(violations, contains('email'));
-      expect(violations, contains('email.invalid'));
+      expect(violations, ['email.invalid']);
     });
   });
 }

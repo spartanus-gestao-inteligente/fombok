@@ -33,7 +33,7 @@ void main() {
   group('fombokFieldTypeMismatch', () {
     test('an int with the CPF binding is a readable generation error', () {
       final message = fombokFieldTypeMismatch(
-        annotation: 'FombokCpf',
+        annotation: 'Cpf',
         fieldType: 'int',
         sourcePath: 'lib/example/person.dart',
         className: 'Person',
@@ -42,7 +42,7 @@ void main() {
       expect(message, isNotNull);
       expect(message, contains('lib/example/person.dart'));
       expect(message, contains('Person.cpf'));
-      expect(message, contains('@FombokCpf'));
+      expect(message, contains('@Cpf'));
       expect(message, contains('String'));
       expect(message, contains('int'));
     });
@@ -50,7 +50,7 @@ void main() {
     test('compatible types pass, nullable or not', () {
       expect(
         fombokFieldTypeMismatch(
-          annotation: 'FombokCpf',
+          annotation: 'Cpf',
           fieldType: 'String',
           sourcePath: 'lib/person.dart',
           className: 'Person',
@@ -60,7 +60,7 @@ void main() {
       );
       expect(
         fombokFieldTypeMismatch(
-          annotation: 'FombokCpf',
+          annotation: 'Cpf',
           fieldType: 'String?',
           sourcePath: 'lib/person.dart',
           className: 'Person',
@@ -70,10 +70,10 @@ void main() {
       );
     });
 
-    test('money binds to Money and rejects String', () {
+    test('money binds to FombokMoney and rejects String', () {
       expect(
         fombokFieldTypeMismatch(
-          annotation: 'FombokMoney',
+          annotation: 'Money',
           fieldType: 'String',
           sourcePath: 'lib/order.dart',
           className: 'Order',
@@ -83,8 +83,8 @@ void main() {
       );
       expect(
         fombokFieldTypeMismatch(
-          annotation: 'FombokMoney',
-          fieldType: 'Money?',
+          annotation: 'Money',
+          fieldType: 'FombokMoney?',
           sourcePath: 'lib/order.dart',
           className: 'Order',
           fieldName: 'total',
@@ -97,7 +97,7 @@ void main() {
       for (final type in ['FombokLocalDate', 'FombokLocalDateTime', 'String']) {
         expect(
           fombokFieldTypeMismatch(
-            annotation: 'FombokDate',
+            annotation: 'Date',
             fieldType: type,
             sourcePath: 'lib/order.dart',
             className: 'Order',
@@ -108,7 +108,7 @@ void main() {
       }
       expect(
         fombokFieldTypeMismatch(
-          annotation: 'FombokDate',
+          annotation: 'Date',
           fieldType: 'DateTime',
           sourcePath: 'lib/order.dart',
           className: 'Order',

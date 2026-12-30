@@ -3,7 +3,7 @@ import 'package:fombok/src/locale/phone/fombok_phone_number.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('FombokPhone', () {
+  group('Phone', () {
     test('parses Brazil, exposes DDI and DDD and both formats', () {
       final phone = FombokPhoneNumber.tryParse(
         '(11) 98765-4321',

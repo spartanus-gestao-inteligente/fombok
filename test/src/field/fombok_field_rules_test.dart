@@ -125,7 +125,7 @@ void main() {
 
     test('formats a wire value for display', () {
       expect(FombokMoneyRule.formatOutput('1234.56'), '1.234,56');
-      expect(FombokMoneyRule.formatOutput(Money.parse('19.90')), '19,90');
+      expect(FombokMoneyRule.formatOutput(FombokMoney.parse('19.90')), '19,90');
     });
 
     test('returns the original text when it is not a plain decimal', () {

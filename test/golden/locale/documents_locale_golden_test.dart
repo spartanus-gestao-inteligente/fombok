@@ -4,7 +4,7 @@
 /// unified social credit code), plus the registry of documents per locale.
 ///
 /// Every expected value was derived from the official rule cited by the
-/// validator itself (`Cpf.source` and so on) and computed independently,
+/// validator itself (`FombokCpf.source` and so on) and computed independently,
 /// never copied from the implementation. Sources consulted on 2026-12-30:
 ///
 /// - CPF and CNPJ: Receita Federal do Brasil, "CNPJ alfanumerico, perguntas
@@ -546,17 +546,17 @@ void main() {
       'unified social credit code': '91350100m000100y43',
     };
     final masks = <String, String Function(String)>{
-      'cpf': Cpf.mask,
-      'cnpj alphanumeric': Cnpj.mask,
-      'cnpj numeric': Cnpj.mask,
-      'ssn': Ssn.mask,
-      'ein': Ein.mask,
-      'dni': Dni.mask,
-      'nie': Nie.mask,
-      'siren': Siren.mask,
-      'siret': Siret.mask,
-      'corporate number': JpCorporateNumber.mask,
-      'unified social credit code': CnUnifiedSocialCreditCode.mask,
+      'cpf': FombokCpf.mask,
+      'cnpj alphanumeric': FombokCnpj.mask,
+      'cnpj numeric': FombokCnpj.mask,
+      'ssn': FombokSsn.mask,
+      'ein': FombokEin.mask,
+      'dni': FombokDni.mask,
+      'nie': FombokNie.mask,
+      'siren': FombokSiren.mask,
+      'siret': FombokSiret.mask,
+      'corporate number': FombokJpCorporateNumber.mask,
+      'unified social credit code': FombokCnUnifiedSocialCreditCode.mask,
     };
     final rows = <String>[];
     for (final entry in samples.entries) {
@@ -582,61 +582,61 @@ void main() {
 }
 
 String _describeCpf(String input) {
-  final parsed = Cpf.tryParse(input);
-  return 'valid=${Cpf.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${Cpf.format(input)}" mask="${Cpf.mask(input)}"';
+  final parsed = FombokCpf.tryParse(input);
+  return 'valid=${FombokCpf.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokCpf.format(input)}" mask="${FombokCpf.mask(input)}"';
 }
 
 String _describeCnpj(String input) {
-  final parsed = Cnpj.tryParse(input);
-  return 'valid=${Cnpj.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${Cnpj.format(input)}" mask="${Cnpj.mask(input)}"';
+  final parsed = FombokCnpj.tryParse(input);
+  return 'valid=${FombokCnpj.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokCnpj.format(input)}" mask="${FombokCnpj.mask(input)}"';
 }
 
 String _describeSsn(String input) {
-  final parsed = Ssn.tryParse(input);
-  return 'valid=${Ssn.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${Ssn.format(input)}" mask="${Ssn.mask(input)}"';
+  final parsed = FombokSsn.tryParse(input);
+  return 'valid=${FombokSsn.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokSsn.format(input)}" mask="${FombokSsn.mask(input)}"';
 }
 
 String _describeEin(String input) {
-  final parsed = Ein.tryParse(input);
-  return 'valid=${Ein.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${Ein.format(input)}" mask="${Ein.mask(input)}"';
+  final parsed = FombokEin.tryParse(input);
+  return 'valid=${FombokEin.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokEin.format(input)}" mask="${FombokEin.mask(input)}"';
 }
 
 String _describeDni(String input) {
-  final parsed = Dni.tryParse(input);
-  return 'valid=${Dni.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${Dni.format(input)}" mask="${Dni.mask(input)}"';
+  final parsed = FombokDni.tryParse(input);
+  return 'valid=${FombokDni.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokDni.format(input)}" mask="${FombokDni.mask(input)}"';
 }
 
 String _describeNie(String input) {
-  final parsed = Nie.tryParse(input);
-  return 'valid=${Nie.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${Nie.format(input)}" mask="${Nie.mask(input)}"';
+  final parsed = FombokNie.tryParse(input);
+  return 'valid=${FombokNie.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokNie.format(input)}" mask="${FombokNie.mask(input)}"';
 }
 
 String _describeSiren(String input) {
-  final parsed = Siren.tryParse(input);
-  return 'valid=${Siren.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${Siren.format(input)}" mask="${Siren.mask(input)}"';
+  final parsed = FombokSiren.tryParse(input);
+  return 'valid=${FombokSiren.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokSiren.format(input)}" mask="${FombokSiren.mask(input)}"';
 }
 
 String _describeSiret(String input) {
-  final parsed = Siret.tryParse(input);
-  return 'valid=${Siret.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${Siret.format(input)}" mask="${Siret.mask(input)}"';
+  final parsed = FombokSiret.tryParse(input);
+  return 'valid=${FombokSiret.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokSiret.format(input)}" mask="${FombokSiret.mask(input)}"';
 }
 
 String _describeJp(String input) {
-  final parsed = JpCorporateNumber.tryParse(input);
-  return 'valid=${JpCorporateNumber.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${JpCorporateNumber.format(input)}" mask="${JpCorporateNumber.mask(input)}"';
+  final parsed = FombokJpCorporateNumber.tryParse(input);
+  return 'valid=${FombokJpCorporateNumber.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokJpCorporateNumber.format(input)}" mask="${FombokJpCorporateNumber.mask(input)}"';
 }
 
 String _describeCn(String input) {
-  final parsed = CnUnifiedSocialCreditCode.tryParse(input);
-  return 'valid=${CnUnifiedSocialCreditCode.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
-      'format="${CnUnifiedSocialCreditCode.format(input)}" mask="${CnUnifiedSocialCreditCode.mask(input)}"';
+  final parsed = FombokCnUnifiedSocialCreditCode.tryParse(input);
+  return 'valid=${FombokCnUnifiedSocialCreditCode.isValid(input)} parse=${parsed == null ? 'null' : '"${parsed.value}"'} '
+      'format="${FombokCnUnifiedSocialCreditCode.format(input)}" mask="${FombokCnUnifiedSocialCreditCode.mask(input)}"';
 }

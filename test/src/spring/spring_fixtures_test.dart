@@ -249,7 +249,7 @@ void main() {
             'Spring writes PENDING_PAYMENT; the tolerant read must parse both.',
       );
       expect(order.standing, CustomerStanding.active);
-      expect(order.total, Money.parse('199.90'));
+      expect(order.total, FombokMoney.parse('199.90'));
     });
 
     test('reads the lower case enum of a Quarkus customer payload', () {

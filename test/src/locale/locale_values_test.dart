@@ -17,7 +17,7 @@ void main() {
     });
   });
 
-  group('FombokPostalCode', () {
+  group('PostalCode', () {
     test('validates and formats each locale', () {
       expect(FombokPostalCodeValue.isValid('01310-100', FombokLocale.ptBr), isTrue);
       expect(FombokPostalCodeValue.format('01310100', FombokLocale.ptBr), '01310-100');
@@ -52,7 +52,7 @@ void main() {
     });
   });
 
-  group('FombokEmail', () {
+  group('Email', () {
     test('validates format only', () {
       expect(FombokEmailValidator.isValid('dev@example.com'), isTrue);
       expect(FombokEmailValidator.isValid('first.last+tag@sub.example.co.uk'), isTrue);

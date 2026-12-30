@@ -238,7 +238,7 @@ class FombokFieldDescriptor {
     final missing = value == null || (value is String && value.trim().isEmpty);
     final violations = <String>[];
     if (missing) {
-      // Only the not null constraint speaks about absence; Size, Email and
+      // Only the not null constraint speaks about absence; Size and
       // Pattern accept a missing value, as Bean Validation does.
       for (final constraint in constraints) {
         if (constraint.kind == FombokConstraintKind.notNull) {

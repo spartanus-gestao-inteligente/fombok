@@ -6,14 +6,17 @@
 /// keyed `ClassName.fieldName`. The input widget consumes the descriptor, so
 /// the developer writes one annotation on the model and the mask follows.
 ///
-/// A type incompatible with the annotation (an `int` with `@FombokCpf`, for
-/// example) stops generation with a readable English message.
+/// A type incompatible with the annotation (an `int` with `@Cpf`, for
+/// example) stops generation with a readable English message. An annotated
+/// field must live in a class carrying `@FombokModel` (decision 0066);
+/// otherwise the generation stops with a readable message.
 library;
 
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fombok/src/annotations/fombok_constraints.dart' as constraints;
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
+import 'package:fombok/src/annotations/fombok_model.dart';
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:fombok/src/locale/locale_defaults.dart';
@@ -23,24 +26,23 @@ import 'fombok_generation_exception.dart';
 
 /// Dart field types each annotation accepts. A nullability marker is ignored.
 const Map<String, List<String>> fombokAnnotationFieldTypes = {
-  'FombokCpf': ['String'],
-  'FombokCnpj': ['String'],
-  'FombokPhone': ['String'],
-  'FombokEmail': ['String'],
-  'FombokPostalCode': ['String'],
-  'FombokMoney': ['Money'],
-  'FombokDate': ['FombokLocalDate', 'FombokLocalDateTime', 'String'],
-  'FombokSsn': ['String'],
-  'FombokEin': ['String'],
-  'FombokDni': ['String'],
-  'FombokNie': ['String'],
-  'FombokSiren': ['String'],
-  'FombokSiret': ['String'],
-  'FombokJpCorporateNumber': ['String'],
-  'FombokCnUnifiedSocialCreditCode': ['String'],
+  'Cpf': ['String'],
+  'Cnpj': ['String'],
+  'Phone': ['String'],
+  'Email': ['String'],
+  'PostalCode': ['String'],
+  'Money': ['FombokMoney'],
+  'Date': ['FombokLocalDate', 'FombokLocalDateTime', 'String'],
+  'Ssn': ['String'],
+  'Ein': ['String'],
+  'Dni': ['String'],
+  'Nie': ['String'],
+  'Siren': ['String'],
+  'Siret': ['String'],
+  'JpCorporateNumber': ['String'],
+  'CnUnifiedSocialCreditCode': ['String'],
   'NotNull': ['dynamic'],
   'Size': ['String', 'Iterable'],
-  'Email': ['String'],
   'Pattern': ['String'],
 };
 
@@ -104,32 +106,30 @@ class FombokFieldDescriptorGenerator {
   FombokFieldDescriptorGenerator();
 
   static const _bindings = <String, TypeChecker>{
-    'FombokCpf': TypeChecker.typeNamed(field_types.FombokCpf),
-    'FombokCnpj': TypeChecker.typeNamed(field_types.FombokCnpj),
-    'FombokPhone': TypeChecker.typeNamed(field_types.FombokPhone),
-    'FombokEmail': TypeChecker.typeNamed(field_types.FombokEmail),
-    'FombokPostalCode': TypeChecker.typeNamed(field_types.FombokPostalCode),
-    'FombokMoney': TypeChecker.typeNamed(field_types.FombokMoney),
-    'FombokDate': TypeChecker.typeNamed(field_types.FombokDate),
-    'FombokSsn': TypeChecker.typeNamed(field_types.FombokSsn),
-    'FombokEin': TypeChecker.typeNamed(field_types.FombokEin),
-    'FombokDni': TypeChecker.typeNamed(field_types.FombokDni),
-    'FombokNie': TypeChecker.typeNamed(field_types.FombokNie),
-    'FombokSiren': TypeChecker.typeNamed(field_types.FombokSiren),
-    'FombokSiret': TypeChecker.typeNamed(field_types.FombokSiret),
-    'FombokJpCorporateNumber': TypeChecker.typeNamed(
-      field_types.FombokJpCorporateNumber,
+    'Cpf': TypeChecker.typeNamed(field_types.Cpf),
+    'Cnpj': TypeChecker.typeNamed(field_types.Cnpj),
+    'Phone': TypeChecker.typeNamed(field_types.Phone),
+    'Email': TypeChecker.typeNamed(field_types.Email),
+    'PostalCode': TypeChecker.typeNamed(field_types.PostalCode),
+    'Money': TypeChecker.typeNamed(field_types.Money),
+    'Date': TypeChecker.typeNamed(field_types.Date),
+    'Ssn': TypeChecker.typeNamed(field_types.Ssn),
+    'Ein': TypeChecker.typeNamed(field_types.Ein),
+    'Dni': TypeChecker.typeNamed(field_types.Dni),
+    'Nie': TypeChecker.typeNamed(field_types.Nie),
+    'Siren': TypeChecker.typeNamed(field_types.Siren),
+    'Siret': TypeChecker.typeNamed(field_types.Siret),
+    'JpCorporateNumber': TypeChecker.typeNamed(
+      field_types.JpCorporateNumber,
     ),
-    'FombokCnUnifiedSocialCreditCode': TypeChecker.typeNamed(
-      field_types.FombokCnUnifiedSocialCreditCode,
+    'CnUnifiedSocialCreditCode': TypeChecker.typeNamed(
+      field_types.CnUnifiedSocialCreditCode,
     ),
   };
 
-  static final TypeChecker _notNull = TypeChecker.typeNamed(
-    constraints.NotNull,
-  );
+  static final TypeChecker _fombokModel = TypeChecker.typeNamed(FombokModel);
+  static final TypeChecker _notNull = TypeChecker.typeNamed(constraints.NotNull);
   static final TypeChecker _size = TypeChecker.typeNamed(constraints.Size);
-  static final TypeChecker _email = TypeChecker.typeNamed(constraints.Email);
   static final TypeChecker _pattern = TypeChecker.typeNamed(
     constraints.Pattern,
   );
@@ -149,6 +149,7 @@ class FombokFieldDescriptorGenerator {
       if (className.startsWith('_')) {
         continue;
       }
+      final hasFombokModel = _fombokModel.hasAnnotationOf(element);
       for (final field in element.fields) {
         final fieldName = field.name ?? '';
         if (field.isPrivate || field.isStatic || fieldName.isEmpty) {
@@ -163,6 +164,14 @@ class FombokFieldDescriptorGenerator {
         );
         if (descriptor == null) {
           continue;
+        }
+        if (!hasFombokModel) {
+          throw FombokGenerationException(
+            '$sourcePath: class $className has the annotated field '
+            '"$fieldName", but the class does not carry @FombokModel. Add '
+            '@FombokModel to $className so the short field annotations belong '
+            'to a Fombok managed model (decision 0066).',
+          );
         }
         descriptors.add(descriptor);
         mapEntries.add(
@@ -261,7 +270,6 @@ class FombokFieldDescriptorGenerator {
     for (final entry in <String, TypeChecker>{
       'NotNull': _notNull,
       'Size': _size,
-      'Email': _email,
       'Pattern': _pattern,
     }.entries) {
       if (entry.value.hasAnnotationOf(field)) {
@@ -306,13 +314,13 @@ class FombokFieldDescriptorGenerator {
         : null;
     if (scale != null && scale < 0) {
       throw FombokGenerationException(
-        '$sourcePath: @FombokMoney on $className.$fieldName has scale $scale. '
+        '$sourcePath: @Money on $className.$fieldName has scale $scale. '
         'The scale cannot be negative.',
       );
     }
     if (currency != null && currency.trim().isEmpty) {
       throw FombokGenerationException(
-        '$sourcePath: @FombokMoney on $className.$fieldName has an empty '
+        '$sourcePath: @Money on $className.$fieldName has an empty '
         'currency code.',
       );
     }
@@ -327,7 +335,7 @@ class FombokFieldDescriptorGenerator {
             !datePattern.contains('MM') ||
             !datePattern.contains('dd'))) {
       throw FombokGenerationException(
-        '$sourcePath: @FombokDate on $className.$fieldName has the pattern '
+        '$sourcePath: @Date on $className.$fieldName has the pattern '
         '"$datePattern". Use a pattern with yyyy, MM and dd, for example '
         'dd/MM/yyyy.',
       );
@@ -473,15 +481,6 @@ class FombokFieldDescriptorGenerator {
       }
       result.add('FombokConstraint.size(${parts.join(', ')})');
     }
-    final email = _email.firstAnnotationOf(field);
-    if (email != null) {
-      final message = email.getField('message')?.toStringValue();
-      result.add(
-        message == null
-            ? 'FombokConstraint.email()'
-            : "FombokConstraint.email(message: '${_dartString(message)}')",
-      );
-    }
     final pattern = _pattern.firstAnnotationOf(field);
     if (pattern != null) {
       final regexp = pattern.getField('regexp')?.toStringValue() ?? '';
@@ -516,21 +515,21 @@ class FombokFieldDescriptorGenerator {
   }
 
   String _kindOf(String? bindingName) => switch (bindingName) {
-    'FombokCpf' => 'cpf',
-    'FombokCnpj' => 'cnpj',
-    'FombokPhone' => 'phone',
-    'FombokEmail' => 'email',
-    'FombokPostalCode' => 'postalCode',
-    'FombokMoney' => 'money',
-    'FombokDate' => 'date',
-    'FombokSsn' => 'ssn',
-    'FombokEin' => 'ein',
-    'FombokDni' => 'dni',
-    'FombokNie' => 'nie',
-    'FombokSiren' => 'siren',
-    'FombokSiret' => 'siret',
-    'FombokJpCorporateNumber' => 'jpCorporateNumber',
-    'FombokCnUnifiedSocialCreditCode' => 'cnUnifiedSocialCreditCode',
+    'Cpf' => 'cpf',
+    'Cnpj' => 'cnpj',
+    'Phone' => 'phone',
+    'Email' => 'email',
+    'PostalCode' => 'postalCode',
+    'Money' => 'money',
+    'Date' => 'date',
+    'Ssn' => 'ssn',
+    'Ein' => 'ein',
+    'Dni' => 'dni',
+    'Nie' => 'nie',
+    'Siren' => 'siren',
+    'Siret' => 'siret',
+    'JpCorporateNumber' => 'jpCorporateNumber',
+    'CnUnifiedSocialCreditCode' => 'cnUnifiedSocialCreditCode',
     _ => 'text',
   };
 

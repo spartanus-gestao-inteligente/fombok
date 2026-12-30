@@ -32,9 +32,9 @@ void main() {
     // Sirene API, and the SIRENE legal unit record of LA POSTE on
     // annuaire-entreprises.data.gouv.fr, consulted on 2026-12-30.
     test('a SIRET of La Poste is valid without the Luhn key', () {
-      expect(Siret.isValid('356 000 000 00012'), isTrue);
-      expect(Siret.isValid('356 000 000 00001'), isTrue);
-      expect(Siret.isValid('356 000 000 00048'), isTrue);
+      expect(FombokSiret.isValid('356 000 000 00012'), isTrue);
+      expect(FombokSiret.isValid('356 000 000 00001'), isTrue);
+      expect(FombokSiret.isValid('356 000 000 00048'), isTrue);
     });
   });
 

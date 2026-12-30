@@ -5,8 +5,8 @@ import 'document_utils.dart';
 /// Source: INSEE, SIREN definition: nine digits whose last digit is the Luhn
 /// check digit (modulo 10, double every second digit from the right and
 /// subtract 9 when the double exceeds 9).
-class Siren {
-  const Siren._(this.value);
+class FombokSiren {
+  const FombokSiren._(this.value);
 
   /// Canonical value: nine digits.
   final String value;
@@ -14,12 +14,12 @@ class Siren {
   static const String source =
       'INSEE (France), SIREN: nine digits with a Luhn check digit';
 
-  static Siren? tryParse(String input) {
+  static FombokSiren? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
       return null;
     }
-    return Siren._(digits);
+    return FombokSiren._(digits);
   }
 
   static bool isValid(String input) =>
@@ -71,7 +71,7 @@ class Siren {
 
   @override
   bool operator ==(Object other) =>
-      other is Siren && other.value == value;
+      other is FombokSiren && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

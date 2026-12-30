@@ -1,7 +1,7 @@
-/// The Money value object (decision 0042, details 0009 and 0022).
+/// The FombokMoney value object (decision 0042, details 0009 and 0022).
 ///
 /// Jackson sends a `BigDecimal` as a JSON string in plain decimal notation,
-/// for example `"1234.56"`. Money holds the amount as a scaled integer count
+/// for example `"1234.56"`. FombokMoney holds the amount as a scaled integer count
 /// of minor units in a [BigInt] plus the currency code, so no `double`
 /// participates anywhere in the path and two decimals round trip with zero
 /// precision loss.
@@ -10,21 +10,21 @@ library;
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
 
 /// An exact decimal amount plus its currency code.
-class Money implements Comparable<Money> {
+class FombokMoney implements Comparable<FombokMoney> {
   /// Builds an amount from its scaled integer units: 123456 at scale 2 is
   /// 1234.56. Never goes through a floating point value.
-  const Money({
+  const FombokMoney({
     required this.minorUnits,
     required this.scale,
     required this.currency,
-  }) : assert(scale >= 0, 'Money scale must not be negative.');
+  }) : assert(scale >= 0, 'FombokMoney scale must not be negative.');
 
   /// Builds an amount from its minor units with the default scale of two.
-  const Money.fromUnits(
+  const FombokMoney.fromUnits(
     this.minorUnits, {
     this.currency = defaultCurrency,
     this.scale = defaultScale,
-  }) : assert(scale >= 0, 'Money scale must not be negative.');
+  }) : assert(scale >= 0, 'FombokMoney scale must not be negative.');
 
   /// The default currency code of the pt-BR locale (decision 0030).
   static const String defaultCurrency = 'BRL';
@@ -32,7 +32,7 @@ class Money implements Comparable<Money> {
   /// The default number of decimal digits of the default currency.
   static const int defaultScale = 2;
 
-  /// Longest wire decimal accepted by [Money.parse]. Longer input is rejected
+  /// Longest wire decimal accepted by [FombokMoney.parse]. Longer input is rejected
   /// with a readable error instead of feeding an unbounded integer.
   static const int maxWireLength = 64;
 
@@ -57,11 +57,11 @@ class Money implements Comparable<Money> {
   /// for a BigDecimal, is rejected with a readable error instead of being
   /// guessed. Any number of fraction digits is accepted and kept as the scale,
   /// so nothing is rounded and nothing is lost.
-  factory Money.parse(String wire, {String currency = defaultCurrency}) {
+  factory FombokMoney.parse(String wire, {String currency = defaultCurrency}) {
     final text = wire.trim();
     if (text.length > maxWireLength) {
       throw FormatException(
-        'Money expects a plain decimal string such as "1234.56" or "-0.50" '
+        'FombokMoney expects a plain decimal string such as "1234.56" or "-0.50" '
         'of at most $maxWireLength characters, received a text of '
         '${text.length} characters.',
       );
@@ -69,7 +69,7 @@ class Money implements Comparable<Money> {
     final match = _plainDecimal.firstMatch(text);
     if (match == null) {
       throw FormatException(
-        'Money expects a plain decimal string such as "1234.56" or "-0.50", '
+        'FombokMoney expects a plain decimal string such as "1234.56" or "-0.50", '
         'received "$wire".',
       );
     }
@@ -78,12 +78,12 @@ class Money implements Comparable<Money> {
     final fraction = match.group(3) ?? '';
     if (fraction.length > maxScale) {
       throw FormatException(
-        'Money accepts at most $maxScale decimal places, received '
+        'FombokMoney accepts at most $maxScale decimal places, received '
         '${fraction.length}.',
       );
     }
     final digits = BigInt.parse('$whole$fraction');
-    return Money(
+    return FombokMoney(
       minorUnits: negative ? -digits : digits,
       scale: fraction.length,
       currency: currency,
@@ -91,14 +91,14 @@ class Money implements Comparable<Money> {
   }
 
   /// Zero in [currency] with the default scale.
-  factory Money.zero({
+  factory FombokMoney.zero({
     String currency = defaultCurrency,
     int scale = defaultScale,
   }) {
     if (scale < 0) {
-      throw ArgumentError.value(scale, 'scale', 'Money scale must not be negative.');
+      throw ArgumentError.value(scale, 'scale', 'FombokMoney scale must not be negative.');
     }
-    return Money(minorUnits: BigInt.zero, scale: scale, currency: currency);
+    return FombokMoney(minorUnits: BigInt.zero, scale: scale, currency: currency);
   }
 
   /// Writes the amount in plain decimal notation, without an exponent.
@@ -123,9 +123,9 @@ class Money implements Comparable<Money> {
   bool get isNegative => minorUnits.isNegative;
 
   /// Adds two amounts of the same currency, aligning their scales.
-  Money operator +(Money other) {
+  FombokMoney operator +(FombokMoney other) {
     final target = _alignedScale(other);
-    return Money(
+    return FombokMoney(
       minorUnits: _rescaled(target) + other._rescaled(target),
       scale: target,
       currency: currency,
@@ -133,9 +133,9 @@ class Money implements Comparable<Money> {
   }
 
   /// Subtracts two amounts of the same currency, aligning their scales.
-  Money operator -(Money other) {
+  FombokMoney operator -(FombokMoney other) {
     final target = _alignedScale(other);
-    return Money(
+    return FombokMoney(
       minorUnits: _rescaled(target) - other._rescaled(target),
       scale: target,
       currency: currency,
@@ -143,13 +143,13 @@ class Money implements Comparable<Money> {
   }
 
   /// Negates the amount, keeping scale and currency.
-  Money operator -() => Money(
+  FombokMoney operator -() => FombokMoney(
     minorUnits: -minorUnits,
     scale: scale,
     currency: currency,
   );
 
-  int _alignedScale(Money other) {
+  int _alignedScale(FombokMoney other) {
     if (other.currency != currency) {
       throw ArgumentError(
         'Cannot combine $currency with ${other.currency}. Convert the '
@@ -158,7 +158,7 @@ class Money implements Comparable<Money> {
     }
     if (scale > maxScale || other.scale > maxScale) {
       throw ArgumentError(
-        'Money scale is limited to $maxScale decimal places.',
+        'FombokMoney scale is limited to $maxScale decimal places.',
       );
     }
     return scale >= other.scale ? scale : other.scale;
@@ -172,7 +172,7 @@ class Money implements Comparable<Money> {
   }
 
   @override
-  int compareTo(Money other) {
+  int compareTo(FombokMoney other) {
     if (other.currency != currency) {
       throw ArgumentError(
         'Cannot compare $currency with ${other.currency}.',
@@ -184,7 +184,7 @@ class Money implements Comparable<Money> {
 
   @override
   bool operator ==(Object other) =>
-      other is Money &&
+      other is FombokMoney &&
       other.currency == currency &&
       other.compareTo(this) == 0;
 
@@ -205,42 +205,42 @@ class Money implements Comparable<Money> {
   String toString() => '${toWireString()} $currency';
 }
 
-/// Maps a [Money] to its plain decimal string and back (decision 0042).
-class FombokMoneyMapper extends SimpleMapper<Money> {
-  const FombokMoneyMapper({this.currency = Money.defaultCurrency});
+/// Maps a [FombokMoney] to its plain decimal string and back (decision 0042).
+class FombokMoneyMapper extends SimpleMapper<FombokMoney> {
+  const FombokMoneyMapper({this.currency = FombokMoney.defaultCurrency});
 
   /// Currency applied when the payload carries only the amount.
   final String currency;
 
   @override
-  Money decode(Object value) {
-    if (value is Money) {
+  FombokMoney decode(Object value) {
+    if (value is FombokMoney) {
       return value;
     }
     if (value is String) {
-      return Money.parse(value, currency: currency);
+      return FombokMoney.parse(value, currency: currency);
     }
     if (value is int) {
-      return Money(
+      return FombokMoney(
         minorUnits: BigInt.from(value),
         scale: 0,
         currency: currency,
       );
     }
     throw FormatException(
-      'Money over the wire must be a decimal string such as "1234.56", '
+      'FombokMoney over the wire must be a decimal string such as "1234.56", '
       'received ${value.runtimeType}. A double is never accepted because it '
       'loses cents.',
     );
   }
 
   @override
-  Object? encode(Money self) => self.toWireString();
+  Object? encode(FombokMoney self) => self.toWireString();
 }
 
 
-/// Field hook that decodes and encodes a [Money] with the currency declared by
-/// `@FombokMoney(currency: ...)` instead of the global default (decision 0042).
+/// Field hook that decodes and encodes a [FombokMoney] with the currency declared by
+/// `@Money(currency: ...)` instead of the global default (decision 0042).
 class FombokMoneyHook extends MappingHook {
   const FombokMoneyHook({required this.currency});
 
@@ -248,21 +248,21 @@ class FombokMoneyHook extends MappingHook {
 
   @override
   Object? beforeDecode(Object? value) {
-    if (value == null || value is Money) {
+    if (value == null || value is FombokMoney) {
       return value;
     }
     if (value is String) {
-      return Money.parse(value, currency: currency);
+      return FombokMoney.parse(value, currency: currency);
     }
     if (value is int) {
-      return Money(
+      return FombokMoney(
         minorUnits: BigInt.from(value),
         scale: 0,
         currency: currency,
       );
     }
     throw FormatException(
-      'Money over the wire must be a decimal string such as "1234.56", '
+      'FombokMoney over the wire must be a decimal string such as "1234.56", '
       'received ${value.runtimeType}. A double is never accepted because it '
       'loses cents.',
     );

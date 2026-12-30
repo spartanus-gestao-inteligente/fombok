@@ -275,6 +275,78 @@ void main() {
       );
     });
   });
+
+  group('open enum codec from @FombokEnum (0065)', () {
+    test('known values decode and unknown values decode to null', () {
+      final codec =
+          ExampleOrderModelDeliveryMethodFombokCodec.ensureInitialized();
+      expect(codec.decodeWire('PICKUP'), DeliveryMethod.pickup);
+      expect(codec.decodeWire('express'), DeliveryMethod.express);
+      expect(codec.decodeWire('Standard'), DeliveryMethod.standard);
+      expect(codec.decodeWire('DRONE'), isNull);
+      expect(codec.unknownRaw, 'DRONE');
+      expect(codec.encodeWire(DeliveryMethod.pickup), 'PICKUP');
+      expect(
+        ExampleOrderModelDeliveryMethodFombokCodec.fromWire('express'),
+        DeliveryMethod.express,
+      );
+      expect(
+        ExampleOrderModelDeliveryMethodFombokCodec.fromWire('DRONE'),
+        isNull,
+      );
+      expect(
+        ExampleOrderModelDeliveryMethodFombokCodec.toWire(
+          DeliveryMethod.express,
+        ),
+        'EXPRESS',
+      );
+      expect(ExampleOrderModelDeliveryMethodFombokCodec.toWire(null), isNull);
+    });
+
+    test('the generated when arm receives null and the preserved raw', () {
+      String label(DeliveryMethod? value) => value.when(
+        pickup: () => 'Retirada',
+        express: () => 'Expresso',
+        standard: () => 'Padrão',
+        fombokUnknown: (raw) => 'Desconhecido:$raw',
+      );
+      final codec =
+          ExampleOrderModelDeliveryMethodFombokCodec.ensureInitialized();
+      final unknown = codec.decodeWire('DRONE');
+      expect(label(unknown), 'Desconhecido:DRONE');
+      expect(label(DeliveryMethod.pickup), 'Retirada');
+      expect(label(DeliveryMethod.standard), 'Padrão');
+    });
+
+    test('the enum wire name getter works on nullable values', () {
+      expect(DeliveryMethod.pickup.fombokWireName, 'PICKUP');
+      DeliveryMethod? none;
+      expect(none.fombokWireName, isNull);
+    });
+
+    test('the mapper container returns null for a nullable enum field', () {
+      final codec =
+          ExampleOrderModelDeliveryMethodFombokCodec.ensureInitialized();
+      final container = MapperContainer.globals;
+      container.use(codec);
+      addTearDown(() => container.unuse<DeliveryMethod>());
+      expect(container.fromValue<DeliveryMethod?>('DRONE'), isNull);
+      expect(
+        container.fromValue<DeliveryMethod?>('express'),
+        DeliveryMethod.express,
+      );
+      expect(
+        () => container.fromValue<DeliveryMethod>('DRONE'),
+        throwsA(
+          predicate(
+            (error) =>
+                error.toString().contains('unknown wire value') &&
+                error.toString().contains('DeliveryMethod'),
+          ),
+        ),
+      );
+    });
+  });
 }
 
 /// A codec that is told not to preserve the raw string of an unknown value.

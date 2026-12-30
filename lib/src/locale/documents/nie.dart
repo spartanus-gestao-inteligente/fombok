@@ -5,8 +5,8 @@ import 'document_utils.dart';
 /// Source: Ministerio del Interior (Spain), Orden INT/2058/2007: the prefix
 /// X, Y or Z is replaced by 0, 1 or 2, the resulting number is taken modulo
 /// 23 over TRWAGMYFPDXBNJZSQVHLCKE to produce the control letter.
-class Nie {
-  const Nie._(this.value);
+class FombokNie {
+  const FombokNie._(this.value);
 
   /// Canonical value: prefix plus seven digits plus the control letter.
   final String value;
@@ -17,12 +17,12 @@ class Nie {
 
   static const String _letters = 'TRWAGMYFPDXBNJZSQVHLCKE';
 
-  static Nie? tryParse(String input) {
+  static FombokNie? tryParse(String input) {
     final normalised = DocumentUtils.alnumUpper(input);
     if (!isValidNormalised(normalised)) {
       return null;
     }
-    return Nie._(normalised);
+    return FombokNie._(normalised);
   }
 
   static bool isValid(String input) =>
@@ -83,7 +83,7 @@ class Nie {
 
   @override
   bool operator ==(Object other) =>
-      other is Nie && other.value == value;
+      other is FombokNie && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

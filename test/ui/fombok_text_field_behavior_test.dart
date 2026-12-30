@@ -15,7 +15,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fombok/fombok.dart' show FombokLocalDate, Money;
+import 'package:fombok/fombok.dart' show FombokLocalDate, FombokMoney;
 import 'package:fombok/ui.dart';
 
 import '../support/fombok_text_field_robot.dart';
@@ -670,13 +670,13 @@ void main() {
       }
     });
 
-    testWidgets('a Money object is shown in the Brazilian display form', (
+    testWidgets('a FombokMoney object is shown in the Brazilian display form', (
       tester,
     ) async {
       robot = FombokTextFieldRobot(tester);
       await robot.pump(
         descriptorFor(FombokFieldType.money, fieldName: 'total'),
-        initialValue: Money.parse('1234.56'),
+        initialValue: FombokMoney.parse('1234.56'),
       );
 
       expect(robot.shownText, '1.234,56');

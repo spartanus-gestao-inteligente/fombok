@@ -1,14 +1,22 @@
 import 'package:fombok/fombok.dart';
 
 /// Example single word enum with the unknown fallback of decision 0041.
+@FombokEnum()
 enum CustomerStanding { active, blocked, fombokUnknown }
 
 /// Example multi word enum whose `pendingPayment` wire value is overridden to
 /// `pending_payment` in fombok.yaml.
+@FombokEnum()
 enum PaymentStatus { pendingPayment, paid, failed, fombokUnknown }
+
+/// Example enum managed by Fombok without the `fombokUnknown` member
+/// (decision 0065): an unknown value decodes to null.
+@FombokEnum()
+enum DeliveryMethod { pickup, express, standard }
 
 /// Example model exercising the enum codec, the money and date contracts, the
 /// locale-aware field binding and Bean Validation constraints.
+@FombokModel()
 class Order {
   Order({
     required this.id,
@@ -30,22 +38,21 @@ class Order {
 
   final CustomerStanding standing;
 
-  @FombokCpf(optional: true)
+  @Cpf(optional: true)
   final String? cpf;
 
-  @FombokMoney(currency: 'USD', scale: 2)
-  final Money? total;
+  @Money(currency: 'USD', scale: 2)
+  final FombokMoney? total;
 
-  @FombokDate(pattern: 'yyyy-MM-dd')
+  @Date(pattern: 'yyyy-MM-dd')
   final FombokLocalDate? createdAt;
 
-  @FombokEmail(optional: true)
-  @Email()
+  @Email(optional: true)
   final String? contactEmail;
 
-  @FombokPhone(locale: 'en', optional: true)
+  @Phone(locale: 'en', optional: true)
   final String? phone;
 
-  @FombokPostalCode(locale: 'en', optional: true)
+  @PostalCode(locale: 'en', optional: true)
   final String? postalCode;
 }

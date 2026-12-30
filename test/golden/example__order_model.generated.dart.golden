@@ -48,8 +48,8 @@ class OrderMapper extends ClassMapperBase<Order> {
   );
   static String? _$cpf(Order v) => v.cpf;
   static const Field<Order, String> _f$cpf = Field('cpf', _$cpf, opt: true);
-  static Money? _$total(Order v) => v.total;
-  static const Field<Order, Money> _f$total = Field(
+  static FombokMoney? _$total(Order v) => v.total;
+  static const Field<Order, FombokMoney> _f$total = Field(
     'total',
     _$total,
     opt: true,
@@ -127,7 +127,7 @@ abstract class OrderCopyWith<$R, $In extends Order, $Out>
     PaymentStatus? status,
     CustomerStanding? standing,
     String? cpf,
-    Money? total,
+    FombokMoney? total,
     FombokLocalDate? createdAt,
     String? contactEmail,
   });
@@ -301,6 +301,72 @@ extension ExampleOrderModelPaymentStatusFombokCodecExtension on PaymentStatus {
   }
 }
 
+/// Codec of enum DeliveryMethod (decision 0065): UPPER_SNAKE wire
+/// value, tolerant read and null for an unknown value.
+class ExampleOrderModelDeliveryMethodFombokCodec
+    extends FombokOpenEnumMapper<DeliveryMethod> {
+  ExampleOrderModelDeliveryMethodFombokCodec._()
+    : super(
+        members: const <String, DeliveryMethod>{
+          'PICKUP': DeliveryMethod.pickup,
+          'EXPRESS': DeliveryMethod.express,
+          'STANDARD': DeliveryMethod.standard,
+        },
+      );
+
+  static ExampleOrderModelDeliveryMethodFombokCodec? _instance;
+
+  static ExampleOrderModelDeliveryMethodFombokCodec ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(
+        _instance = ExampleOrderModelDeliveryMethodFombokCodec._(),
+      );
+    }
+    return _instance!;
+  }
+
+  /// Reads a wire value into a member, tolerant of case and
+  /// separator drift. Returns null when no member matches.
+  static DeliveryMethod? fromWire(Object? value) =>
+      ensureInitialized().decodeWire(value);
+
+  /// Writes the member back to its wire string.
+  static String? toWire(DeliveryMethod? value) =>
+      value == null ? null : ensureInitialized().encodeWire(value);
+}
+
+extension ExampleOrderModelDeliveryMethodFombokCodecExtension
+    on DeliveryMethod? {
+  /// The wire string of this member, or null when the value is null.
+  String? get fombokWireName =>
+      ExampleOrderModelDeliveryMethodFombokCodec.toWire(this);
+
+  /// Switches over every member. The fombokUnknown arm receives the
+  /// preserved raw string when an unknown value decoded to null.
+  R when<R>({
+    required R Function() pickup,
+    required R Function() express,
+    required R Function() standard,
+    required R Function(String? raw) fombokUnknown,
+  }) {
+    final self = this;
+    if (self == null) {
+      return fombokUnknown(
+        ExampleOrderModelDeliveryMethodFombokCodec.ensureInitialized()
+            .unknownRaw,
+      );
+    }
+    switch (self) {
+      case DeliveryMethod.pickup:
+        return pickup();
+      case DeliveryMethod.express:
+        return express();
+      case DeliveryMethod.standard:
+        return standard();
+    }
+  }
+}
+
 bool _fombokExampleOrderModelCodecsReady = false;
 
 /// Registers the shared mappers and the enum codecs of this
@@ -314,6 +380,7 @@ void fombokExampleOrderModelEnsureCodecsInitialized() {
   fombokRegisterRuntimeMappers(money: true, date: true);
   ExampleOrderModelCustomerStandingFombokCodec.ensureInitialized();
   ExampleOrderModelPaymentStatusFombokCodec.ensureInitialized();
+  ExampleOrderModelDeliveryMethodFombokCodec.ensureInitialized();
 }
 
 /// Field descriptors of the annotated fields of this library
@@ -391,7 +458,7 @@ const FombokFieldDescriptor exampleOrderModelOrderContactEmailDescriptor =
       parser: FombokEmailRule.parse,
       outputFormatter: FombokEmailRule.formatOutput,
       validator: FombokEmailRule.validate,
-      constraints: [FombokConstraint.email()],
+      constraints: [],
     );
 
 /// Descriptors by `ClassName.fieldName`.

@@ -6,8 +6,8 @@ import 'document_utils.dart';
 /// and Publication 1635). Two prefix digits plus seven digits, with the
 /// prefix checked against the 83 prefixes the IRS publishes. The list has no
 /// checksum, so the structure does not prove that the number exists.
-class Ein {
-  const Ein._(this.value);
+class FombokEin {
+  const FombokEin._(this.value);
 
   /// Canonical value: nine digits.
   final String value;
@@ -22,12 +22,12 @@ class Ein {
     0, 7, 8, 9, 17, 18, 19, 28, 29, 49, 69, 70, 78, 79, 89, 96, 97,
   };
 
-  static Ein? tryParse(String input) {
+  static FombokEin? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
       return null;
     }
-    return Ein._(digits);
+    return FombokEin._(digits);
   }
 
   static bool isValid(String input) =>
@@ -59,7 +59,7 @@ class Ein {
 
   @override
   bool operator ==(Object other) =>
-      other is Ein && other.value == value;
+      other is FombokEin && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

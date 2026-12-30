@@ -54,88 +54,88 @@ class FombokDocuments {
         return const [
           FombokDocumentRule(
             name: 'cpf',
-            isValid: Cpf.isValid,
-            format: Cpf.format,
-            mask: Cpf.mask,
-            source: Cpf.source,
+            isValid: FombokCpf.isValid,
+            format: FombokCpf.format,
+            mask: FombokCpf.mask,
+            source: FombokCpf.source,
           ),
           FombokDocumentRule(
             name: 'cnpj',
-            isValid: Cnpj.isValid,
-            format: Cnpj.format,
-            mask: Cnpj.mask,
-            source: Cnpj.source,
+            isValid: FombokCnpj.isValid,
+            format: FombokCnpj.format,
+            mask: FombokCnpj.mask,
+            source: FombokCnpj.source,
           ),
         ];
       case FombokLocale.en:
         return const [
           FombokDocumentRule(
             name: 'ssn',
-            isValid: Ssn.isValid,
-            format: Ssn.format,
-            mask: Ssn.mask,
-            source: Ssn.source,
+            isValid: FombokSsn.isValid,
+            format: FombokSsn.format,
+            mask: FombokSsn.mask,
+            source: FombokSsn.source,
           ),
           FombokDocumentRule(
             name: 'ein',
-            isValid: Ein.isValid,
-            format: Ein.format,
-            mask: Ein.mask,
-            source: Ein.source,
+            isValid: FombokEin.isValid,
+            format: FombokEin.format,
+            mask: FombokEin.mask,
+            source: FombokEin.source,
           ),
         ];
       case FombokLocale.es:
         return const [
           FombokDocumentRule(
             name: 'dni',
-            isValid: Dni.isValid,
-            format: Dni.format,
-            mask: Dni.mask,
-            source: Dni.source,
+            isValid: FombokDni.isValid,
+            format: FombokDni.format,
+            mask: FombokDni.mask,
+            source: FombokDni.source,
           ),
           FombokDocumentRule(
             name: 'nie',
-            isValid: Nie.isValid,
-            format: Nie.format,
-            mask: Nie.mask,
-            source: Nie.source,
+            isValid: FombokNie.isValid,
+            format: FombokNie.format,
+            mask: FombokNie.mask,
+            source: FombokNie.source,
           ),
         ];
       case FombokLocale.fr:
         return const [
           FombokDocumentRule(
             name: 'siren',
-            isValid: Siren.isValid,
-            format: Siren.format,
-            mask: Siren.mask,
-            source: Siren.source,
+            isValid: FombokSiren.isValid,
+            format: FombokSiren.format,
+            mask: FombokSiren.mask,
+            source: FombokSiren.source,
           ),
           FombokDocumentRule(
             name: 'siret',
-            isValid: Siret.isValid,
-            format: Siret.format,
-            mask: Siret.mask,
-            source: Siret.source,
+            isValid: FombokSiret.isValid,
+            format: FombokSiret.format,
+            mask: FombokSiret.mask,
+            source: FombokSiret.source,
           ),
         ];
       case FombokLocale.ja:
         return const [
           FombokDocumentRule(
             name: 'corporate_number',
-            isValid: JpCorporateNumber.isValid,
-            format: JpCorporateNumber.format,
-            mask: JpCorporateNumber.mask,
-            source: JpCorporateNumber.source,
+            isValid: FombokJpCorporateNumber.isValid,
+            format: FombokJpCorporateNumber.format,
+            mask: FombokJpCorporateNumber.mask,
+            source: FombokJpCorporateNumber.source,
           ),
         ];
       case FombokLocale.zh:
         return const [
           FombokDocumentRule(
             name: 'unified_social_credit_code',
-            isValid: CnUnifiedSocialCreditCode.isValid,
-            format: CnUnifiedSocialCreditCode.format,
-            mask: CnUnifiedSocialCreditCode.mask,
-            source: CnUnifiedSocialCreditCode.source,
+            isValid: FombokCnUnifiedSocialCreditCode.isValid,
+            format: FombokCnUnifiedSocialCreditCode.format,
+            mask: FombokCnUnifiedSocialCreditCode.mask,
+            source: FombokCnUnifiedSocialCreditCode.source,
           ),
         ];
     }

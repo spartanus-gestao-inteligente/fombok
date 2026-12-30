@@ -7,8 +7,8 @@ import 'siren.dart';
 /// digit establishment number, fourteen digits with a Luhn check digit. The
 /// SIRENE rules exempt the establishments of La Poste (SIREN 356 000 000)
 /// from the Luhn check.
-class Siret {
-  const Siret._(this.value);
+class FombokSiret {
+  const FombokSiret._(this.value);
 
   /// Canonical value: fourteen digits.
   final String value;
@@ -18,12 +18,12 @@ class Siret {
       'Luhn check digit, La Poste establishments (SIREN 356 000 000) exempt '
       'from Luhn under the SIRENE rules';
 
-  static Siret? tryParse(String input) {
+  static FombokSiret? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
       return null;
     }
-    return Siret._(digits);
+    return FombokSiret._(digits);
   }
 
   static bool isValid(String input) =>
@@ -39,13 +39,13 @@ class Siret {
     }
     // The first nine digits are the SIREN and must satisfy the SIREN Luhn
     // check on their own (decision 0030).
-    if (!Siren.luhnValid(digits.substring(0, 9))) {
+    if (!FombokSiren.luhnValid(digits.substring(0, 9))) {
       return false;
     }
     if (digits.startsWith(_laPosteSiren)) {
       return true;
     }
-    return Siren.luhnValid(digits);
+    return FombokSiren.luhnValid(digits);
   }
 
   /// Formats a valid SIRET as `000 000 000 00000`.
@@ -66,7 +66,7 @@ class Siret {
 
   @override
   bool operator ==(Object other) =>
-      other is Siret && other.value == value;
+      other is FombokSiret && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

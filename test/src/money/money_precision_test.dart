@@ -1,6 +1,6 @@
-/// Money behaviour: exact decimals, never a double (decision 0042).
+/// FombokMoney behaviour: exact decimals, never a double (decision 0042).
 ///
-/// Jackson sends a `BigDecimal` as a plain decimal string and Money holds it as
+/// Jackson sends a `BigDecimal` as a plain decimal string and FombokMoney holds it as
 /// scaled integer units in a [BigInt] plus the currency code, so two decimals
 /// round trip with zero precision loss and no floating point value takes part
 /// in the path. The tests here pin that contract, including the source level
@@ -35,9 +35,9 @@ String codeWithoutCommentsOrStrings(String source) {
 }
 
 void main() {
-  group('Money keeps the amount as BigInt minor units', () {
+  group('FombokMoney keeps the amount as BigInt minor units', () {
     test('the minor units are a BigInt, never a double', () {
-      final money = Money.parse('1234.56');
+      final money = FombokMoney.parse('1234.56');
       expect(money.minorUnits, isA<BigInt>());
       expect(money.minorUnits, BigInt.from(123456));
       expect(money.minorUnits, isNot(isA<double>()));
@@ -45,7 +45,7 @@ void main() {
 
     test('an amount far beyond double precision keeps every digit', () {
       const wire = '123456789012345678901234567890.12';
-      final money = Money.parse(wire);
+      final money = FombokMoney.parse(wire);
       expect(
         money.minorUnits,
         BigInt.parse('12345678901234567890123456789012'),
@@ -54,8 +54,8 @@ void main() {
     });
 
     test('addition and subtraction stay exact beyond the 64 bit range', () {
-      final almost = Money.parse('92233720368547758.07');
-      final cent = Money.parse('0.01');
+      final almost = FombokMoney.parse('92233720368547758.07');
+      final cent = FombokMoney.parse('0.01');
       expect((almost + cent).toWireString(), '92233720368547758.08');
       expect(((almost + cent) - cent).toWireString(), '92233720368547758.07');
     });
@@ -65,7 +65,7 @@ void main() {
         final wire =
             '${cents ~/ 100}.${(cents % 100).toString().padLeft(2, '0')}';
         expect(
-          Money.parse(wire).toWireString(),
+          FombokMoney.parse(wire).toWireString(),
           wire,
           reason: 'The amount "$wire" must round trip unchanged.',
         );
@@ -73,16 +73,16 @@ void main() {
     });
 
     test('trailing zeros are kept, so a scale is never silently changed', () {
-      expect(Money.parse('1.50').toWireString(), '1.50');
-      expect(Money.parse('1.50').scale, 2);
-      expect(Money.parse('1.500').toWireString(), '1.500');
-      expect(Money.parse('1.500').scale, 3);
-      expect(Money.parse('7').toWireString(), '7');
-      expect(Money.parse('7').scale, 0);
+      expect(FombokMoney.parse('1.50').toWireString(), '1.50');
+      expect(FombokMoney.parse('1.50').scale, 2);
+      expect(FombokMoney.parse('1.500').toWireString(), '1.500');
+      expect(FombokMoney.parse('1.500').scale, 3);
+      expect(FombokMoney.parse('7').toWireString(), '7');
+      expect(FombokMoney.parse('7').scale, 0);
     });
 
     test('the wire string never carries an exponent', () {
-      final huge = Money(
+      final huge = FombokMoney(
         minorUnits: BigInt.parse('1${'0' * 30}'),
         scale: 2,
         currency: 'BRL',
@@ -90,13 +90,13 @@ void main() {
       expect(huge.toWireString(), isNot(contains('E')));
       expect(huge.toWireString(), isNot(contains('e')));
 
-      final tiny = Money.parse('0.00000001');
+      final tiny = FombokMoney.parse('0.00000001');
       expect(tiny.toWireString(), '0.00000001');
       expect(tiny.toWireString(), isNot(contains('E')));
     });
   });
 
-  group('Money.parse rejects what is not a plain decimal', () {
+  group('FombokMoney.parse rejects what is not a plain decimal', () {
     test('rejects every shape of exponent', () {
       for (final wire in <String>[
         '1E+2',
@@ -107,7 +107,7 @@ void main() {
         '2.5e1',
       ]) {
         expect(
-          () => Money.parse(wire),
+          () => FombokMoney.parse(wire),
           throwsFormatException,
           reason: 'The exponent form "$wire" must be rejected, never guessed.',
         );
@@ -126,7 +126,7 @@ void main() {
         '--1',
       ]) {
         expect(
-          () => Money.parse(wire),
+          () => FombokMoney.parse(wire),
           throwsFormatException,
           reason: '"$wire" is not a plain decimal string.',
         );
@@ -134,14 +134,14 @@ void main() {
     });
 
     test('accepts a leading sign and surrounding spaces', () {
-      expect(Money.parse('  -0.05  ').toWireString(), '-0.05');
-      expect(Money.parse('+2.50').toWireString(), '2.50');
-      expect(Money.parse('0').toWireString(), '0');
+      expect(FombokMoney.parse('  -0.05  ').toWireString(), '-0.05');
+      expect(FombokMoney.parse('+2.50').toWireString(), '2.50');
+      expect(FombokMoney.parse('0').toWireString(), '0');
     });
 
     test('the rejection message names the shape it expects', () {
       expect(
-        () => Money.parse('1E+2'),
+        () => FombokMoney.parse('1E+2'),
         throwsA(
           isA<FormatException>().having(
             (error) => error.message,
@@ -224,13 +224,13 @@ void main() {
 
     test('reads the Jackson BigDecimal string and writes it back', () {
       expect(mapper.decode('1234.56').minorUnits, BigInt.from(123456));
-      expect(mapper.encode(Money.parse('1234.56')), '1234.56');
+      expect(mapper.encode(FombokMoney.parse('1234.56')), '1234.56');
     });
 
     test('keeps the currency it was configured with', () {
       const dollar = FombokMoneyMapper(currency: 'USD');
       expect(dollar.decode('10.00').currency, 'USD');
-      expect(mapper.decode('10.00').currency, Money.defaultCurrency);
+      expect(mapper.decode('10.00').currency, FombokMoney.defaultCurrency);
     });
 
     test('reads a whole number without inventing decimals', () {
@@ -238,8 +238,8 @@ void main() {
       expect(mapper.decode(7).scale, 0);
     });
 
-    test('returns a Money untouched', () {
-      final money = Money.parse('9.99');
+    test('returns a FombokMoney untouched', () {
+      final money = FombokMoney.parse('9.99');
       expect(identical(mapper.decode(money), money), isTrue);
     });
 
@@ -261,17 +261,17 @@ void main() {
       ]) {
         final wire = decoded[key] as String;
         expect(
-          Money.parse(wire).toWireString(),
+          FombokMoney.parse(wire).toWireString(),
           wire,
           reason: 'The Spring amount "$key": "$wire" must round trip exactly.',
         );
       }
       expect(
-        Money.parse(decoded['largeAmount'] as String).minorUnits,
+        FombokMoney.parse(decoded['largeAmount'] as String).minorUnits,
         BigInt.parse('12345678901234567890123456789012'),
       );
-      expect(Money.parse(decoded['fee'] as String).isNegative, isTrue);
-      expect(Money.parse(decoded['overdraftLimit'] as String).isZero, isTrue);
+      expect(FombokMoney.parse(decoded['fee'] as String).isNegative, isTrue);
+      expect(FombokMoney.parse(decoded['overdraftLimit'] as String).isZero, isTrue);
     });
   });
 }

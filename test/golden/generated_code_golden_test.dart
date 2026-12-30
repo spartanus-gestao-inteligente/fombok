@@ -175,6 +175,13 @@ void main() {
         expect(order, contains('unknown: PaymentStatus.fombokUnknown'));
         expect(
           order,
+          contains('extends FombokOpenEnumMapper<DeliveryMethod>'),
+          reason:
+              'The golden set must pin an open enum codec without the '
+              'fombokUnknown member (0065).',
+        );
+        expect(
+          order,
           contains('FombokFieldDescriptor('),
           reason:
               'The golden set must pin a generated field descriptor (0035).',

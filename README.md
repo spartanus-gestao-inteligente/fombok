@@ -119,24 +119,28 @@ annotation never authorises generation, so the rule is "zero annotation to
 authorise generation". Automatic discovery of decision 0060 only makes the
 default list of eligible models; exclusions and overrides still live in
 `fombok.yaml`. Annotations on the model have a different job and come
-in two families that stay separate:
+in two families that stay separate. A class that carries any field annotation
+is marked with `@FombokModel()` (decision 0066); inside it the field annotations
+use their short Bean Validation and type names, and an annotated class without
+`@FombokModel()` stops the generation with a readable message. Enums carry
+`@FombokEnum()` (decision 0065).
 
-- **Type and mask binding**: `@FombokCpf`, `@FombokCnpj`, `@FombokPhone`,
-  `@FombokPostalCode`, `@FombokMoney`, `@FombokDate`, `@FombokEmail` and the
-  document bindings `@FombokSsn`, `@FombokEin`, `@FombokDni`, `@FombokNie`,
-  `@FombokSiren`, `@FombokSiret`, `@FombokJpCorporateNumber` and
-  `@FombokCnUnifiedSocialCreditCode`. They say what the value is and bring the
-  mask, the parser, the formatter and the check through the locale value
-  objects. `@FombokPhone(locale: ...)` and `@FombokPostalCode(locale: ...)`
-  take the locale tag, `@FombokMoney(currency: ..., scale: ...)` takes the
-  currency and scale and `@FombokDate(locale: ..., pattern: ...)` takes the
-  display locale (default `pt-BR`) and an optional explicit pattern. The wire
-  value of a date is always ISO-8601 (`yyyy-MM-dd`), whatever the locale; the
-  mask is only the display format. The document bindings `@FombokSsn`,
-  `@FombokEin`, `@FombokDni`, `@FombokNie`, `@FombokSiren`, `@FombokSiret`,
-  `@FombokJpCorporateNumber` and `@FombokCnUnifiedSocialCreditCode` are
-  exported from `package:fombok/fombok.dart`.
-- **Constraints**: `@NotNull`, `@Size`, `@Email` and `@Pattern`, mirroring Bean
+- **Type and mask binding**: `@Cpf`, `@Cnpj`, `@Phone`, `@PostalCode`,
+  `@Money`, `@Date`, `@Email` and the document bindings `@Ssn`, `@Ein`,
+  `@Dni`, `@Nie`, `@Siren`, `@Siret`, `@JpCorporateNumber` and
+  `@CnUnifiedSocialCreditCode`. They say what the value is and bring the mask,
+  the parser, the formatter and the check through the locale value objects
+  (`FombokCpf`, `FombokCnpj`, `FombokMoney`, `FombokSsn`, `FombokEin`,
+  `FombokDni`, `FombokNie`, `FombokSiren`, `FombokSiret`,
+  `FombokJpCorporateNumber` and `FombokCnUnifiedSocialCreditCode`).
+  `@Phone(locale: ...)` and `@PostalCode(locale: ...)` take the locale tag,
+  `@Money(currency: ..., scale: ...)` takes the currency and scale and
+  `@Date(locale: ..., pattern: ...)` takes the display locale (default `pt-BR`)
+  and an optional explicit pattern. The wire value of a date is always ISO-8601
+  (`yyyy-MM-dd`), whatever the locale; the mask is only the display format.
+  `@Email` is the single email annotation: it validates the format with the
+  global rule of decision 0032 and brings the field binding at the same time.
+- **Constraints**: `@NotNull`, `@Size` and `@Pattern`, mirroring Bean
   Validation. They say what the value must satisfy. A custom `message` on a
   constraint replaces the violation code shown under the field.
 
@@ -144,13 +148,23 @@ The back end and the database remain the source of truth for validation. The
 model annotations and the form validator mirror the rule on the client, they
 never replace the server check.
 
+The short field annotations and the Fombok class annotations are the Fombok
+owned surface. The Retrofit HTTP annotations and types exported by the package
+(`@RestApi`, `@GET`, `@POST`, `@PUT`, `@DELETE`, `@PATCH`, `@QUERY`, `@HEAD`,
+`@Path`, `@Body`, `@Query`, `@Header`, `@Headers`, `@Field`, `@Part`,
+`@PartMap`, `@FormUrlEncoded`, `@MultiPart`, `@NoBody`, `@BodyExtra`,
+`@CacheControl`, `Parser`, `HttpMethod`, `Method`, `OPTIONS`,
+`PreventNullToAbsent` and `Queries`) keep their names as the fork contract of
+decision 0011, and the vendored Mix surface of `package:fombok/ui.dart` keeps
+its vendored names. Decision 0066 records the naming rule.
+
 ### Date mask by locale
 
-`@FombokDate(locale: ...)` derives the display mask from the locale when
+`@Date(locale: ...)` derives the display mask from the locale when
 `pattern` is omitted; an explicit `pattern` overrides it. The six masks are
 the same patterns of the locale value objects (decisions 0030 and 0063):
 
-| Locale | Default `@FombokDate` mask | Example (`2026-12-31`) |
+| Locale | Default `@Date` mask | Example (`2026-12-31`) |
 | --- | --- | --- |
 | `pt-BR` | `dd/MM/yyyy` | `31/12/2026` |
 | `en` | `MM/dd/yyyy` | `12/31/2026` |
@@ -166,10 +180,16 @@ the display formatter never change the JSON contract.
 
 A mapped class must expose a public constructor and public fields (decision
 0019); private-only construction or no public field is a generation error
-naming the class. Every public enum must declare the `fombokUnknown` member
-(decision 0041): an unknown back end value never throws, the raw string is
-preserved for the round trip, and the generated `when` method includes the
-`fombokUnknown` arm, so every switch handles it. The generated API client has
+naming the class. A class with annotated fields must also carry `@FombokModel()`
+(decision 0066). Enums have two shapes (decisions 0041 and 0065): with the
+`fombokUnknown` member the closed codec falls back to that member, preserves the
+raw string for the round trip and handles it in the generated `when`; without
+the member, which requires `@FombokEnum()`, the open codec decodes an unknown
+value to null, keeps the raw string for the nullable `when` arm
+`fombokUnknown(String? raw)`, and a non nullable field raises a readable
+`FombokUnknownEnumValueException` naming the enum and the raw value. An enum
+without the member and without `@FombokEnum()` is a generation error. The
+generated API client has
 a constructor that creates the vendored Dio internally (`baseUrl` and optional
 `dio` named arguments), so a consumer never imports a vendor path. The Retrofit
 annotations (`@RestApi`, `@GET`, `@POST`, `@QUERY`, `@Path`, `@Body`, `@Query`,
@@ -195,9 +215,9 @@ with Jackson by default:
 
 | Contract | Jackson rule (Spring Boot, Quarkus, Micronaut) | Fombok behaviour |
 | --- | --- | --- |
-| Enum | Constant name on the wire, for example `PENDING_PAYMENT` | Writes UPPER_SNAKE, reads case-insensitively, and maps an unknown value to `fombokUnknown` preserving the raw string instead of throwing |
+| Enum | Constant name on the wire, for example `PENDING_PAYMENT` | Writes UPPER_SNAKE, reads case-insensitively; with `fombokUnknown` maps an unknown value to the member preserving the raw string, and under `@FombokEnum()` without the member decodes it to null (readable error in a non nullable field) |
 | Field casing | camelCase Java fields, snake_case usually configured per project | `caseStyle` per class: `camel` (default), `upperSnake`, `lowerSnake`, `asIs`; `override` map for a class field or an enum member, the `@JsonProperty` escape hatch |
-| Money | `BigDecimal` as a plain decimal string, for example `"1234.56"` | Converted to `Money` with scaled integer units (`BigInt`) plus the currency code; no `double` anywhere in the path |
+| FombokMoney | `BigDecimal` as a plain decimal string, for example `"1234.56"` | Converted to `FombokMoney` with scaled integer units (`BigInt`) plus the currency code; no `double` anywhere in the path |
 | Date | `LocalDateTime` without timezone, `LocalDate` date only, `OffsetDateTime` with offset | Read as component-only `FombokLocalDateTime` or `FombokLocalDate`, never shifted by the device timezone; an offset preserves its offset in ISO-8601 |
 | Pagination | Spring Data `Page`: `content`, `totalElements`, `totalPages`, `number`, `size` | Generated `Page<T>` (alias `FombokPage<T>`) with a `data` getter returning `List<T>` and `total`; `pageable` and `sort` are ignored pass-through fields |
 
@@ -289,7 +309,7 @@ permanently.
 
 ### Privacy note on the SSN
 
-A United States Social Security Number has **no check digit**. The `Ssn`
+A United States Social Security Number has **no check digit**. The `FombokSsn`
 validator confirms structure only, following the SSA exclusions; it cannot
 confirm that the number was issued. Collecting an SSN carries privacy
 obligations: collect it only when a legal or business requirement demands it,
@@ -464,18 +484,19 @@ What it does today:
   and `fromJson`, `toMap` and `toJson`, `copyWith`, and the field metadata,
   with per class field casing and `override` wire names.
 - Enum codecs generated for public enums, including enum only files:
-  UPPER_SNAKE wire values, tolerant read, `fombokUnknown` fallback preserving
-  the raw string, `when` with the unknown arm, and `fromWire`/`toWire`.
+  UPPER_SNAKE wire values, tolerant read, the closed `fombokUnknown` fallback
+  or the open `@FombokEnum()` null shape, `when` with the unknown arm, and
+  `fromWire`/`toWire`.
 - HTTP client generated from `@RestApi` for `GET`, `POST`, `PUT`, `DELETE`,
   `PATCH`, `HEAD`, `OPTIONS` and `QUERY` (RFC 10008), with `@Path`, `@Query`,
   `@Queries`, `@Body`, `@Header`, `@Headers`, form and multipart parameters,
   body mapping, response mapping and error handling through the vendored Dio
   and Retrofit, and with `generate.client` to turn the generator off.
 - Field descriptors generated from the type, mask and constraint annotations
-  (`@FombokCpf`, `@FombokCnpj`, `@FombokPhone`, `@FombokPostalCode`,
-  `@FombokMoney`, `@FombokDate`, `@FombokEmail`, the document bindings,
-  `@NotNull`, `@Size`, `@Email`, `@Pattern`), consumed by `FombokTextField`
-  with the generated mask, parser, output formatter and validator.
+  (`@Cpf`, `@Cnpj`, `@Phone`, `@PostalCode`, `@Money`, `@Date`, `@Email`, the
+  document bindings, `@NotNull`, `@Size`, `@Pattern`) inside a `@FombokModel`
+  class, consumed by `FombokTextField` with the generated mask, parser, output
+  formatter and validator.
 - Mix with generated `FombokWidgetChaining` helpers when `generate.mix` is
   true.
 - Value objects and validators for the six locales (`pt-BR`, `en`, `es`, `fr`,
@@ -483,7 +504,7 @@ What it does today:
   DNI, NIE, SIREN, SIRET, Japanese corporate number, Chinese unified social
   credit code), postal codes with masks, phones with AsYouType, email format,
   currency formatting and parsing, and the locale date patterns.
-- `Money` with scaled `BigInt` units and no `double`; timezone-free dates
+- `FombokMoney` with scaled `BigInt` units and no `double`; timezone-free dates
   (`FombokLocalDate`, `FombokLocalDateTime`, `FombokOffsetDateTime`); and the
   Spring `Page` envelope (`FombokPage<T>`, alias `Page<T>`).
 - CLI: `dart run fombok start -g` (install, replace and remove the three

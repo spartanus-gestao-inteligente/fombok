@@ -11,8 +11,9 @@ library;
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
-import 'package:fombok/src/annotations/fombok_field_types.dart'
-    show FombokMoney;
+import 'package:fombok/src/annotations/fombok_enum.dart';
+import 'package:fombok/src/annotations/fombok_field_types.dart' show Money;
+import 'package:fombok/src/annotations/fombok_model.dart';
 import 'package:source_gen/source_gen.dart';
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart'
@@ -52,11 +53,11 @@ class FombokModelGeneration {
   /// runtime.
   final bool needsFieldRuntime;
 
-  /// Whether the file maps a class and needs the Money and date mappers.
+  /// Whether the file maps a class and needs the FombokMoney and date mappers.
   final bool needsRuntimeMappers;
 
-  /// Whether a mapped field references the [Money] type, so the generated
-  /// library imports the money declaration.
+  /// Whether a mapped field references the [FombokMoney] type, so the
+  /// generated library imports the money declaration.
   final bool needsMoneyImport;
 
   /// Whether a mapped field references one of the local or offset date types,
@@ -105,8 +106,24 @@ class FombokModelCodeGenerator {
     final group = MapperElementGroup(library, options);
 
     final fieldHooks = <String, String>{};
+    for (final element in publicEnums) {
+      if (TypeChecker.typeNamed(FombokModel).hasAnnotationOf(element)) {
+        throw FombokGenerationException(
+          '$sourcePath: @FombokModel on enum ${element.name} is only valid on '
+          'a class (decision 0066). Remove the annotation or keep the enum '
+          'managed with @FombokEnum.',
+        );
+      }
+    }
     for (final element in classes) {
       _ensureMappable(element, sourcePath);
+      if (TypeChecker.typeNamed(FombokEnum).hasAnnotationOf(element)) {
+        throw FombokGenerationException(
+          '$sourcePath: @FombokEnum on class ${element.name} is only valid on '
+          'an enum (decision 0065). Remove the annotation or apply it to the '
+          'enum declaration.',
+        );
+      }
       for (final field in element.fields) {
         final name = field.name ?? '';
         if (field.isPrivate || field.isStatic || name.isEmpty) {
@@ -222,7 +239,7 @@ class FombokModelCodeGenerator {
     }
 
     final usesMoney =
-        _referencesTypes(classes, const {'Money'}) ||
+        _referencesTypes(classes, const {'FombokMoney'}) ||
         serializers.contains('money');
     final usesDate =
         _referencesTypes(classes, const {
@@ -234,11 +251,16 @@ class FombokModelCodeGenerator {
 
     if (classOutput.isNotEmpty) {
       final enumInits = publicEnums
-          .map((element) => '  ${prefix}${element.name}FombokCodec.ensureInitialized();\n')
+          .map(
+            (element) =>
+                '  ${prefix}${element.name}FombokCodec.ensureInitialized();\n',
+          )
           .join();
       buffer
         ..write('bool _fombok${prefix}CodecsReady = false;\n\n')
-        ..write('/// Registers the shared mappers and the enum codecs of this\n')
+        ..write(
+          '/// Registers the shared mappers and the enum codecs of this\n',
+        )
         ..write('/// library once, before the first class mapper registers\n')
         ..write('/// itself (decisions 0041 and 0042).\n')
         ..write('void fombok${prefix}EnsureCodecsInitialized() {\n')
@@ -267,7 +289,7 @@ class FombokModelCodeGenerator {
       needsEnumRuntime: publicEnums.isNotEmpty,
       needsFieldRuntime: descriptors.hasDescriptors,
       needsRuntimeMappers: classOutput.isNotEmpty || serializers.isNotEmpty,
-      needsMoneyImport: _referencesTypes(classes, const {'Money'}),
+      needsMoneyImport: _referencesTypes(classes, const {'FombokMoney'}),
       needsDateImport: _referencesTypes(classes, const {
         'FombokLocalDate',
         'FombokLocalDateTime',
@@ -318,9 +340,8 @@ class FombokModelCodeGenerator {
   }
 
   String? _moneyCurrencyOf(FieldElement field) {
-    final annotation = TypeChecker.typeNamed(
-      FombokMoney,
-    ).firstAnnotationOf(field);
+    final annotation = TypeChecker.typeNamed(Money)
+        .firstAnnotationOf(field);
     return annotation?.getField('currency')?.toStringValue();
   }
 

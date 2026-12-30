@@ -132,7 +132,7 @@ FombokFieldDescriptor descriptorFor(
 }
 
 /// A descriptor for a Brazilian phone field, as the generator emits it for
-/// `@FombokPhone String phone`.
+/// `@Phone String phone`.
 FombokFieldDescriptor phoneDescriptor({bool optional = false}) => descriptorFor(
   FombokFieldType.phone,
   fieldName: 'phone',
@@ -140,7 +140,7 @@ FombokFieldDescriptor phoneDescriptor({bool optional = false}) => descriptorFor(
 );
 
 /// A descriptor for a money field, as the generator emits it for
-/// `@FombokMoney Money total`.
+/// `@Money FombokMoney total`.
 FombokFieldDescriptor moneyDescriptor({bool optional = false}) => descriptorFor(
   FombokFieldType.money,
   fieldName: 'total',

@@ -84,8 +84,8 @@ const String _coreProgram = r'''
 import 'package:fombok/fombok.dart';
 
 void main() {
-  final cpf = Cpf.tryParse('529.982.247-25');
-  final cnpj = Cnpj.tryParse('12.ABC.345/01DE-35');
+  final cpf = FombokCpf.tryParse('529.982.247-25');
+  final cnpj = FombokCnpj.tryParse('12.ABC.345/01DE-35');
   final day = FombokDateOnly.tryParse('31/12/2026', FombokLocale.ptBr);
   final phone = FombokPhoneNumber.tryParse('(11) 98765-4321', locale: FombokLocale.ptBr);
   print([

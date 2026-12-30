@@ -1,13 +1,19 @@
-/// Constraint annotations on the model (decision 0033).
+/// Constraint annotations on the model (decisions 0033 and 0066).
 ///
-/// The names and parameters mirror Bean Validation so a Java developer
-/// recognises them without a manual. An annotation here only declares a
-/// constraint: it never authorises generation, which stays with fombok.yaml
-/// (decision 0018). The rules are mirrored between client and server, never
-/// transmitted; the back end and the database stay the source of truth.
+/// The names and parameters follow Bean Validation so a Java developer
+/// recognises them without a manual. They live inside a class marked
+/// `@FombokModel` and keep their short Bean Validation names (decision 0066).
+/// An annotation here only declares a constraint: it never authorises
+/// generation, which stays with fombok.yaml (decision 0018). The rules are
+/// mirrored between client and server, never transmitted; the back end and
+/// the database stay the source of truth.
+///
+/// Email validation is not a constraint annotation: it lives in the short
+/// type binding `@Email` of decision 0035, which brings the format rule and
+/// the validator together.
 library;
 
-/// Mirrors Bean Validation `@NotNull`: the value must not be null.
+/// The value must not be null or blank.
 class NotNull {
   const NotNull({this.message});
 
@@ -15,7 +21,7 @@ class NotNull {
   final String? message;
 }
 
-/// Mirrors Bean Validation `@Size`: the length must be within the bounds.
+/// The length must be within the bounds.
 ///
 /// For a text field the length is the number of characters; for a list, the
 /// number of elements.
@@ -29,16 +35,7 @@ class Size {
   final String? message;
 }
 
-/// Mirrors Bean Validation `@Email`: the format of the address is valid.
-///
-/// Format only, per decision 0032: no existence check and no DNS lookup.
-class Email {
-  const Email({this.message});
-
-  final String? message;
-}
-
-/// Mirrors Bean Validation `@Pattern`: the text must match [regexp].
+/// The text must match [regexp].
 class Pattern {
   const Pattern(this.regexp, {this.message});
 

@@ -270,7 +270,7 @@ void main() {
 
       expect(CustomerStanding.values, contains(CustomerStanding.active));
       expect(
-        Money.parse(payload['creditLimit'] as String).minorUnits,
+        FombokMoney.parse(payload['creditLimit'] as String).minorUnits,
         BigInt.from(150075),
       );
       expect(

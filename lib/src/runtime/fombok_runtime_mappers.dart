@@ -8,8 +8,8 @@ import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
 bool _fombokMoneyMapperRegistered = false;
 bool _fombokDateMappersRegistered = false;
 
-/// Registers the Money and date mappers once, so a model field of type
-/// `Money`, `FombokLocalDate`, `FombokLocalDateTime` or `FombokOffsetDateTime`
+/// Registers the FombokMoney and date mappers once, so a model field of type
+/// `FombokMoney`, `FombokLocalDate`, `FombokLocalDateTime` or `FombokOffsetDateTime`
 /// reads and writes the Fombok wire form without touching the device zone
 /// (decision 0042). The flags come from the `serializers` of the entry in
 /// `fombok.yaml` and from the mapped field types.

@@ -28,22 +28,22 @@ const Timeout generationTestTimeout = Timeout(Duration(minutes: 8));
 const String validAnnotatedModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class Customer {
   Customer({required this.cpf, this.total, this.birthday, this.email});
 
-  @FombokCpf(optional: true)
+  @Cpf(optional: true)
   @NotNull()
   final String cpf;
 
-  @FombokMoney(currency: 'BRL', scale: 2)
-  final Money? total;
+  @Money(currency: 'BRL', scale: 2)
+  final FombokMoney? total;
 
-  @FombokDate()
+  @Date()
   final FombokLocalDate? birthday;
 
-  @FombokEmail(optional: true)
+  @Email(optional: true)
   @Size(min: 5, max: 120)
-  @Email()
   final String? email;
 }
 ''';
@@ -52,10 +52,11 @@ class Customer {
 const String cpfOnIntegerModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class BrokenCustomer {
   BrokenCustomer({required this.cpf});
 
-  @FombokCpf()
+  @Cpf()
   final int cpf;
 }
 ''';
@@ -63,10 +64,11 @@ class BrokenCustomer {
 const String moneyOnTextModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class BrokenOrder {
   BrokenOrder({required this.total});
 
-  @FombokMoney()
+  @Money()
   final String total;
 }
 ''';
@@ -74,6 +76,7 @@ class BrokenOrder {
 const String sizeOnIntegerModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class BrokenBox {
   BrokenBox({required this.count});
 
@@ -85,11 +88,12 @@ class BrokenBox {
 const String twoBindingsOnOneFieldModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class BrokenPerson {
   BrokenPerson({required this.document});
 
-  @FombokCpf()
-  @FombokCnpj()
+  @Cpf()
+  @Cnpj()
   final String document;
 }
 ''';
@@ -97,6 +101,7 @@ class BrokenPerson {
 const String invalidPatternModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class BrokenPattern {
   BrokenPattern({required this.code});
 
@@ -108,6 +113,7 @@ class BrokenPattern {
 const String emptyPatternModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class EmptyPattern {
   EmptyPattern({required this.code});
 
@@ -116,8 +122,44 @@ class EmptyPattern {
 }
 ''';
 
+const String noModelAnnotationModel = '''
+import 'package:fombok/fombok.dart';
+
+class LooseModel {
+  LooseModel({required this.name});
+
+  @NotNull()
+  final String name;
+}
+''';
+
 const String enumModelSource = '''
 enum OrderState { pendingPayment, active, awaitingReview, fombokUnknown }
+''';
+
+const String openEnumModelSource = '''
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+enum OrderState { pendingPayment, active, awaitingReview }
+''';
+
+const String annotatedWithMemberEnumModelSource = '''
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+enum OrderState { pendingPayment, active, awaitingReview, fombokUnknown }
+''';
+
+const String enumAnnotationOnClassModel = '''
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+class BrokenState {
+  BrokenState({required this.name});
+
+  final String name;
+}
 ''';
 
 void main() {
@@ -151,6 +193,8 @@ void main() {
     project.delete('lib/example/order_state.dart');
     project.delete('lib/example/broken_pattern.dart');
     project.delete('lib/example/empty_pattern.dart');
+    project.delete('lib/example/enum_annotation_on_class.dart');
+    project.delete('lib/example/loose_model.dart');
   });
 
   void enableOnly(List<IsolatedClassEntry> entries) =>
@@ -206,7 +250,6 @@ void main() {
         expect(code, contains("datePattern: 'dd/MM/yyyy'"));
         expect(code, contains('FombokConstraint.notNull()'));
         expect(code, contains('FombokConstraint.size(min: 5, max: 120)'));
-        expect(code, contains('FombokConstraint.email()'));
         expect(
           code,
           contains("  'Customer.cpf': "),
@@ -232,12 +275,12 @@ void main() {
         result.succeeded,
         isFalse,
         reason:
-            'An int field annotated with @FombokCpf must stop the '
+            'An int field annotated with @Cpf must stop the '
             'generation (decision 0035). The build output was:\n${result.output}',
       );
       expect(result.output, contains('lib/example/broken_customer.dart'));
       expect(result.output, contains('BrokenCustomer.cpf'));
-      expect(result.output, contains('@FombokCpf'));
+      expect(result.output, contains('@Cpf'));
       expect(
         result.output,
         contains('String'),
@@ -266,8 +309,8 @@ void main() {
 
       expect(result.succeeded, isFalse, reason: result.output);
       expect(result.output, contains('BrokenOrder.total'));
-      expect(result.output, contains('@FombokMoney'));
-      expect(result.output, contains('Money'));
+      expect(result.output, contains('@Money'));
+      expect(result.output, contains('FombokMoney'));
     });
 
     test(
@@ -299,8 +342,27 @@ void main() {
 
       expect(result.succeeded, isFalse, reason: result.output);
       expect(result.output, contains('BrokenPerson.document'));
-      expect(result.output, contains('@FombokCpf'));
-      expect(result.output, contains('@FombokCnpj'));
+      expect(result.output, contains('@Cpf'));
+      expect(result.output, contains('@Cnpj'));
+    });
+
+    test('an annotated field outside @FombokModel stops the generation', () async {
+      project.write('lib/example/loose_model.dart', noModelAnnotationModel);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/loose_model.dart'),
+      ]);
+
+      final result = await project.generate();
+
+      expect(result.succeeded, isFalse, reason: result.output);
+      expect(result.output, contains('lib/example/loose_model.dart'));
+      expect(result.output, contains('LooseModel'));
+      expect(result.output, contains('@FombokModel'));
+      expect(result.output, contains('decision 0066'));
+      expect(
+        project.hasGenerated('example__loose_model.generated.dart'),
+        isFalse,
+      );
     });
   });
 
@@ -463,6 +525,86 @@ void main() {
             'name it.',
       );
       expect(result.output, contains('decision 0041'));
+      expect(result.output, contains('@FombokEnum'));
+      expect(result.output, contains('decision 0065'));
+    });
+
+    test(
+      '@FombokEnum without fombokUnknown generates the open codec (0065)',
+      () async {
+        project.write('lib/example/order_state.dart', openEnumModelSource);
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(path: 'lib/example/order_state.dart'),
+        ]);
+
+        final result = await project.generate();
+
+        expect(result.succeeded, isTrue, reason: result.describe);
+        final code = project.generatedText(
+          'example__order_state.generated.dart',
+        );
+        expect(code, contains('extends FombokOpenEnumMapper<OrderState>'));
+        expect(code, contains("'PENDING_PAYMENT': OrderState.pendingPayment"));
+        expect(code, contains("'ACTIVE': OrderState.active"));
+        expect(code, contains("'AWAITING_REVIEW': OrderState.awaitingReview"));
+        expect(
+          code,
+          isNot(contains('unknown: OrderState.')),
+          reason: 'The open codec has no unknown member (0065).',
+        );
+        expect(code, contains('static OrderState? fromWire(Object? value)'));
+        expect(code, contains('static String? toWire(OrderState? value)'));
+        expect(code, contains('on OrderState? {'));
+        expect(
+          code,
+          contains('required R Function(String? raw) fombokUnknown,'),
+        );
+        expect(code, contains('fombokUnknown('));
+      },
+    );
+
+    test(
+      '@FombokEnum with fombokUnknown keeps the closed fallback (0041)',
+      () async {
+        project.write(
+          'lib/example/order_state.dart',
+          annotatedWithMemberEnumModelSource,
+        );
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(path: 'lib/example/order_state.dart'),
+        ]);
+
+        final result = await project.generate();
+
+        expect(result.succeeded, isTrue, reason: result.describe);
+        final code = project.generatedText(
+          'example__order_state.generated.dart',
+        );
+        expect(code, contains('extends FombokEnumMapper<OrderState>'));
+        expect(code, contains('unknown: OrderState.fombokUnknown'));
+        expect(
+          code,
+          contains('required R Function(String? raw) fombokUnknown,'),
+        );
+      },
+    );
+
+    test('@FombokEnum on a class is a readable generation error', () async {
+      project.write(
+        'lib/example/enum_annotation_on_class.dart',
+        enumAnnotationOnClassModel,
+      );
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/enum_annotation_on_class.dart'),
+      ]);
+
+      final result = await project.generate();
+
+      expect(result.succeeded, isFalse, reason: result.output);
+      expect(result.output, contains('@FombokEnum'));
+      expect(result.output, contains('BrokenState'));
+      expect(result.output, contains('enum'));
+      expect(result.output, contains('decision 0065'));
     });
   });
   _extraTests();
@@ -471,6 +613,7 @@ void main() {
 const String parametrizedModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class Contact {
   Contact({
     required this.id,
@@ -485,25 +628,25 @@ class Contact {
 
   final String id;
 
-  @FombokEmail()
+  @Email()
   final String? email;
 
-  @FombokMoney(currency: 'USD', scale: 2)
-  final Money? total;
+  @Money(currency: 'USD', scale: 2)
+  final FombokMoney? total;
 
-  @FombokPhone(locale: 'en', optional: true)
+  @Phone(locale: 'en', optional: true)
   final String? phone;
 
-  @FombokPostalCode(locale: 'en', optional: true)
+  @PostalCode(locale: 'en', optional: true)
   final String? postalCode;
 
-  @FombokDate(pattern: 'MM/dd/yyyy', optional: true)
+  @Date(pattern: 'MM/dd/yyyy', optional: true)
   final FombokLocalDate? born;
 
-  @FombokSsn(optional: true)
+  @Ssn(optional: true)
   final String? ssn;
 
-  @FombokCnpj(optional: true)
+  @Cnpj(optional: true)
   final String? cnpj;
 }
 ''';
@@ -511,6 +654,7 @@ class Contact {
 const String localeDateAndDocumentsModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class LocaleData {
   LocaleData({
     required this.br,
@@ -535,64 +679,64 @@ class LocaleData {
     required this.email,
   });
 
-  @FombokDate(locale: 'pt-BR')
+  @Date(locale: 'pt-BR')
   final FombokLocalDate br;
 
-  @FombokDate(locale: 'en')
+  @Date(locale: 'en')
   final FombokLocalDate en;
 
-  @FombokDate(locale: 'es')
+  @Date(locale: 'es')
   final FombokLocalDate es;
 
-  @FombokDate(locale: 'fr')
+  @Date(locale: 'fr')
   final FombokLocalDate fr;
 
-  @FombokDate(locale: 'ja')
+  @Date(locale: 'ja')
   final FombokLocalDate ja;
 
-  @FombokDate(locale: 'zh')
+  @Date(locale: 'zh')
   final FombokLocalDate zh;
 
-  @FombokDate(pattern: 'yyyy-MM-dd', locale: 'en')
+  @Date(pattern: 'yyyy-MM-dd', locale: 'en')
   final FombokLocalDate iso;
 
-  @FombokCpf()
+  @Cpf()
   final String cpf;
 
-  @FombokCnpj()
+  @Cnpj()
   final String cnpj;
 
-  @FombokPhone(locale: 'en')
+  @Phone(locale: 'en')
   final String phone;
 
-  @FombokPostalCode(locale: 'ja')
+  @PostalCode(locale: 'ja')
   final String cep;
 
-  @FombokSsn()
+  @Ssn()
   final String ssn;
 
-  @FombokEin()
+  @Ein()
   final String ein;
 
-  @FombokDni()
+  @Dni()
   final String dni;
 
-  @FombokNie()
+  @Nie()
   final String nie;
 
-  @FombokSiren()
+  @Siren()
   final String siren;
 
-  @FombokSiret()
+  @Siret()
   final String siret;
 
-  @FombokJpCorporateNumber()
+  @JpCorporateNumber()
   final String jp;
 
-  @FombokCnUnifiedSocialCreditCode()
+  @CnUnifiedSocialCreditCode()
   final String cn;
 
-  @FombokEmail()
+  @Email()
   final String email;
 }
 ''';
@@ -600,10 +744,11 @@ class LocaleData {
 const String badLocaleDateModel = '''
 import 'package:fombok/fombok.dart';
 
+@FombokModel()
 class BadLocaleDate {
   BadLocaleDate({required this.date});
 
-  @FombokDate(locale: 'de')
+  @Date(locale: 'de')
   final FombokLocalDate date;
 }
 ''';
@@ -710,7 +855,7 @@ abstract class BodyApi {
     timeout: generationTestTimeout,
   );
 
-  test('FombokDate derives the mask from the locale and all document annotations export', () async {
+  test('Date derives the mask from the locale and all document annotations export', () async {
     project.write(
       'lib/example/locale_data_model.dart',
       localeDateAndDocumentsModel,
@@ -750,12 +895,12 @@ abstract class BodyApi {
     expect(code, contains("locale: 'ja'"));
   }, timeout: generationTestTimeout);
 
-  test('FombokDate rejects a locale outside the six', () async {
+  test('Date rejects a locale outside the six', () async {
     project.write('lib/example/bad_locale_date.dart', badLocaleDateModel);
     project.writeConfig(entries: const <IsolatedClassEntry>[]);
     final result = await project.generate();
     expect(result.succeeded, isFalse);
-    expect(result.output, contains('@FombokDate'));
+    expect(result.output, contains('@Date'));
     expect(result.output, contains('"de"'));
   }, timeout: generationTestTimeout);
 

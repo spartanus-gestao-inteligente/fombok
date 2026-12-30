@@ -9,8 +9,8 @@ import 'document_utils.dart';
 /// numeric check digits, each character is valued by its ASCII code minus 48
 /// (so digits keep their value and A is 17, Z is 42), and the modulo 11
 /// weights are the same as the numeric CNPJ.
-class Cnpj {
-  const Cnpj._(this.value);
+class FombokCnpj {
+  const FombokCnpj._(this.value);
 
   /// Canonical value: 12 alphanumeric characters plus 2 numeric check digits.
   final String value;
@@ -23,12 +23,12 @@ class Cnpj {
   static const List<int> _firstWeights = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
   static const List<int> _secondWeights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
 
-  static Cnpj? tryParse(String input) {
+  static FombokCnpj? tryParse(String input) {
     final normalised = DocumentUtils.alnumUpper(input);
     if (!isValidNormalised(normalised)) {
       return null;
     }
-    return Cnpj._(normalised);
+    return FombokCnpj._(normalised);
   }
 
   static bool isValid(String input) =>
@@ -88,7 +88,7 @@ class Cnpj {
 
   @override
   bool operator ==(Object other) =>
-      other is Cnpj && other.value == value;
+      other is FombokCnpj && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

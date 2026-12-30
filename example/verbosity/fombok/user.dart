@@ -7,6 +7,7 @@ import 'package:fombok/fombok.dart';
 /// comparison of decision 0048.
 enum UserStatus { active, pendingPayment, blocked, fombokUnknown }
 
+@FombokModel()
 class User {
   User({
     required this.id,
@@ -21,16 +22,16 @@ class User {
   final int id;
   final String name;
 
-  @FombokEmail()
+  @Email()
   final String? email;
 
   final bool active;
   final UserStatus status;
 
-  @FombokMoney(currency: 'BRL')
-  final Money balance;
+  @Money(currency: 'BRL')
+  final FombokMoney balance;
 
-  @FombokDate(pattern: 'yyyy-MM-dd')
+  @Date(pattern: 'yyyy-MM-dd')
   final FombokLocalDateTime createdAt;
 }
 

@@ -1,14 +1,26 @@
-/// Generates the enum codec of decision 0041.
+/// Generates the enum codec of decisions 0041 and 0065.
 ///
 /// For every public enum of a listed file the generator emits a codec class
-/// extending [FombokEnumMapper]: UPPER_SNAKE wire value by default, a
-/// case-insensitive and tolerant read, the `fombokUnknown` member as the
-/// fallback that preserves the raw string, and the per enum `override` map of
-/// fombok.yaml as the escape hatch for the Jackson `@JsonProperty` case.
+/// with UPPER_SNAKE wire value by default, a case-insensitive and tolerant
+/// read, the per enum `override` map of fombok.yaml as the escape hatch for
+/// the Jackson `@JsonProperty` case, and one of two unknown value shapes:
+///
+/// - the closed shape of decision 0041, extending [FombokEnumMapper], when the
+///   enum declares the `fombokUnknown` member: an unmatched value falls back
+///   to that member and preserves the raw string;
+/// - the open shape of decision 0065, extending [FombokOpenEnumMapper], when
+///   the enum carries `@FombokEnum` and does not declare the member: an
+///   unmatched value decodes to null, the raw string is still preserved for
+///   the `when` arm, and the generated `when` lives on the nullable enum.
+///
+/// An enum without `@FombokEnum` and without the member stays a generation
+/// error with a readable message (decision 0044).
 library;
 
 import 'package:analyzer/dart/element/element.dart';
+import 'package:source_gen/source_gen.dart';
 
+import '../annotations/fombok_enum.dart';
 import 'fombok_generation_exception.dart';
 
 /// The name the unknown fallback member must carry (decision 0041).
@@ -25,9 +37,7 @@ String fombokEnumWireName(String dartName) {
     _camelBoundary,
     (match) => '${match.group(1)}_${match.group(2)}',
   );
-  final words = withBoundaries
-      .split(_nonWord)
-      .where((word) => word.isNotEmpty);
+  final words = withBoundaries.split(_nonWord).where((word) => word.isNotEmpty);
   return words.map((word) => word.toUpperCase()).join('_');
 }
 
@@ -50,12 +60,16 @@ String fombokEnumCodecCode(
       .whereType<String>()
       .toList(growable: false);
 
-  if (!constants.contains(fombokUnknownMemberName)) {
+  final hasUnknownMember = constants.contains(fombokUnknownMemberName);
+  final declaredFombokEnum = TypeChecker.typeNamed(FombokEnum)
+      .hasAnnotationOf(element);
+  if (!hasUnknownMember && !declaredFombokEnum) {
     throw FombokGenerationException(
       '$sourcePath: enum $enumName must declare the member $fombokUnknownMemberName '
-      'so an unknown back end value has a fallback that never throws '
-      '(decision 0041). Add "$fombokUnknownMemberName" to the enum or remove '
-      'the file from classes in fombok.yaml.',
+      'or carry @FombokEnum so an unknown back end value has a defined '
+      'behavior (decision 0041 and decision 0065). Add '
+      '"$fombokUnknownMemberName" to the enum, annotate the enum with '
+      '@FombokEnum, or remove the file from classes in fombok.yaml.',
     );
   }
 
@@ -88,6 +102,15 @@ String fombokEnumCodecCode(
       .map((entry) => "'${_escape(entry.key)}': $enumName.${entry.value}")
       .join(', ');
 
+  if (!hasUnknownMember) {
+    return _openCodecCode(
+      enumName: enumName,
+      codecName: codecName,
+      constants: constants,
+      entries: entries,
+    );
+  }
+
   final buffer = StringBuffer()
     ..write('/// Codec of enum $enumName (decision 0041): UPPER_SNAKE wire\n')
     ..write('/// value, tolerant read and $fombokUnknownMemberName fallback.\n')
@@ -107,7 +130,9 @@ String fombokEnumCodecCode(
     ..write('    return _instance!;\n')
     ..write('  }\n\n')
     ..write('  /// Reads a wire value into a member, tolerant of case and\n')
-    ..write('  /// separator drift, falling back to $fombokUnknownMemberName.\n')
+    ..write(
+      '  /// separator drift, falling back to $fombokUnknownMemberName.\n',
+    )
     ..write('  static $enumName fromWire(Object? value) =>\n')
     ..write('      ensureInitialized().decodeWire(value);\n\n')
     ..write('  /// Writes the member back to its wire string.\n')
@@ -119,7 +144,9 @@ String fombokEnumCodecCode(
     ..write('  String? get fombokWireName => $codecName.toWire(this);\n\n');
   buffer
     ..write('  /// Switches exhaustively over every member, including\n')
-    ..write('  /// $fombokUnknownMemberName, which receives the preserved raw string.\n')
+    ..write(
+      '  /// $fombokUnknownMemberName, which receives the preserved raw string.\n',
+    )
     ..write('  R when<R>({\n');
   for (final constant in constants) {
     if (constant == fombokUnknownMemberName) {
@@ -151,5 +178,82 @@ String fombokEnumCodecCode(
   return buffer.toString();
 }
 
-String _escape(String value) =>
-    value.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(r'$', r'\$');
+/// The codec of an enum marked `@FombokEnum` without the `fombokUnknown`
+/// member (decision 0065): unknown values decode to null and the generated
+/// `when` lives on the nullable enum so the null value reaches the
+/// `fombokUnknown` arm with the preserved raw string.
+String _openCodecCode({
+  required String enumName,
+  required String codecName,
+  required List<String> constants,
+  required String entries,
+}) {
+  final buffer = StringBuffer()
+    ..write('/// Codec of enum $enumName (decision 0065): UPPER_SNAKE wire\n')
+    ..write('/// value, tolerant read and null for an unknown value.\n')
+    ..write('class $codecName extends FombokOpenEnumMapper<$enumName> {\n')
+    ..write('  $codecName._()\n')
+    ..write('    : super(\n')
+    ..write('        members: const <String, $enumName>{')
+    ..write(entries)
+    ..write('},\n')
+    ..write('      );\n\n')
+    ..write('  static $codecName? _instance;\n\n')
+    ..write('  static $codecName ensureInitialized() {\n')
+    ..write('    if (_instance == null) {\n')
+    ..write('      MapperContainer.globals.use(_instance = $codecName._());\n')
+    ..write('    }\n')
+    ..write('    return _instance!;\n')
+    ..write('  }\n\n')
+    ..write('  /// Reads a wire value into a member, tolerant of case and\n')
+    ..write('  /// separator drift. Returns null when no member matches.\n')
+    ..write('  static $enumName? fromWire(Object? value) =>\n')
+    ..write('      ensureInitialized().decodeWire(value);\n\n')
+    ..write('  /// Writes the member back to its wire string.\n')
+    ..write('  static String? toWire($enumName? value) =>\n')
+    ..write(
+      '      value == null ? null : ensureInitialized().encodeWire(value);\n',
+    )
+    ..write('}\n\n')
+    ..write('extension ${codecName}Extension on $enumName? {\n')
+    ..write(
+      '  /// The wire string of this member, or null when the value is null.\n',
+    )
+    ..write('  String? get fombokWireName => $codecName.toWire(this);\n\n')
+    ..write(
+      '  /// Switches over every member. The fombokUnknown arm receives the\n',
+    )
+    ..write(
+      '  /// preserved raw string when an unknown value decoded to null.\n',
+    )
+    ..write('  R when<R>({\n');
+  for (final constant in constants) {
+    buffer.write('    required R Function() $constant,\n');
+  }
+  buffer
+    ..write('    required R Function(String? raw) fombokUnknown,\n')
+    ..write('  }) {\n')
+    ..write('    final self = this;\n')
+    ..write('    if (self == null) {\n')
+    ..write('      return fombokUnknown(\n')
+    ..write('        $codecName.ensureInitialized().unknownRaw,\n')
+    ..write('      );\n')
+    ..write('    }\n')
+    ..write('    switch (self) {\n');
+  for (final constant in constants) {
+    buffer.write(
+      '      case $enumName.$constant:\n'
+      '        return $constant();\n',
+    );
+  }
+  buffer
+    ..write('    }\n')
+    ..write('  }\n')
+    ..write('}\n');
+  return buffer.toString();
+}
+
+String _escape(String value) => value
+    .replaceAll(r'\', r'\\')
+    .replaceAll("'", r"\'")
+    .replaceAll(r'$', r'\$');

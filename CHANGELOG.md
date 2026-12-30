@@ -38,9 +38,30 @@ features (decision 0064).
 - `@QUERY` (RFC 10008) is generated through Dio `query`, with `@Body`, `@Query`
   and `@Header`, the same response and error contract and a local HttpServer
   test that proves the server receives HTTP `QUERY` with the body.
-- `@FombokDate(locale: ...)` derives the screen mask from the locale (pt-BR
+- `@Date(locale: ...)` derives the screen mask from the locale (pt-BR
   `dd/MM/yyyy`, en `MM/dd/yyyy`, es and fr `dd/MM/yyyy`, ja `yyyy/MM/dd`, zh
   `yyyy-MM-dd`) when `pattern` is omitted; the wire remains ISO-8601.
+
+- `@FombokEnum()` (decision 0065) marks an enum as managed by Fombok and makes
+  the `fombokUnknown` member optional. With the member the closed codec of
+  decision 0041 is generated unchanged; without it the open codec decodes an
+  unknown value to null, keeps the raw string for the `fombokUnknown(String? raw)`
+  arm of the generated nullable `when`, and raises a readable
+  `FombokUnknownEnumValueException` in a non nullable field.
+- `@FombokModel()` (decision 0066) marks a model class. Inside it the field
+  annotations use short names: `@NotNull`, `@Size`, `@Pattern`, `@Email`,
+  `@Phone`, `@Cpf`, `@Cnpj`, `@Date`, `@PostalCode`, `@Money`, `@Ssn`, `@Ein`,
+  `@Dni`, `@Nie`, `@Siren`, `@Siret`, `@JpCorporateNumber` and
+  `@CnUnifiedSocialCreditCode`. An annotated class without `@FombokModel()` is a
+  readable generation error. `@Email` is the single email annotation and
+  validates the address; the separate email constraint was removed.
+- The value objects that collided with the short annotation names were renamed
+  with the Fombok prefix: `FombokCpf`, `FombokCnpj`, `FombokMoney`, `FombokSsn`,
+  `FombokEin`, `FombokDni`, `FombokNie`, `FombokSiren`, `FombokSiret`,
+  `FombokJpCorporateNumber` and `FombokCnUnifiedSocialCreditCode`. The old
+  long annotation names and the old value object names were removed, with no
+  aliases.
+
 
 ### Data layer
 
@@ -49,10 +70,11 @@ features (decision 0064).
 - Generated code lives in a central folder (`lib/fombok_generated/`) as
   standalone libraries exported by one registry.
 - Jackson contract for Spring Boot, Quarkus and Micronaut: UPPER_SNAKE enum
-  wire values with a tolerant read and `fombokUnknown` fallback that preserves
-  the raw string, `Money` with scaled integer units, component-only dates with
+  wire values with a tolerant read, the closed `fombokUnknown` fallback or the
+  open `@FombokEnum()` null shape, `FombokMoney` with scaled integer units,
+  component-only dates with
   explicit offset preservation, and the Spring Data `Page` envelope.
-- Generated enum codecs carry `when`, including the `fombokUnknown` arm.
+- Generated enum codecs carry `when`, including the `fombokUnknown` arm, in the closed and the open shapes.
 - Generated clients construct the vendored Dio internally by default, so a
   consumer never imports a vendor path; HTTP annotations are exported from
   `package:fombok/fombok.dart`.

@@ -7,8 +7,8 @@ import 'document_utils.dart';
 /// that follow, weighted 1 and 2 alternately from the rightmost digit, with
 /// check digit = 9 minus the sum modulo 9 (a remainder of 0 gives 9, so a
 /// corporate number never starts with 0).
-class JpCorporateNumber {
-  const JpCorporateNumber._(this.value);
+class FombokJpCorporateNumber {
+  const FombokJpCorporateNumber._(this.value);
 
   /// Canonical value: thirteen digits.
   final String value;
@@ -17,12 +17,12 @@ class JpCorporateNumber {
       'National Tax Agency of Japan (NTA), Corporate Number Publication Site, '
       'check digit rule (weighted modulo 9)';
 
-  static JpCorporateNumber? tryParse(String input) {
+  static FombokJpCorporateNumber? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
       return null;
     }
-    return JpCorporateNumber._(digits);
+    return FombokJpCorporateNumber._(digits);
   }
 
   static bool isValid(String input) =>
@@ -60,7 +60,7 @@ class JpCorporateNumber {
 
   @override
   bool operator ==(Object other) =>
-      other is JpCorporateNumber && other.value == value;
+      other is FombokJpCorporateNumber && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

@@ -5,8 +5,8 @@ import 'document_utils.dart';
 /// Source: Ministerio del Interior (Spain), Orden INT/2058/2007: eight digits
 /// followed by the control letter computed as the number modulo 23 over the
 /// sequence TRWAGMYFPDXBNJZSQVHLCKE.
-class Dni {
-  const Dni._(this.value);
+class FombokDni {
+  const FombokDni._(this.value);
 
   /// Canonical value: eight digits plus the uppercase control letter.
   final String value;
@@ -17,12 +17,12 @@ class Dni {
 
   static const String _letters = 'TRWAGMYFPDXBNJZSQVHLCKE';
 
-  static Dni? tryParse(String input) {
+  static FombokDni? tryParse(String input) {
     final normalised = DocumentUtils.alnumUpper(input);
     if (!isValidNormalised(normalised)) {
       return null;
     }
-    return Dni._(normalised);
+    return FombokDni._(normalised);
   }
 
   static bool isValid(String input) =>
@@ -67,7 +67,7 @@ class Dni {
 
   @override
   bool operator ==(Object other) =>
-      other is Dni && other.value == value;
+      other is FombokDni && other.value == value;
 
   @override
   int get hashCode => value.hashCode;
