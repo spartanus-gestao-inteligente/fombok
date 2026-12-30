@@ -33,6 +33,12 @@ First complete release of Fombok.
 - The UI entrypoint (`FombokTextField`) consumes `material_ui`, the Material
   library of Flutter 3.50, so the field shares the Material widgets of a
   consumer app built with `material_ui`.
+- `@QUERY` (RFC 10008) is generated through Dio `query`, with `@Body`, `@Query`
+  and `@Header`, the same response and error contract and a local HttpServer
+  test that proves the server receives HTTP `QUERY` with the body.
+- `@FombokDate(locale: ...)` derives the screen mask from the locale (pt-BR
+  `dd/MM/yyyy`, en `MM/dd/yyyy`, es and fr `dd/MM/yyyy`, ja `yyyy/MM/dd`, zh
+  `yyyy-MM-dd`) when `pattern` is omitted; the wire remains ISO-8601.
 
 ### Data layer
 

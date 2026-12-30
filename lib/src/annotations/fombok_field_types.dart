@@ -67,20 +67,27 @@ class FombokMoney {
   final bool optional;
 }
 
-/// Binds the field to a date or date time without timezone drift (decision
-/// 0042).
+/// Binds the field to a date or date time without timezone drift (decisions
+/// 0042 and 0063).
 ///
 /// The Dart field type must be `FombokLocalDate`, `FombokLocalDateTime` or
-/// `String`.
+/// `String`. The wire value stays ISO-8601 (`yyyy-MM-dd`) regardless of the
+/// locale; the pattern is only the screen mask and format.
 class FombokDate {
   const FombokDate({
-    this.pattern = 'dd/MM/yyyy',
+    this.pattern,
+    this.locale = 'pt-BR',
     this.message,
     this.optional = false,
   });
 
-  /// Display pattern of the locale; the wire stays ISO-8601.
-  final String pattern;
+  /// Explicit display pattern. When null, the pattern of [locale] is used:
+  /// pt-BR `dd/MM/yyyy`, en `MM/dd/yyyy`, es and fr `dd/MM/yyyy`,
+  /// ja `yyyy/MM/dd`, zh `yyyy-MM-dd`.
+  final String? pattern;
+
+  /// Locale of the display mask when [pattern] is not informed.
+  final String locale;
   final String? message;
   final bool optional;
 }
@@ -185,10 +192,7 @@ class FombokJpCorporateNumber {
 ///
 /// The Dart field type must be `String` or `String?`.
 class FombokCnUnifiedSocialCreditCode {
-  const FombokCnUnifiedSocialCreditCode({
-    this.message,
-    this.optional = false,
-  });
+  const FombokCnUnifiedSocialCreditCode({this.message, this.optional = false});
 
   final String? message;
   final bool optional;

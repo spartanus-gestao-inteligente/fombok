@@ -129,7 +129,13 @@ in two families that stay separate:
   mask, the parser, the formatter and the check through the locale value
   objects. `@FombokPhone(locale: ...)` and `@FombokPostalCode(locale: ...)`
   take the locale tag, `@FombokMoney(currency: ..., scale: ...)` takes the
-  currency and scale and `@FombokDate(pattern: ...)` takes the display pattern.
+  currency and scale and `@FombokDate(locale: ..., pattern: ...)` takes the
+  display locale (default `pt-BR`) and an optional explicit pattern. The wire
+  value of a date is always ISO-8601 (`yyyy-MM-dd`), whatever the locale; the
+  mask is only the screen format. The document bindings `@FombokSsn`,
+  `@FombokEin`, `@FombokDni`, `@FombokNie`, `@FombokSiren`, `@FombokSiret`,
+  `@FombokJpCorporateNumber` and `@FombokCnUnifiedSocialCreditCode` are
+  exported from `package:fombok/fombok.dart`.
 - **Constraints**: `@NotNull`, `@Size`, `@Email` and `@Pattern`, mirroring Bean
   Validation. They say what the value must satisfy. A custom `message` on a
   constraint replaces the violation code shown under the field.
@@ -137,6 +143,24 @@ in two families that stay separate:
 The back end and the database remain the source of truth for validation. The
 model annotations and the form validator mirror the rule on the client, they
 never replace the server check.
+
+### Date mask by locale
+
+`@FombokDate(locale: ...)` derives the screen mask from the locale when
+`pattern` is omitted; an explicit `pattern` overrides it. The six masks are
+the same patterns of the locale value objects (decisions 0030 and 0063):
+
+| Locale | Default `@FombokDate` mask | Example (`2026-12-31`) |
+| --- | --- | --- |
+| `pt-BR` | `dd/MM/yyyy` | `31/12/2026` |
+| `en` | `MM/dd/yyyy` | `12/31/2026` |
+| `es` | `dd/MM/yyyy` | `31/12/2026` |
+| `fr` | `dd/MM/yyyy` | `31/12/2026` |
+| `ja` | `yyyy/MM/dd` | `2026/12/31` |
+| `zh` | `yyyy-MM-dd` | `2026-12-31` |
+
+The wire format stays `yyyy-MM-dd` (ISO-8601) in every locale: the mask and
+the display formatter never change the JSON contract.
 
 ## Models and generated requirements
 
@@ -148,9 +172,20 @@ preserved for the round trip, and the generated `when` method includes the
 `fombokUnknown` arm, so every switch handles it. The generated API client has
 a constructor that creates the vendored Dio internally (`baseUrl` and optional
 `dio` named arguments), so a consumer never imports a vendor path. The Retrofit
-annotations (`@RestApi`, `@GET`, `@POST`, `@Path`, `@Body`, `@Query`, `@Header`
-and the other HTTP annotations) are exported from `package:fombok/fombok.dart`,
-and Dio itself is never exported.
+annotations (`@RestApi`, `@GET`, `@POST`, `@QUERY`, `@Path`, `@Body`, `@Query`,
+`@Header` and the other HTTP annotations) are exported from
+`package:fombok/fombok.dart`, and Dio itself is never exported.
+
+### HTTP QUERY (RFC 10008)
+
+A method annotated `@QUERY('/path')` generates a call through the vendored
+Dio `query` API (Dio 5.11.1 has `query` and `queryUri`), keeping `@Body`,
+`@Query` and `@Header` and the same response and error contract as the other
+methods. On Flutter Web the browser fetch sends `QUERY` in uppercase, and the
+server must allow `QUERY` in `Access-Control-Allow-Methods` during CORS
+preflight. When a server or proxy answers 405 or 501 to `QUERY`, the API
+should keep a POST fallback endpoint; the generated client does not change
+the HTTP method silently.
 
 ## Jackson contract
 

@@ -508,6 +508,106 @@ class Contact {
 }
 ''';
 
+const String localeDateAndDocumentsModel = '''
+import 'package:fombok/fombok.dart';
+
+class LocaleData {
+  LocaleData({
+    required this.br,
+    required this.en,
+    required this.es,
+    required this.fr,
+    required this.ja,
+    required this.zh,
+    required this.iso,
+    required this.cpf,
+    required this.cnpj,
+    required this.phone,
+    required this.cep,
+    required this.ssn,
+    required this.ein,
+    required this.dni,
+    required this.nie,
+    required this.siren,
+    required this.siret,
+    required this.jp,
+    required this.cn,
+    required this.email,
+  });
+
+  @FombokDate(locale: 'pt-BR')
+  final FombokLocalDate br;
+
+  @FombokDate(locale: 'en')
+  final FombokLocalDate en;
+
+  @FombokDate(locale: 'es')
+  final FombokLocalDate es;
+
+  @FombokDate(locale: 'fr')
+  final FombokLocalDate fr;
+
+  @FombokDate(locale: 'ja')
+  final FombokLocalDate ja;
+
+  @FombokDate(locale: 'zh')
+  final FombokLocalDate zh;
+
+  @FombokDate(pattern: 'yyyy-MM-dd', locale: 'en')
+  final FombokLocalDate iso;
+
+  @FombokCpf()
+  final String cpf;
+
+  @FombokCnpj()
+  final String cnpj;
+
+  @FombokPhone(locale: 'en')
+  final String phone;
+
+  @FombokPostalCode(locale: 'ja')
+  final String cep;
+
+  @FombokSsn()
+  final String ssn;
+
+  @FombokEin()
+  final String ein;
+
+  @FombokDni()
+  final String dni;
+
+  @FombokNie()
+  final String nie;
+
+  @FombokSiren()
+  final String siren;
+
+  @FombokSiret()
+  final String siret;
+
+  @FombokJpCorporateNumber()
+  final String jp;
+
+  @FombokCnUnifiedSocialCreditCode()
+  final String cn;
+
+  @FombokEmail()
+  final String email;
+}
+''';
+
+const String badLocaleDateModel = '''
+import 'package:fombok/fombok.dart';
+
+class BadLocaleDate {
+  BadLocaleDate({required this.date});
+
+  @FombokDate(locale: 'de')
+  final FombokLocalDate date;
+}
+''';
+
 void _extraTests() {
   late IsolatedFombokProject project;
   setUpAll(() async {
@@ -523,6 +623,8 @@ void _extraTests() {
     project.delete('lib/example/contact_model.dart');
     project.delete('lib/example/status_only.dart');
     project.delete('lib/example/body_client.dart');
+    project.delete('lib/example/locale_data_model.dart');
+    project.delete('lib/example/bad_locale_date.dart');
   });
 
   test(
@@ -607,6 +709,55 @@ abstract class BodyApi {
     },
     timeout: generationTestTimeout,
   );
+
+  test('FombokDate derives the mask from the locale and all document annotations export', () async {
+    project.write(
+      'lib/example/locale_data_model.dart',
+      localeDateAndDocumentsModel,
+    );
+    project.writeConfig(entries: const <IsolatedClassEntry>[]);
+    final result = await project.generate();
+    expect(result.succeeded, isTrue, reason: result.describe);
+    final code = project.generatedText(
+      'example__locale_data_model.generated.dart',
+    );
+    expect(code, contains("datePattern: 'dd/MM/yyyy'"));
+    expect(code, contains("datePattern: 'MM/dd/yyyy'"));
+    expect(code, contains("datePattern: 'yyyy/MM/dd'"));
+    expect(code, contains("datePattern: 'yyyy-MM-dd'"));
+    expect(code, contains("pattern: 'MM/dd/yyyy'"));
+    expect(code, contains("pattern: 'yyyy/MM/dd'"));
+    expect(code, contains("pattern: 'yyyy-MM-dd'"));
+    for (final type in const [
+      'FombokFieldType.cpf',
+      'FombokFieldType.cnpj',
+      'FombokFieldType.phone',
+      'FombokFieldType.postalCode',
+      'FombokFieldType.ssn',
+      'FombokFieldType.ein',
+      'FombokFieldType.dni',
+      'FombokFieldType.nie',
+      'FombokFieldType.siren',
+      'FombokFieldType.siret',
+      'FombokFieldType.jpCorporateNumber',
+      'FombokFieldType.cnUnifiedSocialCreditCode',
+      'FombokFieldType.email',
+      'FombokFieldType.date',
+    ]) {
+      expect(code, contains(type), reason: '$type must be generated');
+    }
+    expect(code, contains("locale: 'en'"));
+    expect(code, contains("locale: 'ja'"));
+  }, timeout: generationTestTimeout);
+
+  test('FombokDate rejects a locale outside the six', () async {
+    project.write('lib/example/bad_locale_date.dart', badLocaleDateModel);
+    project.writeConfig(entries: const <IsolatedClassEntry>[]);
+    final result = await project.generate();
+    expect(result.succeeded, isFalse);
+    expect(result.output, contains('@FombokDate'));
+    expect(result.output, contains('"de"'));
+  }, timeout: generationTestTimeout);
 
   test('generate.client false writes no client implementation', () async {
     project.write('fombok.yaml', '''

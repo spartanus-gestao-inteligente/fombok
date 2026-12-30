@@ -16,4 +16,11 @@ abstract class UserApi {
 
   @GET('/users')
   Future<FombokPage<User>> fetchUserPage(@Query('page') int page);
+
+  @QUERY('/users/search')
+  Future<List<User>> searchUsers(
+    @Body() Map<String, dynamic> body,
+    @Query('role') String role,
+    @Header('X-Trace') String trace,
+  );
 }

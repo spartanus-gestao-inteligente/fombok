@@ -190,6 +190,12 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
       if (hasCustomOptions) {
         c.methods.add(_generateOptionsCastMethod());
       }
+      final hasQueryMethod = element.methods.any(
+        (m) => _getMethodAnnotation(m)?.peek('method')?.stringValue == 'QUERY',
+      );
+      if (hasQueryMethod) {
+        c.methods.add(_generateQueryOptionsMethod());
+      }
       c.methods.addAll([
         _generateTypeSetterMethod(),
         _generateCombineBaseUrlsMethod(),
@@ -493,6 +499,7 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
     retrofit.PATCH,
     retrofit.HEAD,
     retrofit.OPTIONS,
+    retrofit.QUERY,
     retrofit.Method,
   };
 
@@ -571,6 +578,7 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
       retrofit.PATCH,
       retrofit.HEAD,
       retrofit.OPTIONS,
+      retrofit.QUERY,
       retrofit.Method,
       retrofit.Body,
       retrofit.BodyExtra,
@@ -887,6 +895,24 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
     }
     final path = _generatePath(m, httpMethod);
     final blocks = <Code>[];
+    final isQueryMethod =
+        (httpMethod.peek('method')?.stringValue ?? '').toUpperCase() == 'QUERY';
+    Expression dioCall(String typeText) {
+      final requestOptions = refer(_optionsVar);
+      if (isQueryMethod) {
+        return refer('await $_dioVar.query$typeText').call(
+          [requestOptions.property('uri').property('toString').call([])],
+          {
+            'data': requestOptions.property('data'),
+            'options': refer('_queryOptions').call([requestOptions]),
+            'cancelToken': requestOptions.property('cancelToken'),
+            'onSendProgress': requestOptions.property('onSendProgress'),
+            'onReceiveProgress': requestOptions.property('onReceiveProgress'),
+          },
+        );
+      }
+      return refer('await $_dioVar.fetch$typeText').call([requestOptions]);
+    }
 
     _generateExtra(m, blocks, _localExtraVar);
 
@@ -1034,9 +1060,7 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
       if (isWrappedWithHttpResponseWrapper) {
         blocks
           ..add(
-            refer(
-              'final $_resultVar = await $_dioVar.fetch',
-            ).call([options], {}, [refer('void')]).statement,
+            declareFinal(_resultVar).assign(dioCall('<void>')).statement,
           )
           ..add(
             Code('''
@@ -1046,9 +1070,7 @@ $returnAsyncWrapper httpResponse;
           );
       } else {
         blocks.add(
-          refer(
-            'await $_dioVar.fetch',
-          ).call([options], {}, [refer('void')]).statement,
+          dioCall('<void>').statement,
         );
       }
     } else if (parsedResponseType == ResponseType.stream &&
@@ -1058,7 +1080,7 @@ $returnAsyncWrapper httpResponse;
       // we extract the stream from it
       blocks.add(
         declareFinal(_resultVar)
-            .assign(refer('await $_dioVar.fetch<ResponseBody>').call([options]))
+            .assign(dioCall('<ResponseBody>'))
             .statement,
       );
 
@@ -1093,9 +1115,7 @@ $returnAsyncWrapper* $_valueVar;
         blocks.add(
           declareFinal(_resultVar)
               .assign(
-                refer(
-                  'await $_dioVar.fetch<${_displayString(returnType)}>',
-                ).call([options]),
+                dioCall('<${_displayString(returnType)}>'),
               )
               .statement,
         );
@@ -1118,7 +1138,7 @@ $returnAsyncWrapper* $_valueVar;
           blocks.add(
             declareFinal(_resultVar)
                 .assign(
-                  refer('await $_dioVar.fetch<List<dynamic>>').call([options]),
+                  dioCall('<List<dynamic>>'),
                 )
                 .statement,
           );
@@ -1150,7 +1170,7 @@ $returnAsyncWrapper* $_valueVar;
           blocks.add(
             declareFinal(_resultVar)
                 .assign(
-                  refer('await $_dioVar.fetch<List<dynamic>>').call([options]),
+                  dioCall('<List<dynamic>>'),
                 )
                 .statement,
           );
@@ -1231,9 +1251,7 @@ $returnAsyncWrapper* $_valueVar;
         blocks.add(
           declareFinal(_resultVar)
               .assign(
-                refer(
-                  'await $_dioVar.fetch<Map<String, dynamic>>',
-                ).call([options]),
+                dioCall('<Map<String, dynamic>>'),
               )
               .statement,
         );
@@ -1444,9 +1462,7 @@ You should create a new class to encapsulate the response.
           blocks.add(
             declareFinal(_resultVar)
                 .assign(
-                  refer(
-                    'await $_dioVar.fetch<${_displayString(returnType)}>',
-                  ).call([options]),
+                  dioCall('<${_displayString(returnType)}>'),
                 )
                 .statement,
           );
@@ -1468,7 +1484,7 @@ You should create a new class to encapsulate the response.
             ..add(
               declareFinal(
                 _resultVar,
-              ).assign(refer('await $_dioVar.fetch').call([options])).statement,
+              ).assign(dioCall('')).statement,
             )
             ..add(const Code('final $_valueVar = $_resultVar.data;'));
         } else if (returnType is TypeParameterType) {
@@ -1485,7 +1501,7 @@ You should create a new class to encapsulate the response.
             ..add(
               declareFinal(
                 _resultVar,
-              ).assign(refer('await $_dioVar.fetch').call([options])).statement,
+              ).assign(dioCall('')).statement,
             )
             ..add(
               Code(
@@ -1497,7 +1513,7 @@ You should create a new class to encapsulate the response.
             ..add(
               declareFinal(_resultVar)
                   .assign(
-                    refer('await $_dioVar.fetch<List<int>>').call([options]),
+                    dioCall('<List<int>>'),
                   )
                   .statement,
             )
@@ -1517,10 +1533,7 @@ You should create a new class to encapsulate the response.
           blocks.add(
             declareFinal(_resultVar)
                 .assign(
-                  refer(
-                    'await $_dioVar'
-                    '.fetch<$fetchType>',
-                  ).call([options]),
+                  dioCall('<$fetchType>'),
                 )
                 .statement,
           );
@@ -1968,6 +1981,43 @@ if (options is Options) {
   );
 }
 return RequestOptions(path: '');
+''');
+  });
+
+  /// Generates the helper that passes the request options of a QUERY method
+  /// to Dio.query, keeping body, headers and timeouts (RFC 10008).
+  Method _generateQueryOptionsMethod() => Method((m) {
+    m
+      ..name = '_queryOptions'
+      ..returns = refer('Options')
+      ..requiredParameters.add(
+        Parameter((p) {
+          p
+            ..name = 'options'
+            ..type = refer('RequestOptions');
+        }),
+      )
+      ..body = const Code('''
+return Options(
+  method: 'QUERY',
+  headers: options.headers,
+  extra: options.extra,
+  responseType: options.responseType,
+  contentType: options.contentType,
+  validateStatus: options.validateStatus,
+  receiveDataWhenStatusError: options.receiveDataWhenStatusError,
+  followRedirects: options.followRedirects,
+  maxRedirects: options.maxRedirects,
+  persistentConnection: options.persistentConnection,
+  sendTimeout: options.sendTimeout,
+  receiveTimeout: options.receiveTimeout,
+  connectTimeout: options.connectTimeout,
+  transformTimeout: options.transformTimeout,
+  preserveHeaderCase: options.preserveHeaderCase,
+  requestEncoder: options.requestEncoder,
+  responseDecoder: options.responseDecoder,
+  listFormat: options.listFormat,
+);
 ''');
   });
 

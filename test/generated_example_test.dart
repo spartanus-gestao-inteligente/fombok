@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fombok/example/user_client.dart';
@@ -19,6 +21,13 @@ void main() {
         'example__user_client.generated.dart',
       ]),
     );
+  });
+
+  test('the QUERY annotation and HttpMethod.QUERY are exported', () {
+    const query = QUERY('/search');
+    expect(query.method, 'QUERY');
+    expect(query.path, '/search');
+    expect(HttpMethod.QUERY, 'QUERY');
   });
 
   test('the generated mapper round trips a model', () {
@@ -50,28 +59,78 @@ void main() {
     expect(client, isA<UserApi>());
   });
 
-  test('the generated client decodes a FombokPage with the routed mapper', () async {
-    final adapter = _PageAdapter();
-    final dio = Dio()..httpClientAdapter = adapter;
-    final client = UserApiFombokClient(dio: dio);
+  test(
+    'the generated client decodes a FombokPage with the routed mapper',
+    () async {
+      final adapter = _PageAdapter();
+      final dio = Dio()..httpClientAdapter = adapter;
+      final client = UserApiFombokClient(dio: dio);
 
-    final page = await client.fetchUserPage(0);
+      final page = await client.fetchUserPage(0);
 
-    expect(page, isA<FombokPage<User>>());
-    expect(page.total, 1);
-    expect(page.data.single.name, 'Ada');
-    expect(adapter.lastQueryParameters, {'page': 0});
+      expect(page, isA<FombokPage<User>>());
+      expect(page.total, 1);
+      expect(page.data.single.name, 'Ada');
+      expect(adapter.lastQueryParameters, {'page': 0});
+    },
+  );
+
+  test('a QUERY method sends HTTP QUERY with body, query and header', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    String? method;
+    Uri? uri;
+    String? body;
+    String? trace;
+    server.listen((request) async {
+      method = request.method;
+      uri = request.uri;
+      body = await utf8.decoder.bind(request).join();
+      trace = request.headers.value('X-Trace');
+      request.response.statusCode = 200;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode([
+          {
+            'id': 'u-1',
+            'name': 'Ada',
+            'email': 'ada@example.com',
+            'active': true,
+          },
+        ]),
+      );
+      await request.response.close();
+    });
+    final client = UserApiFombokClient(
+      baseUrl: 'http://127.0.0.1:${server.port}',
+    );
+
+    final users = await client.searchUsers(
+      <String, dynamic>{'name': 'Ada'},
+      'admin',
+      'trace-1',
+    );
+
+    expect(method, 'QUERY');
+    expect(uri!.path, '/users/search');
+    expect(uri!.queryParameters, {'role': 'admin'});
+    expect(body, contains('Ada'));
+    expect(trace, 'trace-1');
+    expect(users.single.name, 'Ada');
   });
 
-  test('a path parameter is encoded before it reaches the request path', () async {
-    final adapter = _RecordingAdapter();
-    final dio = Dio()..httpClientAdapter = adapter;
-    final client = UserApiFombokClient(dio: dio);
+  test(
+    'a path parameter is encoded before it reaches the request path',
+    () async {
+      final adapter = _RecordingAdapter();
+      final dio = Dio()..httpClientAdapter = adapter;
+      final client = UserApiFombokClient(dio: dio);
 
-    await client.fetchUser('a/b c');
+      await client.fetchUser('a/b c');
 
-    expect(adapter.lastPath, '/users/a%2Fb%20c');
-  });
+      expect(adapter.lastPath, '/users/a%2Fb%20c');
+    },
+  );
 }
 
 class _RecordingAdapter implements HttpClientAdapter {

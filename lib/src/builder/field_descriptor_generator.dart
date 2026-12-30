@@ -16,6 +16,7 @@ import 'package:fombok/src/annotations/fombok_constraints.dart' as constraints;
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
+import 'package:fombok/src/locale/locale_defaults.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'fombok_generation_exception.dart';
@@ -124,10 +125,14 @@ class FombokFieldDescriptorGenerator {
     ),
   };
 
-  static final TypeChecker _notNull = TypeChecker.typeNamed(constraints.NotNull);
+  static final TypeChecker _notNull = TypeChecker.typeNamed(
+    constraints.NotNull,
+  );
   static final TypeChecker _size = TypeChecker.typeNamed(constraints.Size);
   static final TypeChecker _email = TypeChecker.typeNamed(constraints.Email);
-  static final TypeChecker _pattern = TypeChecker.typeNamed(constraints.Pattern);
+  static final TypeChecker _pattern = TypeChecker.typeNamed(
+    constraints.Pattern,
+  );
 
   final StringBuffer _topLevelHelpers = StringBuffer();
 
@@ -168,7 +173,8 @@ class FombokFieldDescriptorGenerator {
     final mapName = '${lowerPrefix}FombokFieldDescriptors';
     if (descriptors.isEmpty) {
       return FombokFieldDescriptorOutput(
-        code: 'const Map<String, FombokFieldDescriptor> $mapName =\n'
+        code:
+            'const Map<String, FombokFieldDescriptor> $mapName =\n'
             '    <String, FombokFieldDescriptor>{};\n',
         hasDescriptors: false,
       );
@@ -198,8 +204,11 @@ class FombokFieldDescriptorGenerator {
     );
   }
 
-  String _descriptorName(String lowerPrefix, String className, String fieldName) =>
-      '$lowerPrefix$className${_upperFirst(fieldName)}Descriptor';
+  String _descriptorName(
+    String lowerPrefix,
+    String className,
+    String fieldName,
+  ) => '$lowerPrefix$className${_upperFirst(fieldName)}Descriptor';
 
   String? _descriptorFor(
     FieldElement field, {
@@ -236,9 +245,7 @@ class FombokFieldDescriptorGenerator {
       return null;
     }
 
-    final checked = bindingName == null
-        ? <String>[]
-        : <String>[bindingName];
+    final checked = bindingName == null ? <String>[] : <String>[bindingName];
     for (final name in checked) {
       final mismatch = fombokFieldTypeMismatch(
         annotation: name,
@@ -278,10 +285,13 @@ class FombokFieldDescriptorGenerator {
         : (binding.getField('optional')?.toBoolValue() ?? false);
     final message = binding?.getField('message')?.toStringValue();
 
-    final localeText = kind == 'phone' || kind == 'postalCode'
+    final localeText = kind == 'phone' || kind == 'postalCode' || kind == 'date'
         ? (binding?.getField('locale')?.toStringValue() ?? 'pt-BR')
         : null;
-    if (localeText != null && FombokLocale.tryParse(localeText) == null) {
+    final dateLocale = localeText == null
+        ? null
+        : FombokLocale.tryParse(localeText);
+    if (localeText != null && dateLocale == null) {
       throw FombokGenerationException(
         '$sourcePath: @$bindingName on $className.$fieldName names the locale '
         '"$localeText", which is not one of the six locales pt-BR, en, es, '
@@ -306,8 +316,11 @@ class FombokFieldDescriptorGenerator {
         'currency code.',
       );
     }
+    final explicitDatePattern = kind == 'date'
+        ? binding?.getField('pattern')?.toStringValue()
+        : null;
     final datePattern = kind == 'date'
-        ? (binding?.getField('pattern')?.toStringValue() ?? 'dd/MM/yyyy')
+        ? (explicitDatePattern ?? dateLocale!.datePattern)
         : null;
     if (datePattern != null &&
         (!datePattern.contains('yyyy') ||
@@ -320,8 +333,10 @@ class FombokFieldDescriptorGenerator {
       );
     }
 
-    final nonDefaultLocale =
-        localeText != null && localeText != 'pt-BR';
+    final localeArg = kind == 'phone' || kind == 'postalCode'
+        ? localeText
+        : null;
+    final nonDefaultLocale = localeArg != null && localeArg != 'pt-BR';
     final nonDefaultMoney =
         currency != null && (currency != 'BRL' || scale != 2);
     final nonDefaultDate = datePattern != null && datePattern != 'dd/MM/yyyy';
@@ -332,9 +347,24 @@ class FombokFieldDescriptorGenerator {
     String outputRef;
     String validatorRef;
     if (nonDefaultLocale || nonDefaultMoney || nonDefaultDate) {
-      final inputName = _topLevelName(lowerPrefix, className, fieldName, 'Input');
-      final parseName = _topLevelName(lowerPrefix, className, fieldName, 'Parse');
-      final outputName = _topLevelName(lowerPrefix, className, fieldName, 'Output');
+      final inputName = _topLevelName(
+        lowerPrefix,
+        className,
+        fieldName,
+        'Input',
+      );
+      final parseName = _topLevelName(
+        lowerPrefix,
+        className,
+        fieldName,
+        'Parse',
+      );
+      final outputName = _topLevelName(
+        lowerPrefix,
+        className,
+        fieldName,
+        'Output',
+      );
       final validateName = _topLevelName(
         lowerPrefix,
         className,
@@ -342,7 +372,7 @@ class FombokFieldDescriptorGenerator {
         'Validate',
       );
       final args = <String>[
-        if (nonDefaultLocale) "locale: '${_dartString(localeText)}'",
+        if (nonDefaultLocale) "locale: '${_dartString(localeArg)}'",
         if (nonDefaultMoney) ...<String>[
           "currency: '${_dartString(currency)}'",
           'scale: $scale',
@@ -394,10 +424,12 @@ class FombokFieldDescriptorGenerator {
         ..write('  scale: $scale,\n');
     }
     if (kind == 'date') {
-      buffer.write("  datePattern: '${_dartString(datePattern ?? 'dd/MM/yyyy')}',\n");
+      buffer.write(
+        "  datePattern: '${_dartString(datePattern ?? 'dd/MM/yyyy')}',\n",
+      );
     }
     if (kind == 'phone' || kind == 'postalCode') {
-      buffer.write("  locale: '${_dartString(localeText ?? 'pt-BR')}',\n");
+      buffer.write("  locale: '${_dartString(localeArg ?? 'pt-BR')}',\n");
     }
     if (constraintList.isEmpty) {
       buffer.write('  constraints: [],\n');
@@ -526,8 +558,7 @@ class FombokFieldDescriptorGenerator {
     String className,
     String fieldName,
     String suffix,
-  ) =>
-      '_$lowerPrefix$className${_upperFirst(fieldName)}$suffix';
+  ) => '_$lowerPrefix$className${_upperFirst(fieldName)}$suffix';
 
   String _upperFirst(String value) =>
       value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
