@@ -19,6 +19,7 @@ import 'package:fombok/src/annotations/fombok_message_back.dart';
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
 import 'package:fombok/src/annotations/fombok_model.dart';
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
+import 'package:fombok/src/field/fombok_placeholders.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:fombok/src/locale/locale_defaults.dart';
 import 'package:source_gen/source_gen.dart';
@@ -464,6 +465,16 @@ class FombokFieldDescriptorGenerator {
     }
     if (kind == 'phone' || kind == 'postalCode') {
       buffer.write("  locale: '${_dartString(localeArg ?? 'pt-BR')}',\n");
+    }
+    final placeholder = fombokDefaultPlaceholder(
+      type: kind,
+      locale: localeArg ?? localeText,
+      datePattern: datePattern,
+      currency: currency,
+      scale: scale,
+    );
+    if (placeholder != null) {
+      buffer.write("  placeholder: '${_dartString(placeholder)}',\n");
     }
     if (constraintList.isEmpty) {
       buffer.write('  constraints: [],\n');

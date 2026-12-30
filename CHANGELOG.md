@@ -8,6 +8,22 @@ features (decision 0064).
 
 ### Configuration and generation
 
+- Decision 0070: `FombokTextField` shows the default placeholder (hint) of
+  the field type and locale automatically, taken from the generated field
+  descriptor (`placeholder` and `resolvedPlaceholder`). An optional
+  `placeholder` parameter overrides the hint. Defaults cover CPF, CNPJ, phone
+  by locale, postal code by locale, date by pattern and locale, money by
+  currency and scale, email, SSN, EIN, DNI, NIE, SIREN, SIRET, Japanese
+  corporate number and Chinese unified social credit code; plain text has no
+  default. The placeholder goes to `InputDecoration.hintText`.
+- `FombokTextField` has no label feature at all: the label parameter is
+  removed, the descriptor has no label field, the widget sets no decoration
+  label, and the label is entirely a normal Flutter widget chosen by the
+  caller (for example a `Text` above the field). The default placeholder
+  above stays as the hint. Usertest wraps the fields with its own
+  `LabeledField` Flutter widget and the example uses a `Text` above the
+  field.
+
 - Decision 0069 (security hardening from the deep scan): the field override
   value is escaped (`\`, `'`, `$`, line breaks) in the generated mapper and
   the parser refuses quotes and control characters in override keys and

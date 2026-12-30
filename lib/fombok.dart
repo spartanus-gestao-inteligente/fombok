@@ -20,6 +20,7 @@ export 'src/field/fombok_field_descriptor.dart';
 export 'src/field/fombok_field_registry.dart';
 export 'src/field/fombok_server_errors.dart';
 export 'src/field/fombok_field_rules.dart';
+export 'src/field/fombok_placeholders.dart';
 export 'src/locale/date_only.dart';
 export 'src/locale/documents/documents.dart';
 export 'src/locale/email.dart';

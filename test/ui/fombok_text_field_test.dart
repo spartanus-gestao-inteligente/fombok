@@ -31,10 +31,10 @@ Widget _app(Widget child) {
 FombokTextField _field(
   FombokFieldDescriptor descriptor, {
   Key? key,
-  String? labelText,
   Object? initialValue,
   FombokValidateKey validateKey = FombokValidateKey.submit,
   FombokTypeError typeError = FombokTypeError.invalid,
+  String? placeholder,
   ValueChanged<FombokFieldValue>? onChanged,
 }) {
   FombokFieldDescriptorRegistry.register(descriptor);
@@ -42,10 +42,10 @@ FombokTextField _field(
     key: key,
     modelKey: descriptor.className,
     field: descriptor.fieldName,
-    labelText: labelText,
     initialValue: initialValue,
     validateKey: validateKey,
     typeError: typeError,
+    placeholder: placeholder,
     onChanged: onChanged,
   );
 }
@@ -57,13 +57,7 @@ void main() {
     ) async {
       FombokFieldValue? last;
       await tester.pumpWidget(
-        _app(
-          _field(
-            _cpfDescriptor(),
-            labelText: 'CPF',
-            onChanged: (value) => last = value,
-          ),
-        ),
+        _app(_field(_cpfDescriptor(), onChanged: (value) => last = value)),
       );
 
       await tester.enterText(find.byType(TextFormField), '12345678909');
@@ -273,6 +267,26 @@ void main() {
       );
 
       expect(find.text('529.982.247-25'), findsOneWidget);
+    });
+
+    testWidgets('uses the type default placeholder as hintText', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_field(_cpfDescriptor())));
+
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.decoration?.hintText, '000.000.000-00');
+    });
+
+    testWidgets('the placeholder parameter overrides the descriptor default', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_field(_cpfDescriptor(), placeholder: 'CPF do titular')),
+      );
+
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.decoration?.hintText, 'CPF do titular');
     });
 
     testWidgets('a required field fails validation while empty', (

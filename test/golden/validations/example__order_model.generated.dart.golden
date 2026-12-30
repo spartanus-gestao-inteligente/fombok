@@ -40,6 +40,7 @@ const FombokFieldDescriptor exampleOrderModelOrderCpfDescriptor =
       parser: FombokCpfRule.parse,
       outputFormatter: FombokCpfRule.formatOutput,
       validator: FombokCpfRule.validate,
+      placeholder: '000.000.000-00',
       constraints: [],
     );
 
@@ -56,6 +57,7 @@ const FombokFieldDescriptor exampleOrderModelOrderTotalDescriptor =
       validator: FombokMoneyRule.validate,
       currency: 'BRL',
       scale: 2,
+      placeholder: '0,00',
       constraints: [],
     );
 
@@ -71,6 +73,7 @@ const FombokFieldDescriptor exampleOrderModelOrderCreatedAtDescriptor =
       outputFormatter: FombokDateRule.formatOutput,
       validator: FombokDateRule.validate,
       datePattern: 'dd/MM/yyyy',
+      placeholder: '00/00/0000',
       constraints: [],
     );
 
@@ -85,6 +88,7 @@ const FombokFieldDescriptor exampleOrderModelOrderContactEmailDescriptor =
       parser: FombokEmailRule.parse,
       outputFormatter: FombokEmailRule.formatOutput,
       validator: FombokEmailRule.validate,
+      placeholder: 'voce@exemplo.com',
       constraints: [],
     );
 

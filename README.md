@@ -199,13 +199,18 @@ parser, the output formatter, the locale and the validation message all come
 from the field annotation of the model (decisions 0035, 0066 and 0067).
 
 ```dart
-FombokTextField(
-  modelKey: 'UserRequest',
-  field: 'phone',
-  controller: _phoneController,
-  labelText: 'Telefone',
-  validateKey: FombokValidateKey.submit,
-  typeError: FombokTypeError.invalid,
+Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    const Text('Telefone'),
+    FombokTextField(
+      modelKey: 'UserRequest',
+      field: 'phone',
+      controller: _phoneController,
+      validateKey: FombokValidateKey.submit,
+      typeError: FombokTypeError.invalid,
+    ),
+  ],
 )
 ```
 
@@ -224,10 +229,18 @@ FombokTextField(
   owns the check). The message never comes from this enum: it comes from the
   field annotation of the model (the binding message or the constraint
   message).
-- `controller`, `initialValue`, `labelText`, `enabled`, `onChanged` and
-  `onSaved` keep their usual roles. When the widget owns the controller it
-  shows `initialValue` formatted with the descriptor; an external controller
-  keeps its own text.
+- `placeholder`: optional hint shown inside the empty field through
+  `InputDecoration.hintText`. When omitted the field uses the default
+  placeholder of the descriptor type and locale (decision 0070). When informed
+  it wins over the default. The hint is the only decoration text the widget
+  manages: it has no built-in label. The caller owns the label with a normal
+  Flutter widget (a `Text` above the field, a `ListTile`, a custom layout or
+  any other choice), which keeps the label free to follow the application
+  style (decision 0070).
+- `controller`, `initialValue`, `enabled`, `onChanged` and `onSaved` keep
+  their usual roles. When the widget owns the controller it shows
+  `initialValue` formatted with the descriptor; an external controller keeps
+  its own text.
 
 The generated `fombok_registry.dart` exports
 `fombokRegisterFieldDescriptors()`. Call it once at startup (or in the test
@@ -291,6 +304,67 @@ accepts more than one message for the same field and `clearModel` clears one
 model. A field name must be plain (no dot): a dotted key is ignored so one
 model can never overwrite the message of another model (decision 0069). The channel is pure Dart and is exported by `package:fombok/fombok.dart`
 and `package:fombok/ui.dart`.
+
+
+### Placeholders by type and locale (decision 0070)
+
+The generated descriptor carries the placeholder of the type and locale
+(`FombokFieldDescriptor.placeholder`), and `FombokFieldDescriptor.resolvedPlaceholder`
+derives the same default when a manually built descriptor omits it. The
+widget passes it as `InputDecoration.hintText`, so a screen needs no manual
+placeholder. The override is the optional `placeholder` parameter of
+`FombokTextField`; `FombokTextField(..., placeholder: 'CPF do titular')` wins
+over the default.
+
+| Type | Condition | Placeholder |
+| --- | --- | --- |
+| `cpf` | all locales | `000.000.000-00` |
+| `cnpj` | numeric and 2026 alphanumeric mask | `00.000.000/0000-00` |
+| `phone` | `pt-BR` | `(00) 00000-0000` |
+| `phone` | `en` | `(000) 000-0000` |
+| `phone` | `es` | `000 00 00 00` |
+| `phone` | `fr` | `00 00 00 00 00` |
+| `phone` | `ja` | `000-0000-0000` |
+| `phone` | `zh` | `000 0000 0000` |
+| `postalCode` | `pt-BR` | `00000-000` |
+| `postalCode` | `en` | `00000-0000` |
+| `postalCode` | `es` | `00000` |
+| `postalCode` | `fr` | `00000` |
+| `postalCode` | `ja` | `000-0000` |
+| `postalCode` | `zh` | `000000` |
+| `date` | `dd/MM/yyyy` or `MM/dd/yyyy` | `00/00/0000` |
+| `date` | `yyyy/MM/dd` | `0000/00/00` |
+| `date` | `yyyy-MM-dd` | `0000-00-00` |
+| `date` | any custom pattern with `yyyy`, `MM` and `dd` | tokens replaced by `0000`, `00` and `00` |
+| `money` | `BRL`, scale 2 | `0,00` |
+| `money` | `USD`, scale 2 | `0.00` |
+| `money` | `EUR`, scale 2 | `0,00` |
+| `money` | `JPY`, scale 0 | `0` |
+| `money` | other currency or scale | zero with the currency decimal separator and the scale digits |
+| `email` | all locales | `voce@exemplo.com` |
+| `ssn` | all locales | `000-00-0000` |
+| `ein` | all locales | `00-0000000` |
+| `dni` | all locales | `00000000-A` |
+| `nie` | all locales | `X0000000-A` |
+| `siren` | all locales | `000 000 000` |
+| `siret` | all locales | `000 000 000 00000` |
+| `jpCorporateNumber` | all locales | `0000000000000` |
+| `cnUnifiedSocialCreditCode` | all locales | `000000000000000000` |
+| `text` | all locales | no default placeholder |
+
+```dart
+Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    const Text('Telefone'),
+    FombokTextField(
+      modelKey: 'UserRequest',
+      field: 'phone',
+      // No placeholder needed: the generated descriptor carries the locale hint.
+    ),
+  ],
+)
+```
 
 ## Models and generated requirements
 
@@ -633,7 +707,8 @@ What it does today:
   document bindings, `@NotNull`, `@Size`, `@Pattern`) inside a `@FombokModel`
   class, consumed by `FombokTextField(modelKey: ..., field: ...)`, which
   resolves the generated descriptor with the mask, parser, output formatter,
-  locale and validator. `validateKey` selects the trigger (`submit`, `blur`,
+  locale, validator and the default placeholder of the type and locale;
+  `FombokTextField(..., placeholder: ...)` can override the hint. `validateKey` selects the trigger (`submit`, `blur`,
   `typing`) and `typeError` selects the error category (`required`, `invalid`,
   `server`); messages come from the model annotation. Back-end messages are
   shown through `messageBack: true` or `@MessageBack` and the

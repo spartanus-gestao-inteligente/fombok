@@ -89,10 +89,11 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
             Text('User ${decoded.name}: ${decoded.email ?? ''}'),
             Text('Client: ${_client.runtimeType}'),
             const SizedBox(height: 16),
+            const Text('US phone'),
+            const SizedBox(height: 4),
             FombokTextField(
               modelKey: 'Order',
               field: 'phone',
-              labelText: 'US phone',
               initialValue: _order.phone,
             ),
             const SizedBox(height: 12),

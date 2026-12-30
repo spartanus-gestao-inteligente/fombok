@@ -155,10 +155,10 @@ class FombokTextField extends StatefulWidget {
     required this.field,
     this.controller,
     this.initialValue,
-    this.labelText,
     this.enabled = true,
     this.validateKey = FombokValidateKey.submit,
     this.typeError = FombokTypeError.invalid,
+    this.placeholder,
     this.onChanged,
     this.onSaved,
   });
@@ -176,9 +176,6 @@ class FombokTextField extends StatefulWidget {
   /// Existing value shown formatted with the output formatter of the type.
   final Object? initialValue;
 
-  /// Label of the decoration, when any.
-  final String? labelText;
-
   final bool enabled;
 
   /// When the validation error fires (decision 0067).
@@ -187,6 +184,11 @@ class FombokTextField extends StatefulWidget {
   /// Category of the error the field reports (decision 0067). The message
   /// comes from the field annotation of the model.
   final FombokTypeError typeError;
+
+  /// Optional placeholder shown inside the empty field (decision 0070).
+  /// When null the default placeholder of the descriptor type and locale is
+  /// used; when informed it overrides that default.
+  final String? placeholder;
 
   /// Called on every edit with the masked text, the parsed value and the
   /// violations of the current text.
@@ -386,7 +388,9 @@ class _FombokTextFieldState extends State<FombokTextField> {
       forceErrorText: serverMessage,
       onChanged: (raw) => _handleChanged(descriptor, raw),
       onSaved: widget.onSaved,
-      decoration: InputDecoration(labelText: widget.labelText),
+      decoration: InputDecoration(
+        hintText: widget.placeholder ?? descriptor.resolvedPlaceholder,
+      ),
     );
   }
 }

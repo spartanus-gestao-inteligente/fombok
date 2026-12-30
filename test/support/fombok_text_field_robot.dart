@@ -174,10 +174,10 @@ class FombokTextFieldRobot {
   Future<void> pump(
     FombokFieldDescriptor descriptor, {
     Object? initialValue,
-    String? labelText,
     bool enabled = true,
     FombokValidateKey validateKey = FombokValidateKey.submit,
     FombokTypeError typeError = FombokTypeError.invalid,
+    String? placeholder,
     TextEditingController? controller,
   }) async {
     FombokFieldDescriptorRegistry.register(descriptor);
@@ -194,10 +194,10 @@ class FombokTextFieldRobot {
                   field: descriptor.fieldName,
                   controller: controller,
                   initialValue: initialValue,
-                  labelText: labelText,
                   enabled: enabled,
                   validateKey: validateKey,
                   typeError: typeError,
+                  placeholder: placeholder,
                   onChanged: changes.add,
                   onSaved: saved.add,
                 ),
@@ -255,6 +255,9 @@ class FombokTextFieldRobot {
   /// The decoration of the underlying text field.
   InputDecoration? get decoration =>
       tester.widget<TextField>(_textField).decoration;
+
+  /// The hint shown in the empty field.
+  String? get hintText => decoration?.hintText;
 
   /// Runs the validators of the form and lets the error text rebuild.
   Future<bool> validateForm() async {

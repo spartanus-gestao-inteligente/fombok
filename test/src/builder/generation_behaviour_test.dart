@@ -331,6 +331,10 @@ void main() {
         expect(code, contains("currency: 'BRL'"));
         expect(code, contains('scale: 2'));
         expect(code, contains("datePattern: 'dd/MM/yyyy'"));
+        expect(code, contains("placeholder: '000.000.000-00'"));
+        expect(code, contains("placeholder: '0,00'"));
+        expect(code, contains("placeholder: '00/00/0000'"));
+        expect(code, contains("placeholder: 'voce@exemplo.com'"));
         expect(code, contains('FombokConstraint.notNull()'));
         expect(code, contains('FombokConstraint.size(min: 5, max: 120)'));
         expect(
@@ -1053,6 +1057,9 @@ void _extraTests() {
       expect(code, contains("locale: 'en'"));
       expect(code, contains("currency: 'USD'"));
       expect(code, contains("pattern: 'MM/dd/yyyy'"));
+      expect(code, contains("placeholder: '(000) 000-0000'"));
+      expect(code, contains("placeholder: '00000-0000'"));
+      expect(code, contains("placeholder: '0.00'"));
       expect(code, contains('FombokSsnRule'));
       expect(code, contains('FombokPostalCodeRule'));
     },

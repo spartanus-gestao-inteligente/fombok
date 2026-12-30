@@ -11,6 +11,7 @@ library;
 
 import 'package:fombok/src/field/fombok_field_rules.dart';
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
+import 'package:fombok/src/field/fombok_placeholders.dart';
 
 /// The type a field is bound to (decision 0035).
 enum FombokFieldType {
@@ -198,6 +199,7 @@ class FombokFieldDescriptor {
     this.locale,
     this.messageBack = false,
     this.messageBackAll = false,
+    this.placeholder,
   });
 
   /// Name of the model class that declares the field.
@@ -250,8 +252,24 @@ class FombokFieldDescriptor {
   /// validation message of the attribute (decision 0068).
   final bool messageBackAll;
 
+  /// Placeholder of the field, when the generated code carries one (decision
+  /// 0070). Null lets [resolvedPlaceholder] derive the default from the type.
+  final String? placeholder;
+
   /// Whether the field shows back-end validation messages when they arrive.
   bool get capturesServerMessages => messageBack || messageBackAll;
+
+  /// The placeholder to show in an empty field: [placeholder] when informed,
+  /// otherwise the type and locale default of decision 0070.
+  String? get resolvedPlaceholder =>
+      placeholder ??
+      fombokDefaultPlaceholder(
+        type: type.name,
+        locale: locale,
+        datePattern: datePattern,
+        currency: currency,
+        scale: scale,
+      );
 
   /// Key of this field in the generated descriptor map: `ClassName.fieldName`.
   String get key => '$className.$fieldName';

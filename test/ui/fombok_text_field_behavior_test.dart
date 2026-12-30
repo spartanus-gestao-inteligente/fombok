@@ -812,32 +812,7 @@ void main() {
     });
   });
 
-  group('label, enabled and save', () {
-    testWidgets('the label is shown and is the semantics label of the '
-        'input', (tester) async {
-      final semantics = tester.ensureSemantics();
-      robot = FombokTextFieldRobot(tester);
-      await robot.pump(
-        descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'),
-        labelText: 'CPF do titular',
-      );
-
-      expect(robot.decoration?.labelText, 'CPF do titular');
-      expect(find.text('CPF do titular'), findsOneWidget);
-      expect(
-        tester.getSemantics(find.byType(EditableText)).label,
-        'CPF do titular',
-      );
-      semantics.dispose();
-    });
-
-    testWidgets('without a label the decoration has none', (tester) async {
-      robot = FombokTextFieldRobot(tester);
-      await robot.pump(descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'));
-
-      expect(robot.decoration?.labelText, isNull);
-    });
-
+  group('enabled and save', () {
     testWidgets('an enabled field accepts input', (tester) async {
       robot = FombokTextFieldRobot(tester);
       await robot.pump(descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'));
@@ -1070,14 +1045,8 @@ void main() {
     });
 
     testWidgets('two CPF fields never share a controller', (tester) async {
-      final first = descriptorFor(
-        FombokFieldType.cpf,
-        fieldName: 'first',
-      );
-      final second = descriptorFor(
-        FombokFieldType.cpf,
-        fieldName: 'second',
-      );
+      final first = descriptorFor(FombokFieldType.cpf, fieldName: 'first');
+      final second = descriptorFor(FombokFieldType.cpf, fieldName: 'second');
       FombokFieldDescriptorRegistry.registerAll({
         first.key: first,
         second.key: second,
