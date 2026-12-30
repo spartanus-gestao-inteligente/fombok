@@ -1,0 +1,420 @@
+/// Generation behaviour of the data layer: field descriptors and enum codecs.
+///
+/// Two contracts are only observable while the generator runs, so they are
+/// tested here against the real `build_runner`, in an isolated copy of this
+/// package:
+///
+/// - decision 0035: a type incompatible with the binding annotation stops the
+///   generation with a readable English message naming the file, the class, the
+///   field, the annotation and the expected type. A wrong type must fail the
+///   generation, never emit a descriptor that lies about the field.
+/// - decision 0041: the `override` map of fombok.yaml replaces the default
+///   transform of an enum member, and an override that names a member which does
+///   not exist, an empty wire value, two members landing on the same wire value
+///   and an enum without `fombokUnknown` are generation errors.
+///
+/// Decision 0044 forbids a silent failure, so every one of these stops is also
+/// checked to carry a message a developer can act on.
+library;
+
+import 'package:test/test.dart';
+
+import '../../support/isolated_fombok_project.dart';
+
+/// Generation is a real build, so the group carries a generous timeout.
+const Timeout generationTestTimeout = Timeout(Duration(minutes: 8));
+
+/// A model whose annotated fields are all typed as the annotations expect.
+const String validAnnotatedModel = '''
+import 'package:fombok/fombok.dart';
+
+class Customer {
+  Customer({required this.cpf, this.total, this.birthday, this.email});
+
+  @FombokCpf(optional: true)
+  @NotNull()
+  final String cpf;
+
+  @FombokMoney(currency: 'BRL', scale: 2)
+  final Money? total;
+
+  @FombokDate()
+  final FombokLocalDate? birthday;
+
+  @FombokEmail(optional: true)
+  @Size(min: 5, max: 120)
+  @Email()
+  final String? email;
+}
+''';
+
+/// The same shape of model with the CPF binding on a field of the wrong type.
+const String cpfOnIntegerModel = '''
+import 'package:fombok/fombok.dart';
+
+class BrokenCustomer {
+  BrokenCustomer({required this.cpf});
+
+  @FombokCpf()
+  final int cpf;
+}
+''';
+
+const String moneyOnTextModel = '''
+import 'package:fombok/fombok.dart';
+
+class BrokenOrder {
+  BrokenOrder({required this.total});
+
+  @FombokMoney()
+  final String total;
+}
+''';
+
+const String sizeOnIntegerModel = '''
+import 'package:fombok/fombok.dart';
+
+class BrokenBox {
+  BrokenBox({required this.count});
+
+  @Size(min: 1, max: 10)
+  final int count;
+}
+''';
+
+const String twoBindingsOnOneFieldModel = '''
+import 'package:fombok/fombok.dart';
+
+class BrokenPerson {
+  BrokenPerson({required this.document});
+
+  @FombokCpf()
+  @FombokCnpj()
+  final String document;
+}
+''';
+
+const String enumModelSource = '''
+enum OrderState { pendingPayment, active, awaitingReview, fombokUnknown }
+''';
+
+void main() {
+  late IsolatedFombokProject project;
+
+  setUpAll(() async {
+    project = await IsolatedFombokProject.create(label: 'generation');
+    final baseline = await project.generate();
+    expect(
+      baseline.succeeded,
+      isTrue,
+      reason:
+          'The baseline generation of the isolated project failed, so no '
+          'generation behaviour can be tested.\n${baseline.describe}',
+    );
+  });
+
+  tearDownAll(() async {
+    await project.dispose();
+  });
+
+  setUp(() {
+    // Every test starts from the configuration and the files of this package,
+    // so the order of the tests in this file does not matter.
+    project.restoreConfig();
+    project.delete('lib/example/broken_customer.dart');
+    project.delete('lib/example/broken_order.dart');
+    project.delete('lib/example/broken_box.dart');
+    project.delete('lib/example/broken_person.dart');
+    project.delete('lib/example/customer_model.dart');
+    project.delete('lib/example/order_state.dart');
+  });
+
+  void enableOnly(List<IsolatedClassEntry> entries) =>
+      project.writeConfig(entries: entries);
+
+  group('field descriptors are generated from the annotations (0035)', () {
+    test(
+      'a correctly typed model emits one descriptor per annotated field',
+      () async {
+        project.write('lib/example/customer_model.dart', validAnnotatedModel);
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(path: 'lib/example/customer_model.dart'),
+        ]);
+
+        final result = await project.generate();
+
+        expect(result.succeeded, isTrue, reason: result.describe);
+        final code = project.generatedText(
+          'example__customer_model.generated.dart',
+        );
+        expect(code, contains('FombokFieldDescriptor('));
+        expect(code, contains("className: 'Customer'"));
+        expect(code, contains("fieldName: 'cpf'"));
+        expect(code, contains('type: FombokFieldType.cpf'));
+        expect(code, contains('type: FombokFieldType.money'));
+        expect(code, contains('type: FombokFieldType.date'));
+        expect(code, contains('type: FombokFieldType.email'));
+        expect(code, contains('optional: true'));
+        expect(code, contains('inputFormatter: FombokCpfRule.formatInput'));
+        expect(code, contains('parser: FombokCpfRule.parse'));
+        expect(code, contains('outputFormatter: FombokCpfRule.formatOutput'));
+        expect(code, contains('validator: FombokCpfRule.validate'));
+        expect(code, contains("currency: 'BRL'"));
+        expect(code, contains('scale: 2'));
+        expect(code, contains("datePattern: 'dd/MM/yyyy'"));
+        expect(code, contains('FombokConstraint.notNull()'));
+        expect(code, contains('FombokConstraint.size(min: 5, max: 120)'));
+        expect(code, contains('FombokConstraint.email()'));
+        expect(
+          code,
+          contains("  'Customer.cpf': "),
+          reason: 'The descriptors are keyed by ClassName.fieldName.',
+        );
+        expect(
+          code,
+          contains('FombokFieldDescriptor>'),
+          reason: 'The map of descriptors has to be emitted (0035).',
+        );
+      },
+    );
+
+    test('a binding on a field of the wrong type stops the generation', () async {
+      project.write('lib/example/broken_customer.dart', cpfOnIntegerModel);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/broken_customer.dart'),
+      ]);
+
+      final result = await project.generate();
+
+      expect(
+        result.succeeded,
+        isFalse,
+        reason:
+            'An int field annotated with @FombokCpf must stop the '
+            'generation (decision 0035). The build output was:\n${result.output}',
+      );
+      expect(result.output, contains('lib/example/broken_customer.dart'));
+      expect(result.output, contains('BrokenCustomer.cpf'));
+      expect(result.output, contains('@FombokCpf'));
+      expect(
+        result.output,
+        contains('String'),
+        reason: 'The message has to name the expected type.',
+      );
+      expect(
+        result.output,
+        contains('int'),
+        reason: 'The message has to name the type it found.',
+      );
+      expect(result.output, contains('decision 0035'));
+      expect(
+        project.hasGenerated('example__broken_customer.generated.dart'),
+        isFalse,
+        reason: 'No generated file may be written for a model that failed.',
+      );
+    });
+
+    test('the money binding on a text field stops the generation', () async {
+      project.write('lib/example/broken_order.dart', moneyOnTextModel);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/broken_order.dart'),
+      ]);
+
+      final result = await project.generate();
+
+      expect(result.succeeded, isFalse, reason: result.output);
+      expect(result.output, contains('BrokenOrder.total'));
+      expect(result.output, contains('@FombokMoney'));
+      expect(result.output, contains('Money'));
+    });
+
+    test(
+      'the size constraint on a field that is not text or a list stops it',
+      () async {
+        project.write('lib/example/broken_box.dart', sizeOnIntegerModel);
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(path: 'lib/example/broken_box.dart'),
+        ]);
+
+        final result = await project.generate();
+
+        expect(result.succeeded, isFalse, reason: result.output);
+        expect(result.output, contains('BrokenBox.count'));
+        expect(result.output, contains('@Size'));
+      },
+    );
+
+    test('two type bindings on one field stop the generation', () async {
+      project.write(
+        'lib/example/broken_person.dart',
+        twoBindingsOnOneFieldModel,
+      );
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/broken_person.dart'),
+      ]);
+
+      final result = await project.generate();
+
+      expect(result.succeeded, isFalse, reason: result.output);
+      expect(result.output, contains('BrokenPerson.document'));
+      expect(result.output, contains('@FombokCpf'));
+      expect(result.output, contains('@FombokCnpj'));
+    });
+  }, timeout: generationTestTimeout);
+
+  group('enum codec generation and the override map (0041)', () {
+    test(
+      'the default wire values are UPPER_SNAKE in the generated text',
+      () async {
+        project.write('lib/example/order_state.dart', enumModelSource);
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(path: 'lib/example/order_state.dart'),
+        ]);
+
+        final result = await project.generate();
+
+        expect(result.succeeded, isTrue, reason: result.describe);
+        final code = project.generatedText(
+          'example__order_state.generated.dart',
+        );
+        expect(code, contains("'PENDING_PAYMENT': OrderState.pendingPayment"));
+        expect(code, contains("'ACTIVE': OrderState.active"));
+        expect(code, contains("'AWAITING_REVIEW': OrderState.awaitingReview"));
+        expect(code, contains('unknown: OrderState.fombokUnknown'));
+        expect(code, contains('extends FombokEnumMapper<OrderState>'));
+        expect(code, contains('static OrderState fromWire(Object? value)'));
+        expect(code, contains('static String? toWire(OrderState value)'));
+        expect(code, contains('fombokWireName'));
+      },
+    );
+
+    test(
+      'the override map of fombok.yaml replaces the default transform',
+      () async {
+        project.write('lib/example/order_state.dart', enumModelSource);
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(
+            path: 'lib/example/order_state.dart',
+            override: const <String, String>{
+              'pendingPayment': 'awaiting_settlement',
+            },
+          ),
+        ]);
+
+        final result = await project.generate();
+
+        expect(result.succeeded, isTrue, reason: result.describe);
+        final code = project.generatedText(
+          'example__order_state.generated.dart',
+        );
+        expect(
+          code,
+          contains("'awaiting_settlement': OrderState.pendingPayment"),
+          reason: 'The override of fombok.yaml has to reach the codec (0041).',
+        );
+        expect(
+          code,
+          isNot(contains("'PENDING_PAYMENT': OrderState.pendingPayment")),
+          reason:
+              'The override replaces the default transform, it does not add '
+              'a second wire value.',
+        );
+        expect(
+          code,
+          contains("'ACTIVE': OrderState.active"),
+          reason: 'The members without an override keep the default.',
+        );
+      },
+    );
+
+    test(
+      'an override that names a member which does not exist is an error',
+      () async {
+        project.write('lib/example/order_state.dart', enumModelSource);
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(
+            path: 'lib/example/order_state.dart',
+            override: const <String, String>{'cancelled': 'CANCELLED'},
+          ),
+        ]);
+
+        final result = await project.generate();
+
+        expect(result.succeeded, isFalse, reason: result.output);
+        expect(
+          result.output,
+          contains('cancelled'),
+          reason: 'The message has to name the key that does not exist.',
+        );
+        expect(result.output, contains('lib/example/order_state.dart'));
+        expect(result.output, contains('fombok.yaml'));
+      },
+    );
+
+    test('an empty override wire value is an error', () async {
+      project.write('lib/example/order_state.dart', enumModelSource);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(
+          path: 'lib/example/order_state.dart',
+          override: const <String, String>{'pendingPayment': '   '},
+        ),
+      ]);
+
+      final result = await project.generate();
+
+      expect(result.succeeded, isFalse, reason: result.output);
+      expect(result.output, contains('pendingPayment'));
+      expect(result.output, contains('empty'));
+    });
+
+    test('two members landing on the same wire value is an error', () async {
+      project.write('lib/example/order_state.dart', enumModelSource);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(
+          path: 'lib/example/order_state.dart',
+          override: const <String, String>{
+            'pendingPayment': 'SAME',
+            'active': 'SAME',
+          },
+        ),
+      ]);
+
+      final result = await project.generate();
+
+      expect(result.succeeded, isFalse, reason: result.output);
+      expect(
+        result.output,
+        contains('SAME'),
+        reason: 'The message has to name the wire value that clashes.',
+      );
+      expect(
+        result.output,
+        anyOf(contains('pendingPayment'), contains('active')),
+        reason: 'The message has to name the members that clash.',
+      );
+    });
+
+    test('an enum without the fombokUnknown member is an error', () async {
+      project.write(
+        'lib/example/order_state.dart',
+        'enum OrderState { pendingPayment, active }',
+      );
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/order_state.dart'),
+      ]);
+
+      final result = await project.generate();
+
+      expect(result.succeeded, isFalse, reason: result.output);
+      expect(result.output, contains('OrderState'));
+      expect(
+        result.output,
+        contains('fombokUnknown'),
+        reason:
+            'Decision 0041 requires the member, so the message has to '
+            'name it.',
+      );
+      expect(result.output, contains('decision 0041'));
+    });
+  }, timeout: generationTestTimeout);
+}

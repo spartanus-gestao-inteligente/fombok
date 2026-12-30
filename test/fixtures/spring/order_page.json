@@ -1,0 +1,47 @@
+{
+  "content": [
+    {
+      "id": "o-1",
+      "status": "PENDING_PAYMENT",
+      "standing": "Active",
+      "cpf": "52998224725",
+      "total": "199.90",
+      "createdAt": "2026-12-29",
+      "contactEmail": "ada@example.com"
+    },
+    {
+      "id": "o-2",
+      "status": "RefundRequested",
+      "standing": "blocked",
+      "cpf": null,
+      "total": "0.00",
+      "createdAt": "2026-01-05",
+      "contactEmail": null
+    }
+  ],
+  "pageable": {
+    "sort": {
+      "sorted": true,
+      "unsorted": false,
+      "empty": false
+    },
+    "offset": 0,
+    "pageNumber": 0,
+    "pageSize": 2,
+    "paged": true,
+    "unpaged": false
+  },
+  "totalPages": 3,
+  "totalElements": 5,
+  "last": false,
+  "size": 2,
+  "number": 0,
+  "sort": {
+    "sorted": true,
+    "unsorted": false,
+    "empty": false
+  },
+  "numberOfElements": 2,
+  "first": true,
+  "empty": false
+}
