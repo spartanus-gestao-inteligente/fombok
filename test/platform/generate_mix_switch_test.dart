@@ -59,14 +59,17 @@ Map<String, String> _generatedTree(IsolatedFombokProject project) {
   }
   final files =
       folder
-          .listSync()
+          .listSync(recursive: true)
           .whereType<File>()
           .where((file) => file.path.endsWith('.dart'))
           .toList()
         ..sort((a, b) => a.path.compareTo(b.path));
   return {
     for (final file in files)
-      file.uri.pathSegments.last: file.readAsStringSync(),
+      file.path
+          .substring(folder.path.length + 1)
+          .replaceAll(Platform.pathSeparator, '/'): file
+          .readAsStringSync(),
   };
 }
 
@@ -188,7 +191,7 @@ void main() {
     test('the build succeeds with the switch off', () {
       expect(offResult.succeeded, isTrue, reason: offResult.describe);
       expect(
-        offProject.hasGenerated('example__user_model.generated.dart'),
+        offProject.hasGenerated('models/example__user_model.generated.dart'),
         isTrue,
       );
       expect(offProject.hasGenerated('fombok_registry.dart'), isTrue);
@@ -197,7 +200,7 @@ void main() {
     test('the build succeeds with the switch on', () {
       expect(onResult.succeeded, isTrue, reason: onResult.describe);
       expect(
-        onProject.hasGenerated('example__user_model.generated.dart'),
+        onProject.hasGenerated('models/example__user_model.generated.dart'),
         isTrue,
       );
       expect(onProject.hasGenerated('fombok_registry.dart'), isTrue);
@@ -230,32 +233,28 @@ void main() {
     // enabled") is not implemented. Expected: with generate.mix true the
     // generated folder contains the chaining library of the project, and
     // with generate.mix false it does not, so the two trees differ.
-    test(
-      'with the switch on the chaining library of the project is generated, '
-      'and the two generated trees differ',
-      () {
-        final off = _generatedTree(offProject);
-        final on = _generatedTree(onProject);
+    test('with the switch on the chaining library of the project is generated, '
+        'and the two generated trees differ', () {
+      final off = _generatedTree(offProject);
+      final on = _generatedTree(onProject);
 
-        final chainingFiles = on.entries
-            .where((entry) => entry.value.contains('FombokWidgetChaining'))
-            .map((entry) => entry.key)
-            .toList();
-        expect(
-          chainingFiles,
-          isNotEmpty,
-          reason:
-              'generate.mix is true, so the chaining library of decision 0027 '
-              'must be generated in $generatedFolder. The generated tree with '
-              'the switch on was: ${on.keys.toList()}',
-        );
-        expect(on.keys.toSet(), isNot(off.keys.toSet()));
-        expect(
-          off.values.any((text) => text.contains('FombokWidgetChaining')),
-          isFalse,
-        );
-      },
-      timeout: timeout,
-    );
+      final chainingFiles = on.entries
+          .where((entry) => entry.value.contains('FombokWidgetChaining'))
+          .map((entry) => entry.key)
+          .toList();
+      expect(
+        chainingFiles,
+        isNotEmpty,
+        reason:
+            'generate.mix is true, so the chaining library of decision 0027 '
+            'must be generated in $generatedFolder. The generated tree with '
+            'the switch on was: ${on.keys.toList()}',
+      );
+      expect(on.keys.toSet(), isNot(off.keys.toSet()));
+      expect(
+        off.values.any((text) => text.contains('FombokWidgetChaining')),
+        isFalse,
+      );
+    }, timeout: timeout);
   });
 }

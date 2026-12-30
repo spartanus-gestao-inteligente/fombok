@@ -57,9 +57,13 @@ update the golden files together with the generator change:
 
 ```sh
 dart run build_runner build --delete-conflicting-outputs
-cp lib/fombok_generated/example__user_model.generated.dart \
-   test/golden/example__user_model.generated.dart.golden
+cp lib/fombok_generated/models/example__user_model.generated.dart \
+   test/golden/models/example__user_model.generated.dart.golden
 ```
+
+The golden files mirror the category folders of decision 0067 under
+`test/golden/` (`models/`, `enums/`, `validations/`, `api/` and the root
+`fombok_registry.dart.golden`).
 
 Repeat for each changed file in the golden set and review the diff.
 

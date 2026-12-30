@@ -1,22 +1,53 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fombok/fombok_generated/fombok_registry.dart';
 import 'package:fombok/ui.dart';
 
-FombokFieldDescriptor _cpfDescriptor({bool optional = false}) {
+FombokFieldDescriptor _cpfDescriptor({
+  String className = 'Order',
+  String fieldName = 'cpf',
+  bool optional = false,
+  String? message,
+  List<FombokConstraint> constraints = const [],
+}) {
   return FombokFieldDescriptor(
-    className: 'Order',
-    fieldName: 'cpf',
+    className: className,
+    fieldName: fieldName,
     type: FombokFieldType.cpf,
     optional: optional,
     inputFormatter: FombokCpfRule.formatInput,
     parser: FombokCpfRule.parse,
     outputFormatter: FombokCpfRule.formatOutput,
     validator: FombokCpfRule.validate,
+    message: message,
+    constraints: constraints,
   );
 }
 
 Widget _app(Widget child) {
   return MaterialApp(home: Scaffold(body: child));
+}
+
+FombokTextField _field(
+  FombokFieldDescriptor descriptor, {
+  Key? key,
+  String? labelText,
+  Object? initialValue,
+  FombokValidateKey validateKey = FombokValidateKey.submit,
+  FombokTypeError typeError = FombokTypeError.invalid,
+  ValueChanged<FombokFieldValue>? onChanged,
+}) {
+  FombokFieldDescriptorRegistry.register(descriptor);
+  return FombokTextField(
+    key: key,
+    modelKey: descriptor.className,
+    field: descriptor.fieldName,
+    labelText: labelText,
+    initialValue: initialValue,
+    validateKey: validateKey,
+    typeError: typeError,
+    onChanged: onChanged,
+  );
 }
 
 void main() {
@@ -27,8 +58,8 @@ void main() {
       FombokFieldValue? last;
       await tester.pumpWidget(
         _app(
-          FombokTextField(
-            descriptor: _cpfDescriptor(),
+          _field(
+            _cpfDescriptor(),
             labelText: 'CPF',
             onChanged: (value) => last = value,
           ),
@@ -47,12 +78,7 @@ void main() {
       (tester) async {
         FombokFieldValue? last;
         await tester.pumpWidget(
-          _app(
-            FombokTextField(
-              descriptor: _cpfDescriptor(),
-              onChanged: (value) => last = value,
-            ),
-          ),
+          _app(_field(_cpfDescriptor(), onChanged: (value) => last = value)),
         );
 
         await tester.enterText(find.byType(TextFormField), '123.456.789-09');
@@ -69,12 +95,7 @@ void main() {
     ) async {
       FombokFieldValue? last;
       await tester.pumpWidget(
-        _app(
-          FombokTextField(
-            descriptor: _cpfDescriptor(),
-            onChanged: (value) => last = value,
-          ),
-        ),
+        _app(_field(_cpfDescriptor(), onChanged: (value) => last = value)),
       );
 
       await tester.enterText(find.byType(TextFormField), '11111111111');
@@ -85,15 +106,17 @@ void main() {
       expect(last?.isValid, isFalse);
     });
 
-    testWidgets('the form validator shows the violation code', (tester) async {
+    testWidgets('validateKey typing shows the violation code while typing', (
+      tester,
+    ) async {
       final formKey = GlobalKey<FormState>();
       await tester.pumpWidget(
         _app(
           Form(
             key: formKey,
-            child: FombokTextField(
-              descriptor: _cpfDescriptor(),
-              autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: _field(
+              _cpfDescriptor(),
+              validateKey: FombokValidateKey.typing,
             ),
           ),
         ),
@@ -106,17 +129,158 @@ void main() {
       expect(formKey.currentState?.validate(), isFalse);
     });
 
-    testWidgets('a required field fails validation while empty', (
-      tester,
-    ) async {
+    testWidgets('validateKey submit is the default and shows no error while '
+        'typing', (tester) async {
+      final formKey = GlobalKey<FormState>();
+      await tester.pumpWidget(
+        _app(Form(key: formKey, child: _field(_cpfDescriptor()))),
+      );
+
+      await tester.enterText(find.byType(TextFormField), '123');
+      await tester.pump();
+      expect(find.text('cpf.format'), findsNothing);
+      expect(formKey.currentState?.validate(), isFalse);
+      await tester.pump();
+      expect(find.text('cpf.format'), findsOneWidget);
+    });
+
+    testWidgets('validateKey blur shows the error only after the field loses '
+        'focus', (tester) async {
       final formKey = GlobalKey<FormState>();
       await tester.pumpWidget(
         _app(
           Form(
             key: formKey,
-            child: FombokTextField(descriptor: _cpfDescriptor()),
+            child: _field(
+              _cpfDescriptor(),
+              validateKey: FombokValidateKey.blur,
+            ),
           ),
         ),
+      );
+
+      await tester.tap(find.byType(TextFormField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextFormField), '123');
+      await tester.pump();
+      expect(find.text('cpf.format'), findsNothing);
+
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      expect(find.text('cpf.format'), findsOneWidget);
+    });
+
+    testWidgets('typeError required reports only the missing value', (
+      tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      final descriptor = _cpfDescriptor(
+        className: 'TypeErrorRequired',
+        constraints: const [FombokConstraint.notNull(message: 'Informe o CPF')],
+      );
+      await tester.pumpWidget(
+        _app(
+          Form(
+            key: formKey,
+            child: _field(descriptor, typeError: FombokTypeError.required),
+          ),
+        ),
+      );
+
+      expect(formKey.currentState?.validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Informe o CPF'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), '123');
+      await tester.pump();
+      expect(formKey.currentState?.validate(), isTrue);
+    });
+
+    testWidgets('typeError invalid is the default and reports every rule', (
+      tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      final descriptor = _cpfDescriptor(
+        className: 'TypeErrorInvalid',
+        message: 'CPF inválido',
+        constraints: const [FombokConstraint.notNull(message: 'Informe o CPF')],
+      );
+      await tester.pumpWidget(
+        _app(Form(key: formKey, child: _field(descriptor))),
+      );
+
+      expect(formKey.currentState?.validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Informe o CPF'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), '123');
+      await tester.pump();
+      expect(formKey.currentState?.validate(), isFalse);
+      await tester.pump();
+      expect(find.text('CPF inválido'), findsOneWidget);
+    });
+
+    testWidgets('typeError server defers the validation to the server', (
+      tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      final descriptor = _cpfDescriptor(className: 'TypeErrorServer');
+      await tester.pumpWidget(
+        _app(
+          Form(
+            key: formKey,
+            child: _field(descriptor, typeError: FombokTypeError.server),
+          ),
+        ),
+      );
+
+      expect(formKey.currentState?.validate(), isTrue);
+      await tester.enterText(find.byType(TextFormField), 'invalid');
+      await tester.pump();
+      expect(find.text('cpf.invalid'), findsNothing);
+      expect(formKey.currentState?.validate(), isTrue);
+    });
+
+    testWidgets('a missing descriptor throws a readable error naming model '
+        'and field', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          const FombokTextField(
+            modelKey: 'UnregisteredModel',
+            field: 'missingField',
+          ),
+        ),
+      );
+      final error = tester.takeException();
+      expect(error, isA<FombokFieldDescriptorNotFoundException>());
+      final message = error.toString();
+      expect(message, contains('UnregisteredModel'));
+      expect(message, contains('missingField'));
+      expect(message, contains('fombokRegisterFieldDescriptors'));
+    });
+
+    testWidgets('resolves the generated descriptor of Order.cpf through the '
+        'modelKey and field', (tester) async {
+      fombokRegisterFieldDescriptors();
+      await tester.pumpWidget(
+        _app(
+          const FombokTextField(
+            modelKey: 'Order',
+            field: 'cpf',
+            initialValue: '52998224725',
+          ),
+        ),
+      );
+
+      expect(find.text('529.982.247-25'), findsOneWidget);
+    });
+
+    testWidgets('a required field fails validation while empty', (
+      tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      await tester.pumpWidget(
+        _app(Form(key: formKey, child: _field(_cpfDescriptor()))),
       );
 
       expect(formKey.currentState?.validate(), isFalse);
@@ -125,12 +289,7 @@ void main() {
     testWidgets('an optional field accepts the empty text', (tester) async {
       final formKey = GlobalKey<FormState>();
       await tester.pumpWidget(
-        _app(
-          Form(
-            key: formKey,
-            child: FombokTextField(descriptor: _cpfDescriptor(optional: true)),
-          ),
-        ),
+        _app(Form(key: formKey, child: _field(_cpfDescriptor(optional: true)))),
       );
 
       expect(formKey.currentState?.validate(), isTrue);
@@ -140,12 +299,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _app(
-          FombokTextField(
-            descriptor: _cpfDescriptor(),
-            initialValue: '12345678909',
-          ),
-        ),
+        _app(_field(_cpfDescriptor(), initialValue: '12345678909')),
       );
 
       expect(find.text('123.456.789-09'), findsOneWidget);
@@ -155,7 +309,7 @@ void main() {
       tester,
     ) async {
       final money = FombokFieldDescriptor(
-        className: 'Order',
+        className: 'MoneyOrder',
         fieldName: 'total',
         type: FombokFieldType.money,
         optional: true,
@@ -167,7 +321,7 @@ void main() {
 
       expect(fombokKeyboardTypeFor(money), TextInputType.number);
 
-      await tester.pumpWidget(_app(FombokTextField(descriptor: money)));
+      await tester.pumpWidget(_app(_field(money)));
       expect(find.byType(TextFormField), findsOneWidget);
     });
   });

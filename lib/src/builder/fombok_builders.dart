@@ -1,10 +1,10 @@
 /// The two builders of Fombok: the per file generator and the registry.
 ///
-/// Both write into the central generated folder (decision 0039). The per file
-/// builder declares one input and one output per eligible model discovered
-/// under `lib/` (decision 0060), with the flat, deterministic name of decision
-/// 0039, so the builder extensions are computed from the project files when
-/// the build script loads the builder.
+/// Both write into the central generated folder (decisions 0039 and 0067),
+/// split into the category subfolders `models`, `enums`, `validations` and
+/// `api`. The per file builder declares one input and the outputs of the
+/// categories its source produces; the categories are computed from the
+/// source profile when the build script loads the builder.
 library;
 
 import 'dart:io';
@@ -49,6 +49,10 @@ const String fombokEnumRuntimeImport =
 const String fombokFieldDescriptorImport =
     'package:fombok/src/field/fombok_field_descriptor.dart';
 
+/// Dart import of the runtime field descriptor registry (decision 0067).
+const String fombokFieldRegistryImport =
+    'package:fombok/src/field/fombok_field_registry.dart';
+
 /// Dart import of the mask, parse and validate rules of the descriptors.
 const String fombokFieldRulesImport =
     'package:fombok/src/field/fombok_field_rules.dart';
@@ -70,7 +74,21 @@ const List<String> fombokClientImports = [
   'package:fombok/src/vendor/retrofit/retrofit.dart',
 ];
 
-/// Generates one library per authorised file, at the flat name of 0039.
+/// The categories a source profile declares (decision 0067).
+List<FombokGeneratedCategory> fombokCategoriesForProfile(
+  FombokSourceProfile profile,
+) {
+  if (profile.hasApi) {
+    return const <FombokGeneratedCategory>[FombokGeneratedCategory.api];
+  }
+  return <FombokGeneratedCategory>[
+    if (profile.hasModels) FombokGeneratedCategory.models,
+    if (profile.hasEnums) FombokGeneratedCategory.enums,
+    if (profile.hasValidations) FombokGeneratedCategory.validations,
+  ];
+}
+
+/// Generates the category libraries of one enabled file (decision 0067).
 class FombokSourceBuilder implements Builder {
   FombokSourceBuilder(this.folder, Map<String, List<String>> extensions)
     : _extensions = extensions;
@@ -80,6 +98,79 @@ class FombokSourceBuilder implements Builder {
 
   @override
   Map<String, List<String>> get buildExtensions => _extensions;
+
+  FombokGeneratedCategory? _categoryFor(String outputPath, String sourcePath) {
+    for (final category in FombokGeneratedCategory.values) {
+      if (FombokGeneratedNames.pathFor(category, sourcePath, folder) ==
+          outputPath) {
+        return category;
+      }
+    }
+    return null;
+  }
+
+  /// Generated imports of the generated libraries of the project sources that
+  /// [projectImports] references, relative to a file in [fromCategory].
+  List<String> _generatedImportsFor(
+    String fromCategoryFolder,
+    String package,
+    String selfPath,
+    List<String> projectImports,
+    Set<String> enabledPaths,
+  ) {
+    final fromCategory = FombokGeneratedCategory.values.firstWhere(
+      (category) => category.folder == fromCategoryFolder,
+    );
+    final result = <String>{};
+    for (final uri in projectImports) {
+      final path = _projectPathOf(package, uri);
+      if (path == null || path == selfPath || !enabledPaths.contains(path)) {
+        continue;
+      }
+      final profile = FombokModelDiscovery.profileOfFile(
+        Directory.current,
+        path,
+      );
+      final categories = fombokCategoriesForProfile(profile);
+      for (final category in categories) {
+        result.add(
+          FombokGeneratedNames.relativeImportFromCategory(
+            fromCategory,
+            category,
+            FombokGeneratedNames.fileNameFor(path),
+          ),
+        );
+      }
+    }
+    return result.toList()..sort();
+  }
+
+  String _assemble({
+    required String sourcePath,
+    required Iterable<String> packages,
+    required Iterable<String> relatives,
+    required String body,
+  }) {
+    final content = StringBuffer()
+      ..write(generatedFileHeader(sourcePath))
+      ..write('//\n')
+      ..write(
+        '// Standalone library (decision 0019): no part directive and no\n',
+      )
+      ..write('// annotation authorises generation.\n')
+      ..write('\n');
+    for (final uri in packages.toList()..sort()) {
+      content.write("import '$uri';\n");
+    }
+    for (final name in relatives.toList()..sort()) {
+      content.write("import '$name';\n");
+    }
+    content
+      ..write('\n')
+      ..write(formatGeneratedCode(body, sourcePath))
+      ..write('\n');
+    return content.toString();
+  }
 
   @override
   Future<void> build(BuildStep buildStep) async {
@@ -103,14 +194,20 @@ class FombokSourceBuilder implements Builder {
     }
 
     final library = await buildStep.inputLibrary;
-    final isClient = FombokClientCodeGenerator.containsClient(library);
+    final profile = FombokModelDiscovery.profileOfFile(
+      Directory.current,
+      entry.path,
+    );
+    final isClient =
+        profile.hasApi || FombokClientCodeGenerator.containsClient(library);
 
-    // Model classes that have a generated mapper: the client calls
-    // UserMapper.fromJson instead of User.fromJson, because the model carries
-    // no annotation and no generated code of its own (decision 0019).
     final mappableTypes = <String>{};
     if (isClient) {
-      for (final projectImport in projectImportsOf(package, library, entry.path)) {
+      for (final projectImport in projectImportsOf(
+        package,
+        library,
+        entry.path,
+      )) {
         final path = _projectPathOf(package, projectImport);
         if (path == null || !resolved.enabledPaths.contains(path)) {
           continue;
@@ -127,14 +224,23 @@ class FombokSourceBuilder implements Builder {
       }
     }
 
-    final String body;
-    final runtimeImports = <String>[];
+    final enabledPaths = resolved.enabledPaths.toSet();
+    final projectImports = projectImportsOf(package, library, entry.path);
+    final allowedOutputs = buildStep.allowedOutputs.toList();
+    final categories = <FombokGeneratedCategory, String>{};
+    for (final output in allowedOutputs) {
+      final category = _categoryFor(output.path, entry.path);
+      if (category != null) {
+        categories[category] = output.path;
+      }
+    }
+
     if (isClient) {
+      final String body;
+      final runtimeImports = <String>[];
       if (!config.generate.client) {
-        // Decision 0052: the consumer keeps its own dio and disables the
-        // client generator. The file still has a declared output, so an empty
-        // generated library is written instead of an implementation.
-        body = '// The client generator is off (generate.client: false in '
+        body =
+            '// The client generator is off (generate.client: false in '
             'fombok.yaml).\n';
       } else {
         body = await const FombokClientCodeGenerator().generate(
@@ -145,80 +251,136 @@ class FombokSourceBuilder implements Builder {
         );
         runtimeImports.addAll(fombokClientImports);
       }
-    } else {
-      final generation = await const FombokModelCodeGenerator().generate(
-        library: library,
-        sourcePath: entry.path,
-        caseStyle: entry.caseStyle,
-        buildStep: buildStep,
-        override: entry.override,
-        serializers: entry.serializers,
+      final packages = <String>{...runtimeImports, ...projectImports};
+      final relatives = _generatedImportsFor(
+        FombokGeneratedCategory.api.folder,
+        package,
+        entry.path,
+        projectImports,
+        enabledPaths,
       );
-      body = generation.code;
-      runtimeImports.add(fombokMapperImport);
-      if (generation.needsEnumRuntime) {
-        runtimeImports.add(fombokEnumRuntimeImport);
+      final content = _assemble(
+        sourcePath: entry.path,
+        packages: packages,
+        relatives: relatives,
+        body: body,
+      );
+      final outputPath = categories[FombokGeneratedCategory.api];
+      if (outputPath == null) {
+        throw FombokGenerationException(
+          '${entry.path} is an API client, but the build extension did not '
+          'declare an api output in $folder (decision 0067).',
+        );
       }
-      if (generation.needsFieldRuntime) {
-        runtimeImports.add(fombokFieldDescriptorImport);
-        runtimeImports.add(fombokFieldRulesImport);
-      }
-      if (generation.needsRuntimeMappers) {
-        runtimeImports.add(fombokRuntimeMappersImport);
-      }
-      if (generation.needsMoneyImport) {
-        runtimeImports.add(fombokMoneyImport);
-      }
-      if (generation.needsDateImport) {
-        runtimeImports.add(fombokDatesImport);
-      }
-    }
-    final projectImports = projectImportsOf(package, library, entry.path);
-
-    // A generated file that uses a model of another generated file (the client
-    // calls User.fromJson, which comes from the generated mapper extension)
-    // imports that generated library, in the same flat folder.
-    final generatedImports = <String>{};
-    final enabledPaths = resolved.enabledPaths.toSet();
-    for (final uri in projectImports) {
-      final path = _projectPathOf(package, uri);
-      if (path != null && enabledPaths.contains(path)) {
-        generatedImports.add(FombokGeneratedNames.fileNameFor(path));
-      }
+      await buildStep.writeAsString(AssetId(package, outputPath), content);
+      return;
     }
 
-    final packages = <String>{...runtimeImports, ...projectImports};
-    final relatives = <String>{...generatedImports}
-      ..remove(FombokGeneratedNames.fileNameFor(entry.path));
+    final generation = await const FombokModelCodeGenerator().generate(
+      library: library,
+      sourcePath: entry.path,
+      caseStyle: entry.caseStyle,
+      buildStep: buildStep,
+      override: entry.override,
+      serializers: entry.serializers,
+    );
+    final generatedBaseName = FombokGeneratedNames.fileNameFor(entry.path);
 
-    final content = StringBuffer()
-      ..write(generatedFileHeader(entry.path))
-      ..write('//\n')
-      ..write('// Standalone library (decision 0019): no part directive and no\n')
-      ..write('// annotation authorises generation.\n')
-      ..write('\n');
-    for (final uri in packages.toList()..sort()) {
-      content.write("import '$uri';\n");
+    final modelsOutput = categories[FombokGeneratedCategory.models];
+    if (modelsOutput != null) {
+      final packages = <String>{
+        fombokMapperImport,
+        ...projectImports,
+        if (generation.needsRuntimeMappers) fombokRuntimeMappersImport,
+        if (generation.needsMoneyImport) fombokMoneyImport,
+        if (generation.needsDateImport) fombokDatesImport,
+        if (generation.needsDescriptorRegistry) fombokFieldRegistryImport,
+      };
+      final relatives = <String>{
+        if (generation.hasEnums)
+          FombokGeneratedNames.relativeImportFromCategory(
+            FombokGeneratedCategory.models,
+            FombokGeneratedCategory.enums,
+            generatedBaseName,
+          ),
+        if (generation.needsDescriptorRegistry)
+          FombokGeneratedNames.relativeImportFromCategory(
+            FombokGeneratedCategory.models,
+            FombokGeneratedCategory.validations,
+            generatedBaseName,
+          ),
+        ..._generatedImportsFor(
+          FombokGeneratedCategory.models.folder,
+          package,
+          entry.path,
+          projectImports,
+          enabledPaths,
+        ),
+      };
+      final body = generation.modelsCode.isEmpty
+          ? '// This source declares no public model class.\n'
+          : generation.modelsCode;
+      await buildStep.writeAsString(
+        AssetId(package, modelsOutput),
+        _assemble(
+          sourcePath: entry.path,
+          packages: packages,
+          relatives: relatives,
+          body: body,
+        ),
+      );
     }
-    for (final name in relatives.toList()..sort()) {
-      content.write("import '$name';\n");
-    }
-    content
-      ..write('\n')
-      ..write(formatGeneratedCode(body, entry.path))
-      ..write('\n');
 
-    final output = buildStep.allowedOutputs.first;
-    await buildStep.writeAsString(output, content.toString());
+    final enumsOutput = categories[FombokGeneratedCategory.enums];
+    if (enumsOutput != null) {
+      final packages = <String>{
+        fombokMapperImport,
+        fombokEnumRuntimeImport,
+        ...projectImports,
+      };
+      final body = generation.enumsCode.isEmpty
+          ? '// This source declares no public enum.\n'
+          : generation.enumsCode;
+      await buildStep.writeAsString(
+        AssetId(package, enumsOutput),
+        _assemble(
+          sourcePath: entry.path,
+          packages: packages,
+          relatives: _generatedImportsFor(
+            FombokGeneratedCategory.enums.folder,
+            package,
+            entry.path,
+            projectImports,
+            enabledPaths,
+          ),
+          body: body,
+        ),
+      );
+    }
+
+    final validationsOutput = categories[FombokGeneratedCategory.validations];
+    if (validationsOutput != null) {
+      final packages = <String>{
+        fombokFieldDescriptorImport,
+        if (generation.needsFieldRuntime) fombokFieldRulesImport,
+      };
+      await buildStep.writeAsString(
+        AssetId(package, validationsOutput),
+        _assemble(
+          sourcePath: entry.path,
+          packages: packages,
+          relatives: const <String>[],
+          body: generation.validationsCode,
+        ),
+      );
+    }
   }
 }
 
-/// Generated file name of the chaining library over Mix (decision 0027).
-const String fombokChainingFileName = 'fombok_chaining.dart';
-
-/// Generates `fombok_registry.dart`, the single import point of 0039, and,
-/// when `generate.mix` is true, the chaining library of the project
-/// (decisions 0027 and 0055).
+/// Generates `fombok_registry.dart`, the single import point of decision
+/// 0039 in the root of the category layout of decision 0067, and, when
+/// `generate.mix` is true, the chaining library of the project (decisions
+/// 0027 and 0055).
 class FombokRegistryBuilder implements Builder {
   FombokRegistryBuilder(this.folder, {this.mix = false});
 
@@ -281,13 +443,18 @@ class FombokRegistryBuilder implements Builder {
       }
     }
 
+    final profiles = <String, FombokSourceProfile>{
+      for (final path in enabled)
+        path: FombokModelDiscovery.profileOfFile(Directory.current, path),
+    };
+
     final outputs = buildStep.allowedOutputs.toList();
     final registryOutput = outputs.firstWhere(
       (output) => output.path.endsWith(fombokRegistryFileName),
     );
     await buildStep.writeAsString(
       registryOutput,
-      fombokRegistryCode(config, enabledPaths: enabled),
+      fombokRegistryCode(config, enabledPaths: enabled, profiles: profiles),
     );
     if (mix) {
       final chainingOutput = outputs.firstWhere(
@@ -301,10 +468,10 @@ class FombokRegistryBuilder implements Builder {
 
 /// Reads `fombok.yaml` from the project root, for the builder factories.
 ///
-/// The factory runs when the build script loads the builders, so the flat
-/// output names of decision 0039 are known to build_runner before the first
-/// step. A missing file leaves the builders with nothing to do; an invalid
-/// file stops the build with the readable configuration error.
+/// The factory runs when the build script loads the builders, so the category
+/// outputs of decision 0067 are known to build_runner before the first step.
+/// A missing file leaves the builders with nothing to do; an invalid file
+/// stops the build with the readable configuration error.
 FombokConfig? readProjectConfig() {
   final file = File(p.join(Directory.current.path, fombokConfigFileName));
   if (!file.existsSync()) {
@@ -322,8 +489,15 @@ Builder fombokSourceBuilderFromProject() {
   final resolved = FombokModelDiscovery.resolve(Directory.current, config);
   final extensions = <String, List<String>>{};
   for (final path in resolved.enabledPaths) {
-    final name = FombokGeneratedNames.fileNameFor(path);
-    extensions['^$path'] = ['${config.generate.folder}/$name'];
+    final profile = FombokModelDiscovery.profileOfFile(Directory.current, path);
+    final categories = fombokCategoriesForProfile(profile);
+    if (categories.isEmpty) {
+      continue;
+    }
+    extensions['^$path'] = <String>[
+      for (final category in categories)
+        FombokGeneratedNames.pathFor(category, path, config.generate.folder),
+    ];
   }
   return FombokSourceBuilder(config.generate.folder, extensions);
 }

@@ -114,7 +114,6 @@ void main() {
 /// pinned by its own test below and reported to the owner of the code.
 const String _uiProgram = r'''
 import 'package:flutter/widgets.dart';
-import 'package:fombok/fombok.dart';
 import 'package:fombok/ui.dart';
 
 void main() {
@@ -126,18 +125,10 @@ void main() {
     child: const SizedBox(width: 10, height: 10),
   );
   final field = FombokTextField(
-    descriptor: const FombokFieldDescriptor(
-      className: 'Order',
-      fieldName: 'cpf',
-      type: FombokFieldType.cpf,
-      optional: false,
-      inputFormatter: FombokCpfRule.formatInput,
-      parser: FombokCpfRule.parse,
-      outputFormatter: FombokCpfRule.formatOutput,
-      validator: FombokCpfRule.validate,
-    ),
+    modelKey: 'Order',
+    field: 'cpf',
   );
-  print('styled=${styled.runtimeType} field=${field.runtimeType} keyboard=${fombokKeyboardTypeFor(field.descriptor)}');
+  print('styled=${styled.runtimeType} field=${field.runtimeType} modelKey=${field.modelKey} fieldName=${field.field}');
 }
 ''';
 
@@ -153,16 +144,8 @@ void main() {
     child: const SizedBox(width: 10, height: 10),
   );
   final field = FombokTextField(
-    descriptor: const FombokFieldDescriptor(
-      className: 'Order',
-      fieldName: 'cpf',
-      type: FombokFieldType.cpf,
-      optional: false,
-      inputFormatter: FombokCpfRule.formatInput,
-      parser: FombokCpfRule.parse,
-      outputFormatter: FombokCpfRule.formatOutput,
-      validator: FombokCpfRule.validate,
-    ),
+    modelKey: 'Order',
+    field: 'cpf',
   );
   print('styled=${styled.runtimeType} field=${field.runtimeType}');
 }

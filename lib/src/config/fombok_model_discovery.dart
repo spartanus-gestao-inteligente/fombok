@@ -14,6 +14,33 @@ import 'package:path/path.dart' as p;
 
 import 'fombok_config.dart';
 
+/// Which generated categories one enabled source file produces (decision
+/// 0067).
+class FombokSourceProfile {
+  const FombokSourceProfile({
+    this.hasModels = false,
+    this.hasEnums = false,
+    this.hasValidations = false,
+    this.hasApi = false,
+  });
+
+  /// Whether the file declares a public class that receives a mapper.
+  final bool hasModels;
+
+  /// Whether the file declares a public enum that receives a codec.
+  final bool hasEnums;
+
+  /// Whether a public class carries annotated fields that receive field
+  /// descriptors.
+  final bool hasValidations;
+
+  /// Whether the file declares a public `@RestApi` client.
+  final bool hasApi;
+
+  /// Whether no category is produced.
+  bool get isEmpty => !hasModels && !hasEnums && !hasValidations && !hasApi;
+}
+
 /// The resolved configuration of one project: the raw file plus the files that
 /// are enabled after discovery and exclusions.
 class FombokProjectConfig {
@@ -138,6 +165,61 @@ class FombokModelDiscovery {
     }
     found.sort();
     return found;
+  }
+
+  /// The generated categories that [source] produces (decision 0067).
+  static FombokSourceProfile profileOfSource(String source) {
+    final result = parseString(content: source, throwIfDiagnostics: false);
+    var hasModels = false;
+    var hasEnums = false;
+    var hasValidations = false;
+    var hasApi = false;
+    for (final declaration in result.unit.declarations) {
+      if (declaration is EnumDeclaration) {
+        if (!declaration.namePart.typeName.lexeme.startsWith('_')) {
+          hasEnums = true;
+        }
+        continue;
+      }
+      if (declaration is! ClassDeclaration) {
+        continue;
+      }
+      final name = declaration.namePart.typeName.lexeme;
+      if (name.startsWith('_')) {
+        continue;
+      }
+      if (_isRestApiClient(declaration)) {
+        hasApi = true;
+        continue;
+      }
+      hasModels = true;
+      final body = declaration.body;
+      if (body is BlockClassBody) {
+        for (final member in body.members) {
+          if (member is FieldDeclaration && member.metadata.isNotEmpty) {
+            hasValidations = true;
+            break;
+          }
+        }
+      }
+    }
+    if (hasApi) {
+      return const FombokSourceProfile(hasApi: true);
+    }
+    return FombokSourceProfile(
+      hasModels: hasModels,
+      hasEnums: hasEnums,
+      hasValidations: hasValidations,
+    );
+  }
+
+  /// The generated categories that the file at [projectPath] produces.
+  static FombokSourceProfile profileOfFile(Directory projectRoot, String path) {
+    final file = File(p.join(projectRoot.path, path));
+    if (!file.existsSync()) {
+      return const FombokSourceProfile();
+    }
+    return profileOfSource(file.readAsStringSync());
   }
 
   /// Whether [source] declares at least one eligible model, public enum or

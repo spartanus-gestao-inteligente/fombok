@@ -176,6 +176,51 @@ the same patterns of the locale value objects (decisions 0030 and 0063):
 The wire format stays `yyyy-MM-dd` (ISO-8601) in every locale: the mask and
 the display formatter never change the JSON contract.
 
+## FombokTextField
+
+`FombokTextField` takes the model name and the field name and resolves the
+generated field descriptor (`Model.field`) from the generated `validations/`
+map. The public surface carries no descriptor and no locale: the mask, the
+parser, the output formatter, the locale and the validation message all come
+from the field annotation of the model (decisions 0035, 0066 and 0067).
+
+```dart
+FombokTextField(
+  modelKey: 'UserRequest',
+  field: 'phone',
+  controller: _phoneController,
+  labelText: 'Telefone',
+  validateKey: FombokValidateKey.submit,
+  typeError: FombokTypeError.invalid,
+)
+```
+
+- `modelKey` and `field`: names of the `@FombokModel` class and of the
+  annotated field. Together they form the key `Model.field` of the generated
+  descriptor map. When the descriptor is not found the widget throws a
+  readable `FombokFieldDescriptorNotFoundException` naming the model and the
+  field and explaining how to register the generated descriptors.
+- `validateKey`: when the validation error fires. Values are `submit` (the
+  default, validates on form submit), `blur` (validates when the field loses
+  focus) and `typing` (validates while typing, once the field was edited).
+  The Flutter `autovalidateMode` is not part of the call.
+- `typeError`: category of the error the field reports. Values are `required`
+  (only the missing value rule), `invalid` (the default, missing value plus
+  type rule and constraints) and `server` (no local validation, the server
+  owns the check). The message never comes from this enum: it comes from the
+  field annotation of the model (the binding message or the constraint
+  message).
+- `controller`, `initialValue`, `labelText`, `enabled`, `onChanged` and
+  `onSaved` keep their usual roles. When the widget owns the controller it
+  shows `initialValue` formatted with the descriptor; an external controller
+  keeps its own text.
+
+The generated `fombok_registry.dart` exports
+`fombokRegisterFieldDescriptors()`. Call it once at startup (or in the test
+setup), or initialize the generated mappers, so the descriptors are registered
+before the first field builds. The widget resolves the descriptor from the
+runtime registry of `FombokFieldDescriptorRegistry`.
+
 ## Models and generated requirements
 
 A mapped class must expose a public constructor and public fields (decision
@@ -360,11 +405,29 @@ const SizedBox(width: 50, height: 20).margin(0).width(120); // also Box
 ## Generated files and editor hiding
 
 Generated code lives in `lib/fombok_generated/`, a normal folder inside
-`lib/`, so the analyzer, the compiler and `package:` imports reach it with no
-extra configuration. Every generated file carries a header stating that it is
-generated, the command that regenerates it and the warning that manual edits
-are lost on the next run. The application imports only
-`lib/fombok_generated/fombok_registry.dart`.
+`lib/`, organized by category (decision 0067):
+
+```
+lib/fombok_generated/
+  models/          mappers and data of the models
+  enums/           enum codecs
+  validations/     field descriptors and their maps
+  api/             generated @RestApi client implementations
+  fombok_chaining.dart   generated Mix chaining helpers (generate.mix on)
+  fombok_registry.dart   root registry: exports everything and registers descriptors
+```
+
+The file names stay derived from the source path (`lib/models/user.dart`
+becomes `models__user.generated.dart`), so two files with the same name in
+different folders never collide. The handwritten `lib/api/` of the consumer
+project is untouched: the generated client implementations live in
+`lib/fombok_generated/api/`. `fombok_registry.dart` imports the generated
+validation maps, reexports every generated library and exposes
+`fombokRegisterFieldDescriptors()`.
+
+Every generated file carries a header stating that it is generated, the
+command that regenerates it and the warning that manual edits are lost on the
+next run. The application imports only `lib/fombok_generated/fombok_registry.dart`.
 
 The folder is hidden at the editor level only, by `files.exclude` in
 `.vscode/settings.json` and the excluded folder entry in `.idea/`. The switch
@@ -495,8 +558,15 @@ What it does today:
 - Field descriptors generated from the type, mask and constraint annotations
   (`@Cpf`, `@Cnpj`, `@Phone`, `@PostalCode`, `@Money`, `@Date`, `@Email`, the
   document bindings, `@NotNull`, `@Size`, `@Pattern`) inside a `@FombokModel`
-  class, consumed by `FombokTextField` with the generated mask, parser, output
-  formatter and validator.
+  class, consumed by `FombokTextField(modelKey: ..., field: ...)`, which
+  resolves the generated descriptor with the mask, parser, output formatter,
+  locale and validator. `validateKey` selects the trigger (`submit`, `blur`,
+  `typing`) and `typeError` selects the error category (`required`, `invalid`,
+  `server`); messages come from the model annotation.
+- Generated code organized by category under `lib/fombok_generated/`:
+  `models/`, `enums/`, `validations/` and `api/`, with the root
+  `fombok_registry.dart` reexporting everything and exposing
+  `fombokRegisterFieldDescriptors()` (decision 0067).
 - Mix with generated `FombokWidgetChaining` helpers when `generate.mix` is
   true.
 - Value objects and validators for the six locales (`pt-BR`, `en`, `es`, `fr`,
@@ -516,8 +586,9 @@ What it does today:
   public enum files and `@RestApi` clients, `exclude`, per file `classes`
   overrides (`caseStyle`, `override`, `serializers`), `generate.folder`,
   `generate.mix`, `generate.client` and `generated_files_visible`.
-- Generated code in `lib/fombok_generated/`, with one registry
-  (`fombok_registry.dart`) and editor hiding in VS Code and Android Studio.
+- Generated code in `lib/fombok_generated/`, organized in category subfolders
+  with one root registry (`fombok_registry.dart`) and editor hiding in VS Code
+  and Android Studio.
 - Effective Flutter and Dart version floor enforced at runtime, with
   resolution on the ten stable releases before the floor.
 
@@ -545,8 +616,8 @@ repository documents alone.
 
 ## Running the tests
 
-The generated code under `lib/fombok_generated` is not committed (decision
-0039), so a fresh clone generates it before running the suite:
+The generated code under `lib/fombok_generated` is not committed (decisions
+0039 and 0067), so a fresh clone generates it before running the suite:
 
     flutter pub get
     dart run build_runner build

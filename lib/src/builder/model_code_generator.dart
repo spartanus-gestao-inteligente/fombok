@@ -32,28 +32,54 @@ import 'field_descriptor_generator.dart';
 import 'fombok_generation_exception.dart';
 import 'generated_identifier_prefix.dart';
 
-/// The generated body of one model file plus the runtime imports it needs.
+/// The generated code of one model source, split by generated category
+/// (decision 0067).
 class FombokModelGeneration {
   const FombokModelGeneration({
-    required this.code,
+    required this.modelsCode,
+    required this.enumsCode,
+    required this.validationsCode,
+    required this.hasModels,
+    required this.hasEnums,
+    required this.hasValidations,
     required this.needsEnumRuntime,
     required this.needsFieldRuntime,
+    required this.needsDescriptorRegistry,
     required this.needsRuntimeMappers,
     required this.needsMoneyImport,
     required this.needsDateImport,
   });
 
-  /// Generated Dart code, formatted later by the caller.
-  final String code;
+  /// Code of the `models/` library: mappers and data of the model classes.
+  final String modelsCode;
 
-  /// Whether the file declares an enum and needs the enum codec runtime.
+  /// Code of the `enums/` library: enum codecs.
+  final String enumsCode;
+
+  /// Code of the `validations/` library: field descriptors and the map.
+  final String validationsCode;
+
+  /// Whether a public class produced a mapper.
+  final bool hasModels;
+
+  /// Whether a public enum produced a codec.
+  final bool hasEnums;
+
+  /// Whether annotated fields produced field descriptors.
+  final bool hasValidations;
+
+  /// Whether the enum library needs the enum codec runtime.
   final bool needsEnumRuntime;
 
-  /// Whether the file carries annotated fields and needs the descriptor
-  /// runtime.
+  /// Whether the validation library needs the descriptor runtime.
   final bool needsFieldRuntime;
 
-  /// Whether the file maps a class and needs the FombokMoney and date mappers.
+  /// Whether the model library registers the generated field descriptors in
+  /// the runtime registry (decision 0067).
+  final bool needsDescriptorRegistry;
+
+  /// Whether the model library maps a class and needs the FombokMoney and
+  /// date mappers.
   final bool needsRuntimeMappers;
 
   /// Whether a mapped field references the [FombokMoney] type, so the
@@ -223,21 +249,6 @@ class FombokModelCodeGenerator {
       lowerPrefix: lowerPrefix,
     );
 
-    final buffer = StringBuffer();
-    if (serializers.isNotEmpty) {
-      buffer.write('// Spring serializers: ${serializers.join(', ')}.\n');
-    }
-    if (classOutput.isNotEmpty) {
-      buffer
-        ..write(classOutput.join('\n\n'))
-        ..write('\n\n');
-    }
-    if (enumOutput.isNotEmpty) {
-      buffer
-        ..write(enumOutput.join('\n'))
-        ..write('\n');
-    }
-
     final usesMoney =
         _referencesTypes(classes, const {'FombokMoney'}) ||
         serializers.contains('money');
@@ -249,14 +260,21 @@ class FombokModelCodeGenerator {
         }) ||
         serializers.contains('date');
 
+    final modelsBuffer = StringBuffer();
+    if (serializers.isNotEmpty) {
+      modelsBuffer.write('// Spring serializers: ${serializers.join(', ')}.\n');
+    }
     if (classOutput.isNotEmpty) {
+      modelsBuffer
+        ..write(classOutput.join('\n\n'))
+        ..write('\n\n');
       final enumInits = publicEnums
           .map(
             (element) =>
                 '  ${prefix}${element.name}FombokCodec.ensureInitialized();\n',
           )
           .join();
-      buffer
+      modelsBuffer
         ..write('bool _fombok${prefix}CodecsReady = false;\n\n')
         ..write(
           '/// Registers the shared mappers and the enum codecs of this\n',
@@ -273,21 +291,34 @@ class FombokModelCodeGenerator {
           'money: $usesMoney, date: $usesDate);\n',
         );
       if (enumInits.isNotEmpty) {
-        buffer.write(enumInits);
+        modelsBuffer.write(enumInits);
       }
-      buffer.write('}\n');
+      if (descriptors.hasDescriptors) {
+        modelsBuffer.write(
+          '  FombokFieldDescriptorRegistry.registerAll('
+          '${lowerPrefix}FombokFieldDescriptors);\n',
+        );
+      }
+      modelsBuffer.write('}\n');
     }
 
-    if (descriptors.hasDescriptors) {
-      buffer
-        ..write('\n')
-        ..write(descriptors.code);
+    final enumsBuffer = StringBuffer();
+    if (enumOutput.isNotEmpty) {
+      enumsBuffer
+        ..write(enumOutput.join('\n'))
+        ..write('\n');
     }
 
     return FombokModelGeneration(
-      code: buffer.toString(),
+      modelsCode: modelsBuffer.toString(),
+      enumsCode: enumsBuffer.toString(),
+      validationsCode: descriptors.code,
+      hasModels: classOutput.isNotEmpty,
+      hasEnums: enumOutput.isNotEmpty,
+      hasValidations: descriptors.hasDescriptors,
       needsEnumRuntime: publicEnums.isNotEmpty,
       needsFieldRuntime: descriptors.hasDescriptors,
+      needsDescriptorRegistry: descriptors.hasDescriptors,
       needsRuntimeMappers: classOutput.isNotEmpty || serializers.isNotEmpty,
       needsMoneyImport: _referencesTypes(classes, const {'FombokMoney'}),
       needsDateImport: _referencesTypes(classes, const {
@@ -340,8 +371,7 @@ class FombokModelCodeGenerator {
   }
 
   String? _moneyCurrencyOf(FieldElement field) {
-    final annotation = TypeChecker.typeNamed(Money)
-        .firstAnnotationOf(field);
+    final annotation = TypeChecker.typeNamed(Money).firstAnnotationOf(field);
     return annotation?.getField('currency')?.toStringValue();
   }
 

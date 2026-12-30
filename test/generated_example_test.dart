@@ -17,8 +17,10 @@ void main() {
     expect(
       fombokGeneratedFiles,
       containsAll([
-        'example__user_model.generated.dart',
-        'example__user_client.generated.dart',
+        'models/example__user_model.generated.dart',
+        'api/example__user_client.generated.dart',
+        'enums/example__order_model.generated.dart',
+        'validations/example__order_model.generated.dart',
       ]),
     );
   });

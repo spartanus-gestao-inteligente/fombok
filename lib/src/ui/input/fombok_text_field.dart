@@ -1,8 +1,11 @@
-/// The text field that consumes the generated field descriptor of decision
-/// 0035: the mask, the parser and the validation of a model field are read
-/// from the descriptor, so the developer writes one annotation on the model
-/// and the input already knows the mask.
+/// The text field that consumes the generated field descriptor of decisions
+/// 0035 and 0067: the mask, the parser and the validation of a model field
+/// are read from the generated descriptor map, so the developer writes one
+/// annotation on the model and the input already knows the mask.
 ///
+/// The widget takes the model name and the field name (`modelKey` and
+/// `field`) and resolves the descriptor from the generated map. `validateKey`
+/// chooses when the error fires and `typeError` chooses the error category.
 /// Validation here mirrors the rules of the type and the constraints of the
 /// model; the back end and the database remain the source of truth.
 library;
@@ -10,6 +13,35 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:fombok/src/field/fombok_field_descriptor.dart';
+import 'package:fombok/src/field/fombok_field_registry.dart';
+
+/// When the validation error of a [FombokTextField] fires (decision 0067).
+enum FombokValidateKey {
+  /// Validates on the form submit, the Flutter default (default).
+  submit,
+
+  /// Validates when the field loses focus.
+  blur,
+
+  /// Validates as the user types, once the field was edited.
+  typing,
+}
+
+/// Category of the error a [FombokTextField] reports (decision 0067).
+///
+/// The message never comes from this enum: it always comes from the field
+/// annotation of the model (the binding message or the constraint message).
+enum FombokTypeError {
+  /// Reports only the missing value error (`@NotNull` or the required rule).
+  required,
+
+  /// Reports every local rule: the missing value, the type rule and the
+  /// constraints (default).
+  invalid,
+
+  /// Defers the validation to the server; the field reports no local error.
+  server,
+}
 
 /// The value of a [FombokTextField] after an edit.
 class FombokFieldValue {
@@ -103,27 +135,35 @@ TextInputType fombokKeyboardTypeFor(FombokFieldDescriptor descriptor) {
   };
 }
 
-/// A text field bound to one generated field descriptor (decision 0035).
+/// A text field bound to one model field through its generated descriptor
+/// (decisions 0035 and 0067).
 ///
-/// The mask, the parser, the output formatter and the validation come from
-/// [descriptor], so a field annotated as CPF cannot silently become a plain
-/// text input. Pass [initialValue] to show an existing value already
-/// formatted, and read the parsed value and the violations in [onChanged].
+/// [modelKey] is the name of the `@FombokModel` class and [field] is the
+/// field name; together they resolve the generated descriptor (`Model.field`)
+/// that brings the mask, the parser, the output formatter, the locale and the
+/// validation of the model annotation. The public surface carries no
+/// descriptor and no locale: both come from the model.
 class FombokTextField extends StatefulWidget {
   const FombokTextField({
     super.key,
-    required this.descriptor,
+    required this.modelKey,
+    required this.field,
     this.controller,
     this.initialValue,
     this.labelText,
     this.enabled = true,
-    this.autovalidateMode = AutovalidateMode.disabled,
+    this.validateKey = FombokValidateKey.submit,
+    this.typeError = FombokTypeError.invalid,
     this.onChanged,
     this.onSaved,
   });
 
-  /// The generated descriptor of the model field this input edits.
-  final FombokFieldDescriptor descriptor;
+  /// Name of the model class that declares the field, for example
+  /// `UserRequest`.
+  final String modelKey;
+
+  /// Name of the field in the model class, for example `phone`.
+  final String field;
 
   /// External controller. When omitted the field owns its controller.
   final TextEditingController? controller;
@@ -135,7 +175,13 @@ class FombokTextField extends StatefulWidget {
   final String? labelText;
 
   final bool enabled;
-  final AutovalidateMode autovalidateMode;
+
+  /// When the validation error fires (decision 0067).
+  final FombokValidateKey validateKey;
+
+  /// Category of the error the field reports (decision 0067). The message
+  /// comes from the field annotation of the model.
+  final FombokTypeError typeError;
 
   /// Called on every edit with the masked text, the parsed value and the
   /// violations of the current text.
@@ -151,18 +197,44 @@ class FombokTextField extends StatefulWidget {
 class _FombokTextFieldState extends State<FombokTextField> {
   late TextEditingController _controller;
   late bool _ownsController;
+  late final FocusNode _focusNode;
+  final GlobalKey<FormFieldState<String>> _fieldKey =
+      GlobalKey<FormFieldState<String>>();
+  bool _hasFocus = false;
 
-  String _initialTextFor(FombokTextField field) => field.initialValue == null
-      ? ''
-      : field.descriptor.format(field.initialValue);
+  FombokFieldDescriptor _resolve() =>
+      FombokFieldDescriptorRegistry.resolve(widget.modelKey, widget.field);
+
+  String _initialTextFor(
+    FombokFieldDescriptor descriptor,
+    Object? initialValue,
+  ) => initialValue == null ? '' : descriptor.format(initialValue);
 
   @override
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
-    _controller =
-        widget.controller ??
-        TextEditingController(text: _initialTextFor(widget));
+    if (widget.controller == null) {
+      final initial = widget.initialValue == null
+          ? ''
+          : _initialTextFor(_resolve(), widget.initialValue);
+      _controller = TextEditingController(text: initial);
+    } else {
+      _controller = widget.controller!;
+    }
+    _focusNode = FocusNode()..addListener(_handleFocusChange);
+  }
+
+  void _handleFocusChange() {
+    if (_focusNode.hasFocus) {
+      _hasFocus = true;
+      return;
+    }
+    final lostFocus = _hasFocus;
+    _hasFocus = false;
+    if (lostFocus && widget.validateKey == FombokValidateKey.blur) {
+      _fieldKey.currentState?.validate();
+    }
   }
 
   @override
@@ -173,17 +245,24 @@ class _FombokTextFieldState extends State<FombokTextField> {
         _controller.dispose();
       }
       _ownsController = widget.controller == null;
-      _controller =
-          widget.controller ??
-          TextEditingController(text: _initialTextFor(widget));
+      if (_ownsController) {
+        final initial = widget.initialValue == null
+            ? ''
+            : _initialTextFor(_resolve(), widget.initialValue);
+        _controller = TextEditingController(text: initial);
+      } else {
+        _controller = widget.controller!;
+      }
       return;
     }
+    final fieldChanged =
+        widget.modelKey != oldWidget.modelKey ||
+        widget.field != oldWidget.field;
     final initialChanged =
         widget.initialValue != oldWidget.initialValue ||
-        (widget.initialValue != null &&
-            widget.descriptor != oldWidget.descriptor);
+        (widget.initialValue != null && fieldChanged);
     if (_ownsController && initialChanged) {
-      final text = _initialTextFor(widget);
+      final text = _initialTextFor(_resolve(), widget.initialValue);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _controller.text == text) {
           return;
@@ -198,32 +277,46 @@ class _FombokTextFieldState extends State<FombokTextField> {
 
   @override
   void dispose() {
+    _focusNode.removeListener(_handleFocusChange);
+    _focusNode.dispose();
     if (_ownsController) {
       _controller.dispose();
     }
     super.dispose();
   }
 
-  List<String> _violationsOf(String raw) {
-    final parsed = widget.descriptor.parse(raw);
-    return widget.descriptor.validate(parsed ?? raw);
+  List<String> _violationsOf(FombokFieldDescriptor descriptor, String raw) {
+    if (widget.typeError == FombokTypeError.server) {
+      return const <String>[];
+    }
+    final parsed = descriptor.parse(raw);
+    final violations = descriptor.validate(parsed ?? raw);
+    if (widget.typeError == FombokTypeError.required) {
+      return violations
+          .where((code) => code == 'required' || code == 'notNull')
+          .toList(growable: false);
+    }
+    return violations;
   }
 
-  String? _validate(String? raw) {
-    final violations = _violationsOf(raw ?? '');
+  String? _validate(FombokFieldDescriptor descriptor, String? raw) {
+    final violations = _violationsOf(descriptor, raw ?? '');
     if (violations.isEmpty) {
       return null;
     }
     for (final violation in violations) {
-      final constraintMessage = _constraintMessageFor(violation);
+      final constraintMessage = _constraintMessageFor(descriptor, violation);
       if (constraintMessage != null) {
         return constraintMessage;
       }
     }
-    return widget.descriptor.message ?? violations.first;
+    return descriptor.message ?? violations.first;
   }
 
-  String? _constraintMessageFor(String violation) {
+  String? _constraintMessageFor(
+    FombokFieldDescriptor descriptor,
+    String violation,
+  ) {
     final kind = switch (violation) {
       'notNull' => FombokConstraintKind.notNull,
       'size' => FombokConstraintKind.size,
@@ -234,7 +327,7 @@ class _FombokTextFieldState extends State<FombokTextField> {
     if (kind == null) {
       return null;
     }
-    for (final constraint in widget.descriptor.constraints) {
+    for (final constraint in descriptor.constraints) {
       if (constraint.kind == kind && constraint.message != null) {
         return constraint.message;
       }
@@ -242,7 +335,7 @@ class _FombokTextFieldState extends State<FombokTextField> {
     return null;
   }
 
-  void _handleChanged(String raw) {
+  void _handleChanged(FombokFieldDescriptor descriptor, String raw) {
     final onChanged = widget.onChanged;
     if (onChanged == null) {
       return;
@@ -250,22 +343,27 @@ class _FombokTextFieldState extends State<FombokTextField> {
     onChanged(
       FombokFieldValue(
         text: raw,
-        parsed: widget.descriptor.parse(raw),
-        violations: _violationsOf(raw),
+        parsed: descriptor.parse(raw),
+        violations: _violationsOf(descriptor, raw),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final descriptor = _resolve();
     return TextFormField(
+      key: _fieldKey,
       controller: _controller,
+      focusNode: _focusNode,
       enabled: widget.enabled,
-      keyboardType: fombokKeyboardTypeFor(widget.descriptor),
-      inputFormatters: [FombokFieldInputFormatter(widget.descriptor)],
-      autovalidateMode: widget.autovalidateMode,
-      validator: _validate,
-      onChanged: _handleChanged,
+      keyboardType: fombokKeyboardTypeFor(descriptor),
+      inputFormatters: [FombokFieldInputFormatter(descriptor)],
+      autovalidateMode: widget.validateKey == FombokValidateKey.typing
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
+      validator: (raw) => _validate(descriptor, raw),
+      onChanged: (raw) => _handleChanged(descriptor, raw),
       onSaved: widget.onSaved,
       decoration: InputDecoration(labelText: widget.labelText),
     );

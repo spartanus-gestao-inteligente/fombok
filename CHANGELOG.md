@@ -8,6 +8,19 @@ features (decision 0064).
 
 ### Configuration and generation
 
+- Decision 0067: generated code is organized by category under
+  `lib/fombok_generated/` (`models/`, `enums/`, `validations/` and `api/`)
+  with the root `fombok_registry.dart` reexporting everything and exposing
+  `fombokRegisterFieldDescriptors()`. File names stay derived from the source
+  path, so there is no collision. This revises decision 0039.
+- Decision 0067: `FombokTextField` takes `modelKey` and `field` (no descriptor
+  and no locale in the public API), resolves the generated descriptor from
+  the runtime registry and throws a readable error naming the model and field
+  when it is missing. `validateKey` selects when the error fires (`submit` by
+  default, `blur`, `typing`) and `typeError` selects the error category
+  (`required`, `invalid` by default, `server`); the message comes from the
+  field annotation of the model.
+
 - Automatic model discovery (decision 0060): every eligible model under `lib/`
   is generated without a line in `fombok.yaml`, which now only lists what to
   exclude, optional per file overrides and the generator switches. Files that

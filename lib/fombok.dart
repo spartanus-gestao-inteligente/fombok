@@ -16,6 +16,7 @@ export 'src/annotations/fombok_model.dart';
 export 'src/date/fombok_dates.dart';
 export 'src/enum/fombok_enum_mapper.dart';
 export 'src/field/fombok_field_descriptor.dart';
+export 'src/field/fombok_field_registry.dart';
 export 'src/field/fombok_field_rules.dart';
 export 'src/locale/date_only.dart';
 export 'src/locale/documents/documents.dart';

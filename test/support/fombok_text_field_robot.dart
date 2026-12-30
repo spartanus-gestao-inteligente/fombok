@@ -176,9 +176,11 @@ class FombokTextFieldRobot {
     Object? initialValue,
     String? labelText,
     bool enabled = true,
-    AutovalidateMode autovalidateMode = AutovalidateMode.disabled,
+    FombokValidateKey validateKey = FombokValidateKey.submit,
+    FombokTypeError typeError = FombokTypeError.invalid,
     TextEditingController? controller,
   }) async {
+    FombokFieldDescriptorRegistry.register(descriptor);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -188,12 +190,14 @@ class FombokTextFieldRobot {
               children: [
                 FombokTextField(
                   key: fieldKey,
-                  descriptor: descriptor,
+                  modelKey: descriptor.className,
+                  field: descriptor.fieldName,
                   controller: controller,
                   initialValue: initialValue,
                   labelText: labelText,
                   enabled: enabled,
-                  autovalidateMode: autovalidateMode,
+                  validateKey: validateKey,
+                  typeError: typeError,
                   onChanged: changes.add,
                   onSaved: saved.add,
                 ),
@@ -267,4 +271,10 @@ class FombokTextFieldRobot {
 
   /// Whether an error text with exactly [text] is on screen.
   bool showsError(String text) => find.text(text).evaluate().length == 1;
+
+  /// Removes the focus from the field and lets the validation run.
+  Future<void> blur() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+  }
 }

@@ -383,11 +383,14 @@ void main() {
     });
 
     testWidgets('no callback is needed to type', (tester) async {
+      final descriptor = descriptorFor(FombokFieldType.cpf, fieldName: 'cpf');
+      FombokFieldDescriptorRegistry.register(descriptor);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: FombokTextField(
-              descriptor: descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'),
+              modelKey: descriptor.className,
+              field: descriptor.fieldName,
             ),
           ),
         ),
@@ -521,7 +524,7 @@ void main() {
       robot = FombokTextFieldRobot(tester);
       await robot.pump(
         descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'),
-        autovalidateMode: AutovalidateMode.onUserInteraction,
+        validateKey: FombokValidateKey.typing,
       );
 
       await robot.type('123');
@@ -573,6 +576,18 @@ void main() {
     testWidgets('a Spring like form with several fields reports each field '
         'on its own', (tester) async {
       final formKey = GlobalKey<FormState>();
+      final cpfDescriptor = descriptorFor(
+        FombokFieldType.cpf,
+        fieldName: 'cpf',
+      );
+      final emailDescriptor = descriptorFor(
+        FombokFieldType.email,
+        fieldName: 'email',
+      );
+      FombokFieldDescriptorRegistry.registerAll({
+        cpfDescriptor.key: cpfDescriptor,
+        emailDescriptor.key: emailDescriptor,
+      });
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -582,17 +597,13 @@ void main() {
                 children: [
                   FombokTextField(
                     key: const Key('cpf'),
-                    descriptor: descriptorFor(
-                      FombokFieldType.cpf,
-                      fieldName: 'cpf',
-                    ),
+                    modelKey: cpfDescriptor.className,
+                    field: cpfDescriptor.fieldName,
                   ),
                   FombokTextField(
                     key: const Key('email'),
-                    descriptor: descriptorFor(
-                      FombokFieldType.email,
-                      fieldName: 'email',
-                    ),
+                    modelKey: emailDescriptor.className,
+                    field: emailDescriptor.fieldName,
                   ),
                 ],
               ),
@@ -995,6 +1006,18 @@ void main() {
     testWidgets('keep their own text, mask and validation', (tester) async {
       final formKey = GlobalKey<FormState>();
       final values = <String, FombokFieldValue>{};
+      final cpfDescriptor = descriptorFor(
+        FombokFieldType.cpf,
+        fieldName: 'cpf',
+      );
+      final cepDescriptor = descriptorFor(
+        FombokFieldType.postalCode,
+        fieldName: 'cep',
+      );
+      FombokFieldDescriptorRegistry.registerAll({
+        cpfDescriptor.key: cpfDescriptor,
+        cepDescriptor.key: cepDescriptor,
+      });
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -1004,18 +1027,14 @@ void main() {
                 children: [
                   FombokTextField(
                     key: const Key('cpf'),
-                    descriptor: descriptorFor(
-                      FombokFieldType.cpf,
-                      fieldName: 'cpf',
-                    ),
+                    modelKey: cpfDescriptor.className,
+                    field: cpfDescriptor.fieldName,
                     onChanged: (v) => values['cpf'] = v,
                   ),
                   FombokTextField(
                     key: const Key('cep'),
-                    descriptor: descriptorFor(
-                      FombokFieldType.postalCode,
-                      fieldName: 'cep',
-                    ),
+                    modelKey: cepDescriptor.className,
+                    field: cepDescriptor.fieldName,
                     onChanged: (v) => values['cep'] = v,
                   ),
                 ],
@@ -1051,6 +1070,18 @@ void main() {
     });
 
     testWidgets('two CPF fields never share a controller', (tester) async {
+      final first = descriptorFor(
+        FombokFieldType.cpf,
+        fieldName: 'first',
+      );
+      final second = descriptorFor(
+        FombokFieldType.cpf,
+        fieldName: 'second',
+      );
+      FombokFieldDescriptorRegistry.registerAll({
+        first.key: first,
+        second.key: second,
+      });
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -1058,18 +1089,14 @@ void main() {
               children: [
                 FombokTextField(
                   key: const Key('first'),
-                  descriptor: descriptorFor(
-                    FombokFieldType.cpf,
-                    fieldName: 'first',
-                  ),
+                  modelKey: first.className,
+                  field: first.fieldName,
                   initialValue: validCpfDigits,
                 ),
                 FombokTextField(
                   key: const Key('second'),
-                  descriptor: descriptorFor(
-                    FombokFieldType.cpf,
-                    fieldName: 'second',
-                  ),
+                  modelKey: second.className,
+                  field: second.fieldName,
                 ),
               ],
             ),

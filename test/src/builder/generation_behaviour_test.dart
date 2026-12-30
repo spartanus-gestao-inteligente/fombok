@@ -214,7 +214,7 @@ void main() {
       expect(result.succeeded, isFalse);
       expect(result.output, contains('@Pattern'));
       expect(
-        project.hasGenerated('example__broken_pattern.generated.dart'),
+        project.hasGenerated('validations/example__broken_pattern.generated.dart'),
         isFalse,
       );
     });
@@ -231,7 +231,7 @@ void main() {
 
         expect(result.succeeded, isTrue, reason: result.describe);
         final code = project.generatedText(
-          'example__customer_model.generated.dart',
+          'validations/example__customer_model.generated.dart',
         );
         expect(code, contains('FombokFieldDescriptor('));
         expect(code, contains("className: 'Customer'"));
@@ -293,7 +293,7 @@ void main() {
       );
       expect(result.output, contains('decision 0035'));
       expect(
-        project.hasGenerated('example__broken_customer.generated.dart'),
+        project.hasGenerated('validations/example__broken_customer.generated.dart'),
         isFalse,
         reason: 'No generated file may be written for a model that failed.',
       );
@@ -360,7 +360,7 @@ void main() {
       expect(result.output, contains('@FombokModel'));
       expect(result.output, contains('decision 0066'));
       expect(
-        project.hasGenerated('example__loose_model.generated.dart'),
+        project.hasGenerated('validations/example__loose_model.generated.dart'),
         isFalse,
       );
     });
@@ -379,7 +379,7 @@ void main() {
 
         expect(result.succeeded, isTrue, reason: result.describe);
         final code = project.generatedText(
-          'example__order_state.generated.dart',
+          'enums/example__order_state.generated.dart',
         );
         expect(code, contains("'PENDING_PAYMENT': OrderState.pendingPayment"));
         expect(code, contains("'ACTIVE': OrderState.active"));
@@ -415,7 +415,7 @@ void main() {
 
         expect(result.succeeded, isTrue, reason: result.describe);
         final code = project.generatedText(
-          'example__order_state.generated.dart',
+          'enums/example__order_state.generated.dart',
         );
         expect(
           code,
@@ -541,7 +541,7 @@ void main() {
 
         expect(result.succeeded, isTrue, reason: result.describe);
         final code = project.generatedText(
-          'example__order_state.generated.dart',
+          'enums/example__order_state.generated.dart',
         );
         expect(code, contains('extends FombokOpenEnumMapper<OrderState>'));
         expect(code, contains("'PENDING_PAYMENT': OrderState.pendingPayment"));
@@ -578,7 +578,7 @@ void main() {
 
         expect(result.succeeded, isTrue, reason: result.describe);
         final code = project.generatedText(
-          'example__order_state.generated.dart',
+          'enums/example__order_state.generated.dart',
         );
         expect(code, contains('extends FombokEnumMapper<OrderState>'));
         expect(code, contains('unknown: OrderState.fombokUnknown'));
@@ -786,11 +786,14 @@ void _extraTests() {
       );
       final result = await project.generate();
       expect(result.succeeded, isTrue, reason: result.describe);
-      final code = project.generatedText(
-        'example__contact_model.generated.dart',
+      final modelsCode = project.generatedText(
+        'models/example__contact_model.generated.dart',
       );
-      expect(code, contains("key: r'emailAddress'"));
-      expect(code, contains("const FombokMoneyHook(currency: 'USD')"));
+      final code = project.generatedText(
+        'validations/example__contact_model.generated.dart',
+      );
+      expect(modelsCode, contains("key: r'emailAddress'"));
+      expect(modelsCode, contains("const FombokMoneyHook(currency: 'USD')"));
       expect(code, contains("locale: 'en'"));
       expect(code, contains("currency: 'USD'"));
       expect(code, contains("pattern: 'MM/dd/yyyy'"));
@@ -811,13 +814,13 @@ void _extraTests() {
       final result = await project.generate();
       expect(result.succeeded, isTrue, reason: result.describe);
       expect(
-        project.hasGenerated('example__status_only.generated.dart'),
+        project.hasGenerated('enums/example__status_only.generated.dart'),
         isTrue,
         reason:
             'A file that only declares a public enum must be generated '
             'without a classes entry (decision 0060).',
       );
-      final code = project.generatedText('example__status_only.generated.dart');
+      final code = project.generatedText('enums/example__status_only.generated.dart');
       expect(code, contains('class ExampleStatusOnlyStatusOnlyFombokCodec'));
       expect(code, contains("'PENDING_PAYMENT': StatusOnly.pendingPayment"));
       expect(code, contains('unknown: StatusOnly.fombokUnknown'));
@@ -849,7 +852,7 @@ abstract class BodyApi {
             'A Fombok mapped @Body model must not trigger the upstream '
             'Retrofit warning; Fombok routes it through the generated toMap.',
       );
-      final code = project.generatedText('example__body_client.generated.dart');
+      final code = project.generatedText('api/example__body_client.generated.dart');
       expect(code, contains('final _data = body.toMap();'));
     },
     timeout: generationTestTimeout,
@@ -864,7 +867,7 @@ abstract class BodyApi {
     final result = await project.generate();
     expect(result.succeeded, isTrue, reason: result.describe);
     final code = project.generatedText(
-      'example__locale_data_model.generated.dart',
+      'validations/example__locale_data_model.generated.dart',
     );
     expect(code, contains("datePattern: 'dd/MM/yyyy'"));
     expect(code, contains("datePattern: 'MM/dd/yyyy'"));
@@ -922,7 +925,7 @@ generated_files_visible: false
 ''');
     final result = await project.generate();
     expect(result.succeeded, isTrue, reason: result.describe);
-    final code = project.generatedText('example__user_client.generated.dart');
+    final code = project.generatedText('api/example__user_client.generated.dart');
     expect(code, isNot(contains('class UserApiFombokClient')));
     expect(code, contains('generate.client: false'));
   }, timeout: generationTestTimeout);

@@ -36,6 +36,14 @@ const String expectedOutputFolder = 'lib/fombok_generated';
 const String expectedRegistryOutput =
     'lib/fombok_generated/fombok_registry.dart';
 
+/// The category subfolders of the generated folder (decision 0067).
+const List<String> expectedCategoryFolders = <String>[
+  'models',
+  'enums',
+  'validations',
+  'api',
+];
+
 /// Reports every output of [buildExtensions] that lands outside the expected
 /// generated folder. An empty result means the path is still the decided one.
 List<String> outputPathViolations(Map<String, List<String>> buildExtensions) {
@@ -90,6 +98,13 @@ List<String> generatedLibrariesOutside(String rootPath) {
       continue;
     }
     if (!relative.startsWith('$expectedOutputFolder/')) {
+      violations.add(relative);
+      continue;
+    }
+    final inCategory = expectedCategoryFolders.any(
+      (category) => relative.startsWith('$expectedOutputFolder/$category/'),
+    );
+    if (!inCategory) {
       violations.add(relative);
     }
   }
@@ -174,10 +189,47 @@ void main() {
           startsWith('^lib/'),
           reason: 'A source builder input has to be a file under lib/.',
         );
-        expect(entry.value, hasLength(1));
-        expect(entry.value.single, endsWith('.generated.dart'));
-        expect(entry.value.single, startsWith('$expectedOutputFolder/'));
+        final sourcePath = entry.key.substring(1);
+        expect(entry.value, isNotEmpty);
+        final expectedBaseName = FombokGeneratedNames.fileNameFor(sourcePath);
+        for (final output in entry.value) {
+          expect(output, endsWith('.generated.dart'));
+          expect(output, startsWith('$expectedOutputFolder/'));
+          expect(output, endsWith('/$expectedBaseName'));
+          expect(
+            expectedCategoryFolders.any(
+              (category) =>
+                  output.startsWith('$expectedOutputFolder/$category/'),
+            ),
+            isTrue,
+            reason:
+                'Decision 0067: every generated file lives in one of the '
+                'category subfolders. The output was $output.',
+          );
+        }
       }
+      final orderSource = 'lib/example/order_model.dart';
+      final orderOutputs = extensions['^$orderSource']!;
+      expect(
+        orderOutputs,
+        containsAll(<String>[
+          '$expectedOutputFolder/models/example__order_model.generated.dart',
+          '$expectedOutputFolder/enums/example__order_model.generated.dart',
+          '$expectedOutputFolder/validations/example__order_model.generated.dart',
+        ]),
+      );
+      expect(
+        orderOutputs,
+        isNot(
+          contains(
+            '$expectedOutputFolder/api/example__order_model.generated.dart',
+          ),
+        ),
+      );
+      final clientOutputs = extensions['^lib/example/user_client.dart']!;
+      expect(clientOutputs, <String>[
+        '$expectedOutputFolder/api/example__user_client.generated.dart',
+      ]);
     });
 
     test('the builder extensions follow the configured folder', () {
@@ -331,15 +383,21 @@ void main() {
           .createSync(recursive: true);
       File('${scratch.path}/lib/generated_elsewhere/user.generated.dart')
           .writeAsStringSync('// stray\n');
-      Directory('${scratch.path}/$expectedOutputFolder')
+      Directory('${scratch.path}/$expectedOutputFolder/models')
           .createSync(recursive: true);
-      File('${scratch.path}/$expectedOutputFolder/user.generated.dart')
+      File('${scratch.path}/$expectedOutputFolder/models/user.generated.dart')
           .writeAsStringSync('// in the right place\n');
+      File('${scratch.path}/$expectedOutputFolder/user.generated.dart')
+          .writeAsStringSync('// flat, outside the category folders\n');
 
       final violations = generatedLibrariesOutside(scratch.path);
-      expect(violations, <String>[
-        'lib/generated_elsewhere/user.generated.dart',
-      ]);
+      expect(
+        violations,
+        unorderedEquals(<String>[
+          'lib/generated_elsewhere/user.generated.dart',
+          '$expectedOutputFolder/user.generated.dart',
+        ]),
+      );
     });
   });
 }

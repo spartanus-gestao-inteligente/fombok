@@ -7,7 +7,10 @@ import 'package:fombok/ui.dart';
 
 import 'models/order_model.dart';
 
-void main() => runApp(const FombokExampleApp());
+void main() {
+  fombokRegisterFieldDescriptors();
+  runApp(const FombokExampleApp());
+}
 
 class FombokExampleApp extends StatelessWidget {
   const FombokExampleApp({super.key});
@@ -35,7 +38,6 @@ class ExampleHomePage extends StatefulWidget {
 class _ExampleHomePageState extends State<ExampleHomePage> {
   late final Order _order;
   late final UserApiFombokClient _client;
-  late final FombokFieldDescriptor _phoneDescriptor;
 
   @override
   void initState() {
@@ -52,7 +54,6 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
       'postalCode': '94107',
     });
     _client = UserApiFombokClient(baseUrl: 'https://example.invalid');
-    _phoneDescriptor = modelsOrderModelFombokFieldDescriptors['Order.phone']!;
   }
 
   @override
@@ -89,7 +90,8 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
             Text('Client: ${_client.runtimeType}'),
             const SizedBox(height: 16),
             FombokTextField(
-              descriptor: _phoneDescriptor,
+              modelKey: 'Order',
+              field: 'phone',
               labelText: 'US phone',
               initialValue: _order.phone,
             ),

@@ -26,11 +26,14 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/isolated_fombok_project.dart';
 import '../support/project_paths.dart';
 
-/// The generated files pinned by the golden set, in registry order.
+/// The generated files pinned by the golden set, by category (decision 0067),
+/// in export order.
 const List<String> goldenGeneratedFiles = <String>[
-  'example__order_model.generated.dart',
-  'example__user_client.generated.dart',
-  'example__user_model.generated.dart',
+  'api/example__user_client.generated.dart',
+  'enums/example__order_model.generated.dart',
+  'models/example__order_model.generated.dart',
+  'models/example__user_model.generated.dart',
+  'validations/example__order_model.generated.dart',
   'fombok_registry.dart',
 ];
 
@@ -82,37 +85,58 @@ void main() {
 
     test('the plain model mapper text matches the golden file', () {
       expect(
-        project.generatedText('example__user_model.generated.dart'),
-        goldenTextOf('example__user_model.generated.dart'),
+        project.generatedText('models/example__user_model.generated.dart'),
+        goldenTextOf('models/example__user_model.generated.dart'),
         reason:
             'The generated mapper of lib/example/user_model.dart changed. '
             'If that is intended, update '
-            'test/golden/example__user_model.generated.dart.golden.',
+            'test/golden/models/example__user_model.generated.dart.golden.',
       );
     });
 
-    test(
-      'the enum codec and field descriptor text matches the golden file',
-      () {
-        expect(
-          project.generatedText('example__order_model.generated.dart'),
-          goldenTextOf('example__order_model.generated.dart'),
-          reason:
-              'The generated code of lib/example/order_model.dart changed. '
-              'If that is intended, update '
-              'test/golden/example__order_model.generated.dart.golden.',
-        );
-      },
-    );
+    test('the order model mapper text matches the golden file', () {
+      expect(
+        project.generatedText('models/example__order_model.generated.dart'),
+        goldenTextOf('models/example__order_model.generated.dart'),
+        reason:
+            'The generated mapper of lib/example/order_model.dart changed. '
+            'If that is intended, update '
+            'test/golden/models/example__order_model.generated.dart.golden.',
+      );
+    });
+
+    test('the enum codec text matches the golden file', () {
+      expect(
+        project.generatedText('enums/example__order_model.generated.dart'),
+        goldenTextOf('enums/example__order_model.generated.dart'),
+        reason:
+            'The generated enum codecs of lib/example/order_model.dart '
+            'changed. If that is intended, update '
+            'test/golden/enums/example__order_model.generated.dart.golden.',
+      );
+    });
+
+    test('the field descriptor text matches the golden file', () {
+      expect(
+        project.generatedText(
+          'validations/example__order_model.generated.dart',
+        ),
+        goldenTextOf('validations/example__order_model.generated.dart'),
+        reason:
+            'The generated field descriptors of lib/example/order_model.dart '
+            'changed. If that is intended, update '
+            'test/golden/validations/example__order_model.generated.dart.golden.',
+      );
+    });
 
     test('the generated client text matches the golden file', () {
       expect(
-        project.generatedText('example__user_client.generated.dart'),
-        goldenTextOf('example__user_client.generated.dart'),
+        project.generatedText('api/example__user_client.generated.dart'),
+        goldenTextOf('api/example__user_client.generated.dart'),
         reason:
             'The generated client of lib/example/user_client.dart changed. '
             'If that is intended, update '
-            'test/golden/example__user_client.generated.dart.golden.',
+            'test/golden/api/example__user_client.generated.dart.golden.',
       );
     });
 
@@ -151,7 +175,7 @@ void main() {
     test(
       'the golden set covers models, enum codecs, descriptors and clients',
       () {
-        final model = goldenTextOf('example__user_model.generated.dart');
+        final model = goldenTextOf('models/example__user_model.generated.dart');
         expect(
           model,
           contains('class UserMapper extends ClassMapperBase<User>'),
@@ -162,35 +186,52 @@ void main() {
           contains('static User fromMap(Map<String, dynamic> map)'),
         );
 
-        final order = goldenTextOf('example__order_model.generated.dart');
+        final orderModel = goldenTextOf(
+          'models/example__order_model.generated.dart',
+        );
         expect(
-          order,
+          orderModel,
           contains('class OrderMapper extends ClassMapperBase<Order>'),
         );
         expect(
-          order,
+          orderModel,
+          contains('FombokFieldDescriptorRegistry.registerAll('),
+          reason:
+              'The mapper initializes the generated field descriptors '
+              '(decision 0067).',
+        );
+
+        final orderEnums = goldenTextOf(
+          'enums/example__order_model.generated.dart',
+        );
+        expect(
+          orderEnums,
           contains('extends FombokEnumMapper<PaymentStatus>'),
           reason: 'The golden set must pin a generated enum codec (0041).',
         );
-        expect(order, contains('unknown: PaymentStatus.fombokUnknown'));
+        expect(orderEnums, contains('unknown: PaymentStatus.fombokUnknown'));
         expect(
-          order,
+          orderEnums,
           contains('extends FombokOpenEnumMapper<DeliveryMethod>'),
           reason:
               'The golden set must pin an open enum codec without the '
               'fombokUnknown member (0065).',
         );
+
+        final orderValidations = goldenTextOf(
+          'validations/example__order_model.generated.dart',
+        );
         expect(
-          order,
+          orderValidations,
           contains('FombokFieldDescriptor('),
           reason:
               'The golden set must pin a generated field descriptor (0035).',
         );
-        expect(order, contains('type: FombokFieldType.cpf'));
-        expect(order, contains('type: FombokFieldType.money'));
-        expect(order, contains('type: FombokFieldType.date'));
+        expect(orderValidations, contains('type: FombokFieldType.cpf'));
+        expect(orderValidations, contains('type: FombokFieldType.money'));
+        expect(orderValidations, contains('type: FombokFieldType.date'));
 
-        final client = goldenTextOf('example__user_client.generated.dart');
+        final client = goldenTextOf('api/example__user_client.generated.dart');
         expect(
           client,
           contains('class UserApiFombokClient implements UserApi'),
@@ -203,6 +244,7 @@ void main() {
     test('the registry golden exports every golden generated file', () {
       final registry = goldenTextOf('fombok_registry.dart');
       expect(registry, contains('const List<String> fombokGeneratedFiles'));
+      expect(registry, contains('void fombokRegisterFieldDescriptors()'));
       for (final name in goldenGeneratedFiles) {
         if (name == 'fombok_registry.dart') {
           continue;
@@ -244,7 +286,7 @@ void main() {
       for (final name in goldenGeneratedFiles) {
         final file = File(
           '${projectPath(generatedFolder)}'
-          '${Platform.pathSeparator}$name',
+          '${Platform.pathSeparator}${name.split('/').join(Platform.pathSeparator)}',
         );
         expect(
           file.existsSync(),
@@ -271,8 +313,9 @@ void main() {
       // in a tear down, so this test leaves the isolated project exactly as it
       // found it and the order of the tests in this group does not matter.
       const sourcePath = 'lib/example/user_model.dart';
+      const goldenFile = 'models/example__user_model.generated.dart';
       final originalSource = project.read(sourcePath);
-      final golden = goldenTextOf('example__user_model.generated.dart');
+      final golden = goldenTextOf(goldenFile);
       addTearDown(() async {
         project.write(sourcePath, originalSource);
         await project.generate();
@@ -281,9 +324,7 @@ void main() {
       project.write(sourcePath, _userModelWithExtraNickname);
       final changedRun = await project.generate();
       expect(changedRun.succeeded, isTrue, reason: changedRun.describe);
-      final changed = project.generatedText(
-        'example__user_model.generated.dart',
-      );
+      final changed = project.generatedText(goldenFile);
       expect(
         changed,
         isNot(golden),
@@ -297,7 +338,7 @@ void main() {
       final restoredRun = await project.generate();
       expect(restoredRun.succeeded, isTrue, reason: restoredRun.describe);
       expect(
-        project.generatedText('example__user_model.generated.dart'),
+        project.generatedText(goldenFile),
         golden,
         reason: 'Restoring the model must restore the golden text.',
       );
