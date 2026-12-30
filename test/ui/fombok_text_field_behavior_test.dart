@@ -16,7 +16,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fombok/fombok.dart' show FombokLocalDate, Money;
-import 'package:fombok/src/field/fombok_field_descriptor.dart';
 import 'package:fombok/ui.dart';
 
 import '../support/fombok_text_field_robot.dart';

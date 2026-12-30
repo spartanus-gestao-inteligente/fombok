@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fombok/src/field/fombok_field_descriptor.dart';
-import 'package:fombok/src/field/fombok_field_rules.dart';
 import 'package:fombok/ui.dart';
 
 FombokFieldDescriptor _cpfDescriptor({bool optional = false}) {
