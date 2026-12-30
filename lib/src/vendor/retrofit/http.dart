@@ -1,7 +1,7 @@
 // ignore_for_file: constant_identifier_names
 import 'package:meta/meta.dart';
 
-/// A holder that includes all http methods which are supported by retrofit.
+/// A holder that includes all HTTP methods supported by the Fombok HTTP client.
 class HttpMethod {
   static const String GET = 'GET';
   static const String POST = 'POST';
@@ -17,7 +17,7 @@ class HttpMethod {
 /// If you want to support more, PR is welcome
 enum Parser {
   /// Each model class must provide `factory T.fromJson(Map<String, dynamic> json)`
-  /// For more detail, please visit 'https://github.com/trevorwang/retrofit.dart#type-conversion'
+  /// For more detail, see the Fombok HTTP client documentation.
   JsonSerializable,
 
   /// same as [JsonSerializable] but with toMap and fromMap functions.
@@ -66,10 +66,10 @@ enum Parser {
   FlutterCompute,
 }
 
-/// Define an API.
+/// Marks an abstract class as a Fombok HTTP client interface.
 @immutable
-class RestApi {
-  const RestApi({
+class FombokApi {
+  const FombokApi({
     this.baseUrl,
     this.parser = Parser.JsonSerializable,
     this.callAdapter,
@@ -110,7 +110,7 @@ class RestApi {
   ///
   /// Example:
   /// ```dart
-  /// @RestApi(
+  /// @FombokApi(
   ///   baseUrl: "https://api.example.com",
   ///   headers: {
   ///     "User-Agent": "MyApp/1.0.0",
@@ -143,7 +143,7 @@ class Method {
 
   /// A relative or absolute path, or full URL of the endpoint.
   ///
-  /// See [RestApi.baseUrl] for details of how this is resolved against a base URL
+  /// See [FombokApi.baseUrl] for details of how this is resolved against a base URL
   /// to create the full endpoint URL.
   final String path;
 }

@@ -6,7 +6,7 @@ import 'user_model.dart';
 ///
 /// The generated implementation, UserApiFombokClient, lives in
 /// lib/fombok_generated and is exported by the registry.
-@RestApi()
+@FombokApi()
 abstract class UserApi {
   @GET('/users/{id}')
   Future<User> fetchUser(@Path('id') String id);

@@ -28,6 +28,15 @@ String _digitsOnly(String raw, {int? limit}) {
 String _alnumUpper(String raw) =>
     raw.toUpperCase().replaceAll(RegExp(r'[^0-9A-Z]'), '');
 
+String _significantDigitsOnly(String raw, {int? limit}) {
+  final digits = _digitsOnly(raw, limit: limit);
+  var start = 0;
+  while (start < digits.length - 1 && digits.codeUnitAt(start) == 0x30) {
+    start++;
+  }
+  return start == 0 ? digits : digits.substring(start);
+}
+
 String _groupThousands(String whole, String separator) {
   if (separator.isEmpty || whole.length <= 3) {
     return whole;
@@ -42,7 +51,9 @@ String _groupThousands(String whole, String separator) {
   return buffer.toString();
 }
 
-FombokCurrencyInfo _currencyInfoFor(String code) {
+/// Currency metadata for [code], falling back to the BRL metadata when the
+/// code is unknown.
+FombokCurrencyInfo fombokCurrencyInfoFor(String code) {
   for (final locale in FombokLocale.values) {
     final info = locale.currency;
     if (info.code == code) {
@@ -183,7 +194,9 @@ abstract final class FombokPhoneRule {
       return const [];
     }
     final digits = _digitsOnly(value.toString());
-    return digits.length < 10 ? const ['phone.format'] : const ['phone.invalid'];
+    return digits.length < 10
+        ? const ['phone.format']
+        : const ['phone.invalid'];
   }
 }
 
@@ -289,9 +302,9 @@ abstract final class FombokMoneyRule {
     if (scale < 0) {
       throw ArgumentError.value(scale, 'scale', 'Scale must not be negative.');
     }
-    final digits = _digitsOnly(raw, limit: 18);
+    final digits = _significantDigitsOnly(raw, limit: 18);
     if (digits.isEmpty) return '';
-    final info = _currencyInfoFor(currency);
+    final info = fombokCurrencyInfoFor(currency);
     if (scale == 0) {
       return _groupThousands(digits, info.groupSeparator);
     }
@@ -308,11 +321,7 @@ abstract final class FombokMoneyRule {
   ///
   /// Returns null when [raw] has no digits. Throws an [ArgumentError] when
   /// [scale] is negative.
-  static String? parse(
-    String raw, {
-    String currency = 'BRL',
-    int scale = 2,
-  }) {
+  static String? parse(String raw, {String currency = 'BRL', int scale = 2}) {
     if (scale < 0) {
       throw ArgumentError.value(scale, 'scale', 'Scale must not be negative.');
     }
@@ -342,7 +351,7 @@ abstract final class FombokMoneyRule {
     } on FormatException {
       return wire;
     }
-    final info = _currencyInfoFor(currency);
+    final info = fombokCurrencyInfoFor(currency);
     final plain = parsed.toWireString();
     final negative = plain.startsWith('-');
     final unsigned = negative ? plain.substring(1) : plain;
@@ -438,7 +447,8 @@ abstract final class FombokDateRule {
       final token = tokens[i];
       final part = parts[i];
       if (token == 'yyyy' && part.length != 4) return null;
-      if (token != 'yyyy' && (part.length != 2 || !RegExp(r'^\d+$').hasMatch(part))) {
+      if (token != 'yyyy' &&
+          (part.length != 2 || !RegExp(r'^\d+$').hasMatch(part))) {
         return null;
       }
       if (token == 'yyyy' && !RegExp(r'^\d{4}$').hasMatch(part)) return null;
@@ -469,18 +479,20 @@ abstract final class FombokDateRule {
     if (resolved == null) return value.toString();
     final separator = _separator(pattern);
     final tokens = _tokens(pattern);
-    final parts = tokens.map((token) {
-      switch (token) {
-        case 'yyyy':
-          return resolved.year.toString().padLeft(4, '0');
-        case 'MM':
-          return resolved.month.toString().padLeft(2, '0');
-        case 'dd':
-          return resolved.day.toString().padLeft(2, '0');
-        default:
-          return '';
-      }
-    }).toList(growable: false);
+    final parts = tokens
+        .map((token) {
+          switch (token) {
+            case 'yyyy':
+              return resolved.year.toString().padLeft(4, '0');
+            case 'MM':
+              return resolved.month.toString().padLeft(2, '0');
+            case 'dd':
+              return resolved.day.toString().padLeft(2, '0');
+            default:
+              return '';
+          }
+        })
+        .toList(growable: false);
     return parts.join(separator);
   }
 
@@ -544,7 +556,9 @@ class _FombokDocumentRule {
   String formatOutput(Object? value) {
     if (value == null) return '';
     final cleaned = clean(value.toString());
-    return cleaned.length == expectedLength ? format(cleaned) : value.toString();
+    return cleaned.length == expectedLength
+        ? format(cleaned)
+        : value.toString();
   }
 
   List<String> validate(Object? value) {
@@ -784,7 +798,8 @@ abstract final class FombokCnUnifiedSocialCreditCodeRule {
   static String formatOutput(Object? value) => _cnRule.formatOutput(value);
 
   /// Whether [raw] is a valid Chinese unified social credit code.
-  static bool isValid(String raw) => FombokCnUnifiedSocialCreditCode.isValid(raw);
+  static bool isValid(String raw) =>
+      FombokCnUnifiedSocialCreditCode.isValid(raw);
 
   /// Validates [value], returning `cnUnifiedSocialCreditCode.format`,
   /// `cnUnifiedSocialCreditCode.invalid` or an empty list.

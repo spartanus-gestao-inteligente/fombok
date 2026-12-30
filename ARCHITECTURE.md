@@ -85,7 +85,7 @@ to each consumer by `fombok start -g`.
    when the build script loads. For each enabled file it declares the outputs
    of its categories (decision 0067): `models/` for the mappers of the classes,
    `enums/` for the codecs of the public enums, `validations/` for the field
-   descriptors and their map, and `api/` for an `@RestApi` client. File names
+   descriptors and their map, and `api/` for an `@FombokApi` client. File names
    are deterministic and collision-free: the source path relative to `lib/`,
    path separators doubled as `__`, suffix `.generated.dart`. Models register
    their field descriptor map in `FombokFieldDescriptorRegistry` when the

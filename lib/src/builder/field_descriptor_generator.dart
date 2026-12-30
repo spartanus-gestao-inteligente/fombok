@@ -314,6 +314,39 @@ class FombokFieldDescriptorGenerator {
     );
     final messageBack = bindingMessageBack || constraintResult.hasMessageBack;
 
+    final rawLocaleField = binding?.getField('localeField')?.toStringValue();
+    final localeField = rawLocaleField?.trim();
+    if (localeField != null && localeField.isEmpty) {
+      throw FombokGenerationException(
+        '$sourcePath: @$bindingName on $className.$fieldName has an empty '
+        'localeField. Name another field of $className (decision 0072).',
+      );
+    }
+    if (localeField != null && !_validateFieldReference(field, localeField)) {
+      throw FombokGenerationException(
+        '$sourcePath: @$bindingName on $className.$fieldName references '
+        'localeField "$localeField", but $className has no public field '
+        'with that name (decision 0072).',
+      );
+    }
+    final rawCurrencyField = binding
+        ?.getField('currencyField')
+        ?.toStringValue();
+    final currencyField = rawCurrencyField?.trim();
+    if (currencyField != null && currencyField.isEmpty) {
+      throw FombokGenerationException(
+        '$sourcePath: @Money on $className.$fieldName has an empty '
+        'currencyField. Name another field of $className (decision 0072).',
+      );
+    }
+    if (currencyField != null &&
+        !_validateFieldReference(field, currencyField)) {
+      throw FombokGenerationException(
+        '$sourcePath: @Money on $className.$fieldName references '
+        'currencyField "$currencyField", but $className has no public field '
+        'with that name (decision 0072).',
+      );
+    }
     final localeText = kind == 'phone' || kind == 'postalCode' || kind == 'date'
         ? (binding?.getField('locale')?.toStringValue() ?? 'pt-BR')
         : null;
@@ -348,6 +381,13 @@ class FombokFieldDescriptorGenerator {
     final explicitDatePattern = kind == 'date'
         ? binding?.getField('pattern')?.toStringValue()
         : null;
+    if (kind == 'date' && localeField != null && explicitDatePattern != null) {
+      throw FombokGenerationException(
+        '$sourcePath: @Date on $className.$fieldName cannot combine pattern '
+        'with localeField. Keep the locale-driven pattern or remove '
+        'localeField (decision 0072).',
+      );
+    }
     final datePattern = kind == 'date'
         ? (explicitDatePattern ?? dateLocale!.datePattern)
         : null;
@@ -466,13 +506,21 @@ class FombokFieldDescriptorGenerator {
     if (kind == 'phone' || kind == 'postalCode') {
       buffer.write("  locale: '${_dartString(localeArg ?? 'pt-BR')}',\n");
     }
-    final placeholder = fombokDefaultPlaceholder(
-      type: kind,
-      locale: localeArg ?? localeText,
-      datePattern: datePattern,
-      currency: currency,
-      scale: scale,
-    );
+    if (localeField != null) {
+      buffer.write("  localeField: '${_dartString(localeField)}',\n");
+    }
+    if (currencyField != null) {
+      buffer.write("  currencyField: '${_dartString(currencyField)}',\n");
+    }
+    final placeholder = localeField == null && currencyField == null
+        ? fombokDefaultPlaceholder(
+            type: kind,
+            locale: localeArg ?? localeText,
+            datePattern: datePattern,
+            currency: currency,
+            scale: scale,
+          )
+        : null;
     if (placeholder != null) {
       buffer.write("  placeholder: '${_dartString(placeholder)}',\n");
     }
@@ -486,6 +534,22 @@ class FombokFieldDescriptorGenerator {
     }
     buffer.write(');\n');
     return buffer.toString();
+  }
+
+  bool _validateFieldReference(FieldElement field, String name) {
+    if (!RegExp(r'^[A-Za-z_$][A-Za-z0-9_$]*$').hasMatch(name)) {
+      return false;
+    }
+    final owner = field.enclosingElement;
+    if (owner is InterfaceElement) {
+      return owner.fields.any(
+        (candidate) =>
+            candidate.name == name &&
+            !candidate.isPrivate &&
+            !candidate.isStatic,
+      );
+    }
+    return true;
   }
 
   String? _checkedMessage({

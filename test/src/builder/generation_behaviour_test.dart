@@ -195,6 +195,44 @@ class NestedPattern {
 }
 ''';
 
+const String dynamicRuleModel = '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class DynamicRuleModel {
+  DynamicRuleModel({
+    required this.locale,
+    required this.currency,
+    required this.phone,
+    required this.birthDate,
+  });
+
+  final String locale;
+  final String currency;
+
+  @Phone(localeField: 'locale')
+  final String phone;
+
+  @Date(localeField: 'locale')
+  final FombokLocalDate birthDate;
+
+  @Money(currencyField: 'currency')
+  final FombokMoney? income;
+}
+''';
+
+const String brokenLocaleFieldModel = '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class BrokenLocaleField {
+  BrokenLocaleField({required this.phone});
+
+  @Phone(localeField: 'missingLocale')
+  final String phone;
+}
+''';
+
 const String conflictingEmailMessageBackModel = '''
 import 'package:fombok/fombok.dart';
 
@@ -271,6 +309,8 @@ void main() {
     project.delete('lib/example/enum_annotation_on_class.dart');
     project.delete('lib/example/loose_model.dart');
     project.delete('lib/example/message_back_model.dart');
+    project.delete('lib/example/dynamic_rule_model.dart');
+    project.delete('lib/example/broken_locale_field.dart');
     project.delete('lib/example/conflicting_email_message_back.dart');
     project.delete('lib/example/conflicting_notnull_message_back.dart');
     project.delete('lib/example/override_target.dart');
@@ -491,6 +531,49 @@ void main() {
         );
       },
     );
+
+    test('dynamic localeField and currencyField are emitted in the '
+        'descriptor', () async {
+      project.write('lib/example/dynamic_rule_model.dart', dynamicRuleModel);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/dynamic_rule_model.dart'),
+      ]);
+
+      final result = await project.generate();
+      expect(result.succeeded, isTrue, reason: result.describe);
+      final code = project.generatedText(
+        'validations/example__dynamic_rule_model.generated.dart',
+      );
+      expect(code, contains("localeField: 'locale'"));
+      expect(code, contains("currencyField: 'currency'"));
+      expect(
+        RegExp(r"localeField: 'locale'").allMatches(code).length,
+        2,
+        reason: 'phone and date reference the locale field',
+      );
+    });
+
+    test('a localeField naming a missing field stops the generation', () async {
+      project.write(
+        'lib/example/broken_locale_field.dart',
+        brokenLocaleFieldModel,
+      );
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/broken_locale_field.dart'),
+      ]);
+
+      final result = await project.generate();
+      expect(result.succeeded, isFalse);
+      expect(result.output, contains('localeField'));
+      expect(result.output, contains('missingLocale'));
+      expect(result.output, contains('BrokenLocaleField.phone'));
+      expect(
+        project.hasGenerated(
+          'validations/example__broken_locale_field.generated.dart',
+        ),
+        isFalse,
+      );
+    });
 
     test('message and messageBack true on a type annotation is an error', () async {
       project.write(
@@ -1094,14 +1177,14 @@ void _extraTests() {
   );
 
   test(
-    'a mapped model body is routed through the generated toMap extension',
+    'a FombokApi client generates the implementation and routes a mapped model body through toMap',
     () async {
       project.write('lib/example/body_client.dart', '''
 import 'package:fombok/fombok.dart';
 
 import 'user_model.dart';
 
-@RestApi()
+@FombokApi()
 abstract class BodyApi {
   @POST('/users')
   Future<User> create(@Body() User body);
@@ -1114,12 +1197,13 @@ abstract class BodyApi {
         result.output,
         isNot(contains('must provide a `toJson()` method')),
         reason:
-            'A Fombok mapped @Body model must not trigger the upstream '
-            'Retrofit warning; Fombok routes it through the generated toMap.',
+            'A Fombok mapped @Body model must not trigger the generator '
+            'warning; Fombok routes it through the generated toMap.',
       );
       final code = project.generatedText(
         'api/example__body_client.generated.dart',
       );
+      expect(code, contains('class BodyApiFombokClient implements BodyApi'));
       expect(code, contains('final _data = body.toMap();'));
     },
     timeout: generationTestTimeout,

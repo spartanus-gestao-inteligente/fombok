@@ -35,7 +35,7 @@ class User {
   final FombokLocalDateTime createdAt;
 }
 
-@RestApi()
+@FombokApi()
 abstract class UserApi {
   @GET('/users/{id}')
   Future<User> fetchUser(@Path('id') int id);

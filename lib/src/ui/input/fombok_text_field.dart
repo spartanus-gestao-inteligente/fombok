@@ -14,10 +14,12 @@
 /// of truth.
 library;
 
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:fombok/src/field/fombok_field_descriptor.dart';
 import 'package:fombok/src/field/fombok_field_registry.dart';
+import 'package:fombok/src/field/fombok_model_values.dart';
 import 'package:fombok/src/field/fombok_server_errors.dart';
 
 /// When the validation error of a [FombokTextField] fires (decision 0067).
@@ -111,7 +113,30 @@ class FombokFieldInputFormatter extends TextInputFormatter {
         .allMatches(newValue.text.substring(0, clamped))
         .length;
     var newOffset = masked.length;
-    if (significantLeft == 0) {
+    if (descriptor.type == FombokFieldType.money) {
+      // Money is filled from the right: leading zeros of the mask (as in
+      // `0,01`) are padding, not text the user typed (decision 0072). Keep
+      // the same number of digits to the right of the caret instead of
+      // counting digits from the left, which moved the caret into the
+      // padding zero on the first digit.
+      final rawSignificant = _significant.allMatches(newValue.text).length;
+      final rightCount = rawSignificant - significantLeft;
+      if (rightCount <= 0) {
+        newOffset = masked.length;
+      } else {
+        var seen = 0;
+        newOffset = 0;
+        for (var i = masked.length - 1; i >= 0; i--) {
+          if (_significant.hasMatch(masked[i])) {
+            seen++;
+            if (seen == rightCount) {
+              newOffset = i;
+              break;
+            }
+          }
+        }
+      }
+    } else if (significantLeft == 0) {
       newOffset = 0;
     } else {
       var seen = 0;
@@ -288,12 +313,26 @@ class _FombokTextFieldState extends State<FombokTextField> {
     }
     _focusNode = FocusNode()..addListener(_handleFocusChange);
     FombokServerErrors.addListener(_handleServerErrorsChanged);
+    FombokModelValues.addListener(_handleServerErrorsChanged);
   }
 
   void _handleServerErrorsChanged() {
-    if (mounted) {
-      setState(() {});
+    if (!mounted) {
+      return;
     }
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      // A model value can change while the tree is being unmounted (for
+      // example the screen clearing its model values in dispose). Rebuild
+      // after the frame instead of marking a locked element dirty.
+      binding.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {});
+        }
+      });
+      return;
+    }
+    setState(() {});
   }
 
   void _handleFocusChange() {
@@ -349,6 +388,7 @@ class _FombokTextFieldState extends State<FombokTextField> {
   @override
   void dispose() {
     FombokServerErrors.removeListener(_handleServerErrorsChanged);
+    FombokModelValues.removeListener(_handleServerErrorsChanged);
     _focusNode.removeListener(_handleFocusChange);
     _focusNode.dispose();
     if (_ownsController) {
@@ -382,7 +422,14 @@ class _FombokTextFieldState extends State<FombokTextField> {
         return constraintMessage;
       }
     }
-    return descriptor.message ?? violations.first;
+    final message = descriptor.message;
+    if (message != null) {
+      return message;
+    }
+    if (descriptor.capturesServerMessages) {
+      return descriptor.defaultMessageFor(violations.first);
+    }
+    return violations.first;
   }
 
   String? _constraintMessageFor(

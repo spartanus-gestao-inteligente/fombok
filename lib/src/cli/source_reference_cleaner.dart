@@ -12,9 +12,10 @@
 ///   `@MappableEnum` and `@MappableValue` annotations (whole lines, including
 ///   multi-line arguments) and the `with XMappable` mixins from class headers,
 ///   keeping any other mixin of the same `with` clause;
-/// - replaces `package:retrofit` imports with `package:fombok/fombok.dart`
-///   and removes the `parser: Parser.DartMappable` argument of `@RestApi`
-///   (leaving `@RestApi()` when it was the only argument);
+/// - replaces `package:retrofit` imports with `package:fombok/fombok.dart`,
+///   renames the legacy `@RestApi` annotation to `@FombokApi` and removes the
+///   `parser: Parser.DartMappable` argument of `@FombokApi` (leaving
+///   `@FombokApi()` when it was the only argument);
 /// - reports, without rewriting, the files that still import `package:dio`,
 ///   because Fombok does not export Dio (decision 0006) and network code needs
 ///   a manual migration.
@@ -89,7 +90,7 @@ class FombokSourceCleaner {
         }
         if (removedPackages.contains('retrofit')) {
           content = _replaceRetrofitImport(content, changes);
-          content = _removeRestApiDartMappableParser(content, changes);
+          content = _migrateRestApiAnnotations(content, changes);
         }
         if (changes.isNotEmpty) {
           file.writeAsStringSync(content);
@@ -352,22 +353,31 @@ class FombokSourceCleaner {
     return base == 'Mappable' || base.endsWith('Mappable');
   }
 
-  /// Removes the `parser: Parser.DartMappable` argument of every `@RestApi`,
-  /// leaving `()` when no other argument remains.
-  static String _removeRestApiDartMappableParser(
+  /// Renames the legacy `@RestApi` annotation to `@FombokApi` and removes the
+  /// `parser: Parser.DartMappable` argument of every `@FombokApi`, leaving `()`
+  /// when no other argument remains.
+  static String _migrateRestApiAnnotations(
     String content,
     List<String> changes,
   ) {
+    final renamed = content.replaceAll(
+      RegExp(r'@RestApi\b'),
+      '@FombokApi',
+    );
+    if (renamed != content) {
+      _addChange(changes, 'renamed @RestApi to @FombokApi');
+    }
+    content = renamed;
     final output = StringBuffer();
     var index = 0;
     var removedAny = false;
     while (true) {
-      final start = content.indexOf('@RestApi', index);
+      final start = content.indexOf('@FombokApi', index);
       if (start == -1) {
         output.write(content.substring(index));
         break;
       }
-      final afterName = start + '@RestApi'.length;
+      final afterName = start + '@FombokApi'.length;
       if (afterName < content.length &&
           _isIdentifierPart(content.codeUnitAt(afterName))) {
         output.write(content.substring(index, afterName));
@@ -412,7 +422,7 @@ class FombokSourceCleaner {
       index = close + 1;
     }
     if (removedAny) {
-      _addChange(changes, 'removed parser: Parser.DartMappable from @RestApi');
+      _addChange(changes, 'removed parser: Parser.DartMappable from @FombokApi');
     }
     return output.toString();
   }

@@ -77,8 +77,8 @@ class RetrofitOptions {
   final Set<String> mappedModelTypes;
 }
 
-/// Main generator that processes @RestApi annotation and generates implementation code.
-class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
+/// Main generator that processes the @FombokApi annotation and generates implementation code.
+class RetrofitGenerator extends GeneratorForAnnotation<retrofit.FombokApi> {
   RetrofitGenerator(this.globalOptions);
 
   final RetrofitOptions globalOptions;
@@ -105,13 +105,13 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
 
   /// Global options specified in the `build.yaml`
 
-  /// Annotation details for [retrofit.RestApi]
-  late retrofit.RestApi clientAnnotation;
+  /// Annotation details for [retrofit.FombokApi]
+  late retrofit.FombokApi clientAnnotation;
 
   ConstantReader? clientAnnotationConstantReader;
 
   @override
-  /// Processes classes annotated with @RestApi and generates implementation.
+  /// Processes classes annotated with @FombokApi and generates implementation.
   @override
   String generateForAnnotatedElement(
     Element element,
@@ -122,7 +122,7 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
       final name = element.displayName;
       throw InvalidGenerationSourceError(
         'Generator cannot target `$name`.',
-        todo: 'Remove the [RestApi] annotation from `$name`.',
+        todo: 'Remove the [FombokApi] annotation from `$name`.',
       );
     }
     return _implementClass(element, annotation);
@@ -154,7 +154,7 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
       }
       return MapEntry(k?.toStringValue() ?? 'null', val);
     });
-    clientAnnotation = retrofit.RestApi(
+    clientAnnotation = retrofit.FombokApi(
       baseUrl: annotation.peek(_baseUrlVar)?.stringValue ?? '',
       parser: parser ?? retrofit.Parser.JsonSerializable,
       headers: headersMap,
@@ -3553,7 +3553,7 @@ MultipartFile.fromFileSync(i.path,
 
   /// Generates the request headers.
   Map<String, Expression> _generateHeaders(MethodElement m) {
-    // Start with global headers from @RestApi annotation
+    // Start with global headers from the @FombokApi annotation
     final headers = <String, Expression>{};
     final globalHeaders = clientAnnotation.headers;
     if (globalHeaders != null) {

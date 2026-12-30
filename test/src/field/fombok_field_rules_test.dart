@@ -30,8 +30,10 @@ void main() {
 
   group('FombokCnpjRule', () {
     test('masks the numeric CNPJ as the user types', () {
-      expect(FombokCnpjRule.formatInput('11222333000181'),
-          '11.222.333/0001-81');
+      expect(
+        FombokCnpjRule.formatInput('11222333000181'),
+        '11.222.333/0001-81',
+      );
     });
 
     test('validates the numeric CNPJ', () {
@@ -40,8 +42,10 @@ void main() {
     });
 
     test('validates the alphanumeric CNPJ of 2026', () {
-      expect(FombokCnpjRule.formatInput('12ABC34501DE35'),
-          '12.ABC.345/01DE-35');
+      expect(
+        FombokCnpjRule.formatInput('12ABC34501DE35'),
+        '12.ABC.345/01DE-35',
+      );
       expect(FombokCnpjRule.validate('12.ABC.345/01DE-35'), isEmpty);
       expect(FombokCnpjRule.validate('12.ABC.345/01DE-36'), ['cnpj.invalid']);
     });
@@ -80,8 +84,10 @@ void main() {
   group('FombokEmailRule', () {
     test('accepts a well formed address', () {
       expect(FombokEmailRule.validate('ada@example.com'), isEmpty);
-      expect(FombokEmailRule.validate('ada.lovelace+dev@mail.example.com.br'),
-          isEmpty);
+      expect(
+        FombokEmailRule.validate('ada.lovelace+dev@mail.example.com.br'),
+        isEmpty,
+      );
     });
 
     test('rejects malformed addresses', () {
@@ -107,8 +113,9 @@ void main() {
     test('validates eight digits', () {
       expect(FombokPostalCodeRule.validate('01310-100'), isEmpty);
       expect(FombokPostalCodeRule.validate('01310'), ['postalCode.format']);
-      expect(FombokPostalCodeRule.validate('00000-000'),
-          ['postalCode.invalid']);
+      expect(FombokPostalCodeRule.validate('00000-000'), [
+        'postalCode.invalid',
+      ]);
     });
   });
 
@@ -116,6 +123,16 @@ void main() {
     test('fills cents with the pt-BR mask', () {
       expect(FombokMoneyRule.formatInput('1'), '0,01');
       expect(FombokMoneyRule.formatInput('123456'), '1.234,56');
+    });
+
+    test('ignores padding zeros and keeps the significant digits', () {
+      expect(FombokMoneyRule.formatInput('150050'), '1.500,50');
+      expect(FombokMoneyRule.formatInput('000150050'), '1.500,50');
+      expect(FombokMoneyRule.formatInput('0,015'), '0,15');
+      expect(FombokMoneyRule.formatInput('001.500,50'), '1.500,50');
+      expect(FombokLocale.ptBr.currency.mask('150050'), '1.500,50');
+      expect(FombokLocale.ptBr.currency.mask('00150050'), '1.500,50');
+      expect(FombokLocale.ja.currency.mask('000123456'), '123,456');
     });
 
     test('parses to a plain decimal string', () {
@@ -154,16 +171,20 @@ void main() {
     });
 
     test('formats a local date for display', () {
-      expect(FombokDateRule.formatOutput(FombokLocalDate.parse('2026-12-29')),
-          '29/12/2026');
+      expect(
+        FombokDateRule.formatOutput(FombokLocalDate.parse('2026-12-29')),
+        '29/12/2026',
+      );
       expect(FombokDateRule.formatOutput('2026-12-29'), '29/12/2026');
     });
 
     test('validates a real calendar date', () {
       expect(FombokDateRule.validate('29/12/2026'), isEmpty);
       expect(FombokDateRule.validate('29/02/2026'), ['date.invalid']);
-      expect(FombokDateRule.validate(FombokLocalDate.parse('2026-12-29')),
-          isEmpty);
+      expect(
+        FombokDateRule.validate(FombokLocalDate.parse('2026-12-29')),
+        isEmpty,
+      );
     });
   });
 
@@ -182,7 +203,10 @@ void main() {
         FombokPostalCodeRule.formatInput('SW1A1AA', locale: 'en'),
         'SW1A 1AA',
       );
-      expect(FombokPostalCodeRule.validate('01310-100', locale: 'pt-BR'), isEmpty);
+      expect(
+        FombokPostalCodeRule.validate('01310-100', locale: 'pt-BR'),
+        isEmpty,
+      );
       expect(FombokPostalCodeRule.parse('94107', locale: 'en'), '94107');
     });
 
@@ -239,10 +263,9 @@ void main() {
       expect(FombokNieRule.validate('X1234567A'), ['nie.invalid']);
       expect(FombokSirenRule.validate('732 829 321'), ['siren.invalid']);
       expect(FombokSiretRule.validate('732 829 320 00075'), ['siret.invalid']);
-      expect(
-        FombokJpCorporateNumberRule.validate('8010401089914'),
-        ['jpCorporateNumber.invalid'],
-      );
+      expect(FombokJpCorporateNumberRule.validate('8010401089914'), [
+        'jpCorporateNumber.invalid',
+      ]);
       expect(
         FombokCnUnifiedSocialCreditCodeRule.validate('91350100M000100Y44'),
         ['cnUnifiedSocialCreditCode.invalid'],

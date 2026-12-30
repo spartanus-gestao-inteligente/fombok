@@ -167,6 +167,34 @@ void main() {
       }
     });
 
+    testWidgets('money typed digit by digit keeps the caret after the typed '
+        'digits and never wraps into a padding zero', (tester) async {
+      robot = FombokTextFieldRobot(tester);
+      await robot.pump(
+        descriptorFor(FombokFieldType.money, fieldName: 'total'),
+      );
+      await tester.showKeyboard(find.byKey(FombokTextFieldRobot.fieldKey));
+
+      const expected = ['0,01', '0,15', '1,50', '15,00', '150,05', '1.500,50'];
+      const digits = ['1', '5', '0', '0', '5', '0'];
+      for (var i = 0; i < digits.length; i++) {
+        final next = '${robot.shownText}${digits[i]}';
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: next,
+            selection: TextSelection.collapsed(offset: next.length),
+          ),
+        );
+        await tester.pump();
+        expect(robot.shownText, expected[i], reason: 'after ${i + 1} digits');
+        expect(
+          robot.textController.selection.baseOffset,
+          robot.shownText.length,
+          reason: 'caret after ${i + 1} digits',
+        );
+      }
+    });
+
     testWidgets('email and plain text have no mask', (tester) async {
       robot = FombokTextFieldRobot(tester);
       await robot.pump(descriptorFor(FombokFieldType.email, fieldName: 'mail'));

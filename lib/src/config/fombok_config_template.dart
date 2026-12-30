@@ -15,7 +15,7 @@ const String fombokConfigTemplate = '''
 # Fombok generates code automatically for every eligible model under lib/:
 # a public concrete class with a public constructor and public fields, a public
 # enum (including a file that holds only enums), or a file that declares a
-# public class marked with @RestApi. Widgets, States, ChangeNotifiers, mixins,
+# public class marked with @FombokApi. Widgets, States, ChangeNotifiers, mixins,
 # extensions and private declarations are skipped.
 #
 # Generated folders and generated files (*.g.dart, *.freezed.dart,

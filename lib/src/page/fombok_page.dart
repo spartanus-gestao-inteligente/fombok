@@ -59,9 +59,9 @@ class FombokPage<T> {
     );
   }
 
-  /// Reads a decoded map with a model decoder, the shape RetrofitGenerator
-  /// emits when it calls `Page<T>.fromJson(map, mapper)` for a generic
-  /// argument factory.
+  /// Reads a decoded map with a model decoder, the shape the Fombok HTTP
+  /// client generator emits when it calls `Page<T>.fromJson(map, mapper)` for
+  /// a generic argument factory.
   ///
   /// Same contract as [fromSpringMap].
   factory FombokPage.fromJson(

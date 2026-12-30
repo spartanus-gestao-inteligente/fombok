@@ -127,4 +127,175 @@ void main() {
       expect(constraint.check('aaaa'), ['pattern']);
     });
   });
+
+  group('dynamic localeField and currencyField (0072)', () {
+    setUp(FombokModelValues.clear);
+    tearDown(FombokModelValues.clear);
+
+    FombokFieldDescriptor dynamicDescriptor(
+      FombokFieldType type, {
+      String fieldName = 'value',
+      String? localeField,
+      String? currencyField,
+    }) {
+      final (input, parse, output, validate) = switch (type) {
+        FombokFieldType.phone => (
+          FombokPhoneRule.formatInput,
+          FombokPhoneRule.parse,
+          FombokPhoneRule.formatOutput,
+          FombokPhoneRule.validate,
+        ),
+        FombokFieldType.postalCode => (
+          FombokPostalCodeRule.formatInput,
+          FombokPostalCodeRule.parse,
+          FombokPostalCodeRule.formatOutput,
+          FombokPostalCodeRule.validate,
+        ),
+        FombokFieldType.date => (
+          FombokDateRule.formatInput,
+          FombokDateRule.parse,
+          FombokDateRule.formatOutput,
+          FombokDateRule.validate,
+        ),
+        FombokFieldType.money => (
+          FombokMoneyRule.formatInput,
+          FombokMoneyRule.parse,
+          FombokMoneyRule.formatOutput,
+          FombokMoneyRule.validate,
+        ),
+        _ => (
+          FombokTextRule.formatInput,
+          FombokTextRule.parse,
+          FombokTextRule.formatOutput,
+          FombokTextRule.validate,
+        ),
+      };
+      return FombokFieldDescriptor(
+        className: 'DynamicModel',
+        fieldName: fieldName,
+        type: type,
+        optional: true,
+        inputFormatter: input,
+        parser: parse,
+        outputFormatter: output,
+        validator: validate,
+        localeField: localeField,
+        currencyField: currencyField,
+      );
+    }
+
+    test('phone follows the locale value at runtime', () {
+      final phone = dynamicDescriptor(
+        FombokFieldType.phone,
+        fieldName: 'phone',
+        localeField: 'locale',
+      );
+      expect(phone.formatInput('11987654321'), '(11) 98765-4321');
+      expect(phone.validate('11987654321'), isEmpty);
+
+      FombokModelValues.set('DynamicModel', 'locale', 'en');
+      expect(phone.resolvedLocaleTag, 'en');
+      expect(phone.formatInput('4155552671'), '(415) 555-2671');
+      expect(phone.validate('4155552671'), isEmpty);
+      expect(phone.validate('11987654321'), isNotEmpty);
+
+      FombokModelValues.set('DynamicModel', 'locale', 'ja');
+      expect(phone.formatInput('09012345678'), '090-1234-5678');
+      expect(phone.parse('090-1234-5678'), '09012345678');
+    });
+
+    test('postal code follows the locale value at runtime', () {
+      final postal = dynamicDescriptor(
+        FombokFieldType.postalCode,
+        fieldName: 'cep',
+        localeField: 'locale',
+      );
+      expect(postal.validate('01001-000'), isEmpty);
+      expect(postal.validate('100-0001'), isNotEmpty);
+
+      FombokModelValues.set('DynamicModel', 'locale', 'ja');
+      expect(postal.formatInput('1000001'), '100-0001');
+      expect(postal.validate('100-0001'), isEmpty);
+      expect(postal.validate('01001-000'), isNotEmpty);
+
+      FombokModelValues.set('DynamicModel', 'locale', 'en');
+      expect(postal.validate('94107'), isEmpty);
+    });
+
+    test('date pattern follows the locale value at runtime', () {
+      final date = dynamicDescriptor(
+        FombokFieldType.date,
+        fieldName: 'birthDate',
+        localeField: 'locale',
+      );
+      expect(date.resolvedDatePattern, 'dd/MM/yyyy');
+      expect(date.formatInput('31121990'), '31/12/1990');
+
+      FombokModelValues.set('DynamicModel', 'locale', 'en');
+      expect(date.resolvedDatePattern, 'MM/dd/yyyy');
+      expect(date.formatInput('12311990'), '12/31/1990');
+      expect(date.validate('12/31/1990'), isEmpty);
+
+      FombokModelValues.set('DynamicModel', 'locale', 'ja');
+      expect(date.resolvedDatePattern, 'yyyy/MM/dd');
+      expect(date.formatInput('20261231'), '2026/12/31');
+
+      FombokModelValues.set('DynamicModel', 'locale', 'zh');
+      expect(date.resolvedDatePattern, 'yyyy-MM-dd');
+      expect(date.formatInput('20261231'), '2026-12-31');
+    });
+
+    test('money currency and scale follow the value at runtime', () {
+      final money = dynamicDescriptor(
+        FombokFieldType.money,
+        fieldName: 'income',
+        currencyField: 'currency',
+      );
+      expect(money.resolvedCurrency, 'BRL');
+      expect(money.resolvedScale, 2);
+      expect(money.formatInput('123456'), '1.234,56');
+      expect(money.parse('1.234,56'), '1234.56');
+
+      FombokModelValues.set('DynamicModel', 'currency', 'USD');
+      expect(money.formatInput('123456'), '1,234.56');
+      expect(money.validate('1234.56'), isEmpty);
+
+      FombokModelValues.set('DynamicModel', 'currency', 'JPY');
+      expect(money.resolvedScale, 0);
+      expect(money.formatInput('123456'), '123,456');
+      expect(money.parse('123,456'), '123456');
+      expect(money.resolvedPlaceholder, '0');
+
+      FombokModelValues.set('DynamicModel', 'currency', 'CNY');
+      expect(money.formatInput('123456'), '1,234.56');
+      expect(money.resolvedPlaceholder, '0.00');
+    });
+
+    test('empty store falls back to the annotation defaults', () {
+      final date = dynamicDescriptor(
+        FombokFieldType.date,
+        fieldName: 'birthDate',
+        localeField: 'locale',
+      );
+      FombokModelValues.set('DynamicModel', 'locale', '');
+      expect(date.resolvedLocaleTag, 'pt-BR');
+      expect(date.resolvedDatePattern, 'dd/MM/yyyy');
+    });
+
+    test('defaultMessageFor never returns a raw violation code', () {
+      final email = dynamicDescriptor(FombokFieldType.phone);
+      expect(email.defaultMessageFor('notNull'), 'Required field');
+      expect(email.defaultMessageFor('email'), 'Invalid email address');
+      expect(email.defaultMessageFor('email.invalid'), 'Invalid email address');
+      expect(email.defaultMessageFor('phone.format'), 'Invalid phone number');
+      expect(email.defaultMessageFor('phone.invalid'), 'Invalid phone number');
+      expect(
+        email.defaultMessageFor('postalCode.invalid'),
+        'Invalid postal code',
+      );
+      expect(email.defaultMessageFor('money.invalid'), 'Invalid amount');
+      expect(email.defaultMessageFor('date.invalid'), 'Invalid date');
+      expect(email.defaultMessageFor('anything'), 'Invalid value');
+    });
+  });
 }

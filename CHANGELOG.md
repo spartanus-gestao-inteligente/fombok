@@ -2,6 +2,35 @@
 
 ## 1.0.0
 
+### Corrections from the usertest review
+
+- Decision 0075: the HTTP client annotation is named `FombokApi` (`@FombokApi()`)
+  and replaces `RestApi` with no alias. The vendored generator, the client code
+  generator, the analyzer discovery and the source reference cleaner recognize
+  and migrate the new name; examples, tests, goldens, README and ARCHITECTURE
+  use `@FombokApi`. Public API documentation refers to the Fombok HTTP client
+  instead of Retrofit; the NOTICE and Credits sections keep the legal credit to
+  retrofit and retrofit_generator.
+
+- Decision 0072: dynamic locale and currency field references and readable
+  message fallback. `@Phone`, `@PostalCode` and `@Date` accept `localeField`;
+  `@Money` accepts `currencyField`; the generator validates the referenced
+  field and refuses an empty name, a missing field or `@Date` combining
+  `pattern` with `localeField`. `FombokModelValues` stores the runtime values
+  by `Model.field`, and `FombokFieldDescriptor` resolves the locale, date
+  pattern, currency and scale at runtime (`resolvedLocaleTag`,
+  `resolvedDatePattern`, `resolvedCurrency`, `resolvedScale`), including the
+  dynamic placeholder and dynamic `formatInput`, `parse`, `format` and
+  `validate`. `FombokTextField` listens to model value changes and schedules
+  the rebuild after the frame when the tree is locked. A `messageBack` field
+  without a local message now shows the readable English default from
+  `FombokFieldDescriptor.defaultMessageFor`, never the raw violation code.
+- Decision 0073: money mask significant digits and caret. `FombokMoneyRule.formatInput`
+  and `FombokCurrencyInfo.mask` strip leading padding zeros before formatting,
+  and the input formatter keeps the caret by the digits to its right for money,
+  so typing `150050` digit by digit produces `1.500,50` with the caret at the
+  end instead of wrapping into the padding zero.
+
 First complete release of Fombok. The library is complete and maintained:
 contributions are welcome for corrections and maintenance, not for new
 features (decision 0064).
@@ -89,11 +118,11 @@ features (decision 0064).
 - Source reference cleanup on the confirmed replacement (decision 0061): removes
   the `dart_mappable` imports, annotations and `with XMappable` mixins, swaps
   the `retrofit` import for `package:fombok/fombok.dart` and drops the
-  `parser: Parser.DartMappable` argument of `@RestApi`; files that still
+  `parser: Parser.DartMappable` argument of `@RestApi`, which is renamed to `@FombokApi`; files that still
   import `package:dio` are reported as manual migration needed.
 - Generated clients route a mapped model request body through the generated
-  `toMap()` extension, so `@Body` works with `@RestApi()` on a model that
-  carries no `toJson()` method of its own, and the upstream Retrofit warning
+  `toMap()` extension, so `@Body` works with `@FombokApi()` on a model that
+  carries no `toJson()` method of its own, and the upstream generator warning
   about the missing `toJson()` is suppressed for Fombok mapped models.
 - The UI entrypoint (`FombokTextField`) consumes `material_ui`, the Material
   library of Flutter 3.50, so the field shares the Material widgets of a
@@ -128,7 +157,7 @@ features (decision 0064).
 
 ### Data layer
 
-- One meta-package for the Flutter data layer: annotations, mapper, Retrofit
+- One meta-package for the Flutter data layer: annotations, mapper, Fombok HTTP
   client and Dio vendored together and driven by `fombok.yaml`.
 - Generated code lives in a central folder (`lib/fombok_generated/`) as
   standalone libraries exported by one registry.

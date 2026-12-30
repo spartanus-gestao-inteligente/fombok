@@ -34,7 +34,7 @@ class FombokSourceProfile {
   /// descriptors.
   final bool hasValidations;
 
-  /// Whether the file declares a public `@RestApi` client.
+  /// Whether the file declares a public `@FombokApi` client.
   final bool hasApi;
 
   /// Whether no category is produced.
@@ -188,7 +188,7 @@ class FombokModelDiscovery {
       if (name.startsWith('_')) {
         continue;
       }
-      if (_isRestApiClient(declaration)) {
+      if (_isFombokApiClient(declaration)) {
         hasApi = true;
         continue;
       }
@@ -240,7 +240,7 @@ class FombokModelDiscovery {
       if (name.startsWith('_')) {
         continue;
       }
-      if (_isRestApiClient(declaration)) {
+      if (_isFombokApiClient(declaration)) {
         return true;
       }
       if (_isEligibleModel(declaration)) {
@@ -250,11 +250,11 @@ class FombokModelDiscovery {
     return false;
   }
 
-  /// Whether a class declaration is a public @RestApi client interface.
-  static bool _isRestApiClient(ClassDeclaration declaration) {
+  /// Whether a class declaration is a public @FombokApi client interface.
+  static bool _isFombokApiClient(ClassDeclaration declaration) {
     for (final annotation in declaration.metadata) {
       final name = annotation.name.toSource().split('.').last.trim();
-      if (name == 'RestApi') {
+      if (name == 'FombokApi') {
         return true;
       }
     }

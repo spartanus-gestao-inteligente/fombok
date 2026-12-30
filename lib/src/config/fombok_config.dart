@@ -71,7 +71,7 @@ class FombokGenerateSection {
   final bool mix;
 
   /// API client generator switch (decision 0052). When false the source
-  /// builder emits no @RestApi implementation, so a project that keeps its
+  /// builder emits no @FombokApi implementation, so a project that keeps its
   /// own dio still uses the mapper, the enum codec and the value objects.
   final bool client;
 }

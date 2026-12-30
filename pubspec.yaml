@@ -1,6 +1,6 @@
 name: fombok
 description: >-
-  One meta-package for the Flutter data layer: annotations, mapper, Retrofit
+  One meta-package for the Flutter data layer: annotations, mapper, Fombok HTTP
   client and Dio in one place, in the spirit of Lombok and Jackson, for Spring
   Boot developers arriving in Flutter.
 version: 1.0.0

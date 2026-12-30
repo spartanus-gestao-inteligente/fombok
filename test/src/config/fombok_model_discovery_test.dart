@@ -47,18 +47,33 @@ void main() {
       );
     });
 
-    test('a public @RestApi class is a client even when abstract', () {
+    test('a public @FombokApi class is a client even when abstract', () {
       expect(
         FombokModelDiscovery.isEligibleSource('''
 import 'package:fombok/fombok.dart';
 
-@RestApi()
+@FombokApi()
 abstract class UserApi {
   @GET('/users')
   Future<void> list();
 }
 '''),
         isTrue,
+      );
+    });
+
+    test('the old @RestApi annotation is no longer recognized as a client', () {
+      expect(
+        FombokModelDiscovery.isEligibleSource('''
+import 'package:fombok/fombok.dart';
+
+@RestApi()
+abstract class LegacyApi {
+  @GET('/users')
+  Future<void> list();
+}
+'''),
+        isFalse,
       );
     });
 

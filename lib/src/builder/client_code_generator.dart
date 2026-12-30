@@ -1,8 +1,8 @@
 /// Generates the API client implementation of one source file, as a
-/// standalone library, driving the vendored Retrofit generator.
+/// standalone library, driving the Fombok HTTP client generator.
 ///
-/// The source file carries an abstract class marked with `@RestApi` and the
-/// HTTP method annotations, the same vocabulary Retrofit users already know.
+/// The source file carries an abstract class marked with `@FombokApi` and the
+/// HTTP method annotations of the Fombok HTTP client.
 /// The implementation is emitted in `lib/fombok_generated/` (decision 0039),
 /// so the class is public: a private name would not cross the library border.
 library;
@@ -21,19 +21,19 @@ import 'fombok_generation_exception.dart';
 class FombokClientCodeGenerator {
   const FombokClientCodeGenerator();
 
-  static final TypeChecker _restApi = TypeChecker.typeNamed(
-    retrofit_http.RestApi,
+  static final TypeChecker _fombokApi = TypeChecker.typeNamed(
+    retrofit_http.FombokApi,
   );
   static final TypeChecker _body = TypeChecker.typeNamed(retrofit_http.Body);
 
-  /// Whether [library] declares a public class marked with `@RestApi`.
+  /// Whether [library] declares a public class marked with `@FombokApi`.
   ///
-  /// The class is recognised by the Retrofit annotation the developer
-  /// already writes on the interface (decision 0060).
+  /// The class is recognised by the Fombok HTTP client annotation the
+  /// developer writes on the interface (decision 0060).
   static bool containsClient(LibraryElement library) => library.classes.any(
     (element) =>
         !(element.name ?? '').startsWith('_') &&
-        _restApi.hasAnnotationOf(element),
+        _fombokApi.hasAnnotationOf(element),
   );
 
   /// Returns the implementation classes of [library], which lives at
@@ -48,19 +48,19 @@ class FombokClientCodeGenerator {
         .where(
           (element) =>
               !(element.name ?? '').startsWith('_') &&
-              _restApi.hasAnnotationOf(element),
+              _fombokApi.hasAnnotationOf(element),
         )
         .toList(growable: false);
     if (clients.isEmpty) {
       throw FombokGenerationException(
-        '$sourcePath lists no public class marked with @RestApi. Mark the '
+        '$sourcePath lists no public class marked with @FombokApi. Mark the '
         'client or exclude the file in fombok.yaml.',
       );
     }
 
     final output = <String>[];
     for (final client in clients) {
-      final DartObject? annotation = _restApi.firstAnnotationOf(client);
+      final DartObject? annotation = _fombokApi.firstAnnotationOf(client);
       if (annotation == null) {
         continue;
       }
@@ -89,8 +89,8 @@ class FombokClientCodeGenerator {
     return _routeModelDecodingToMapper(output.join('\n\n'), mappableTypes);
   }
 
-  /// Retrofit expects a serialisable model to expose `toJson()`. A Fombok
-  /// model carries no generated method on the class: the generated mapper
+  /// The HTTP client generator expects a serialisable model to expose
+  /// `toJson()`. A Fombok model carries no generated method on the class: the generated mapper
   /// library adds a `toMap()` extension. When the body has no `toJson`, the
   /// upstream generator leaves the raw object in `_data`, which Dio cannot
   /// encode. Route the request body of a mapped model through the generated
@@ -136,7 +136,7 @@ class FombokClientCodeGenerator {
     return result;
   }
 
-  /// Replaces the Retrofit positional-dio constructor by one that creates the
+  /// Replaces the generator positional-dio constructor by one that creates the
   /// vendored Dio internally when the caller does not pass one, so a consumer
   /// never imports a vendor path (decision 0052).
   String _internalDioConstructor(String code, String className) {
@@ -155,8 +155,8 @@ class FombokClientCodeGenerator {
     );
   }
 
-  /// Retrofit calls `Model.fromJson` with a decoded map, the json_serializable
-  /// shape. Fombok maps a model without touching its class (decision 0019), so
+  /// The HTTP client generator calls `Model.fromJson` with a decoded map, the
+  /// json_serializable shape. Fombok maps a model without touching its class (decision 0019), so
   /// the generated mapper is the one that knows how to decode it, and the map
   /// enters through `ModelMapper.fromMap`. The inner mapper of a generic
   /// wrapper such as `FombokPage<User>` is routed the same way.

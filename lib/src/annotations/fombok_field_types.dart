@@ -97,6 +97,7 @@ class Phone {
   /// instead (decision 0068; cannot be combined with [message]).
   const Phone({
     this.locale = 'pt-BR',
+    this.localeField,
     this.message,
     this.optional = false,
     this.messageBack = false,
@@ -104,6 +105,11 @@ class Phone {
 
   /// Locale of the phone rule, `pt-BR` by default.
   final String locale;
+
+  /// Optional name of another field of the same model that holds the locale
+  /// tag at runtime (for example `'locale'`, decision 0072). When informed it
+  /// wins over [locale].
+  final String? localeField;
 
   /// Optional custom message key. Null lets the consumer choose the wording.
   final String? message;
@@ -132,6 +138,7 @@ class Money {
   /// 0068; cannot be combined with [message]).
   const Money({
     this.currency = 'BRL',
+    this.currencyField,
     this.scale = 2,
     this.message,
     this.optional = false,
@@ -140,6 +147,12 @@ class Money {
 
   /// ISO 4217 currency code, the locale default of decision 0030.
   final String currency;
+
+  /// Optional name of another field of the same model that holds the ISO 4217
+  /// currency code at runtime (for example `'currency'`, decision 0072). When
+  /// informed it wins over [currency] and the scale follows the currency
+  /// metadata (JPY 0, the others 2).
+  final String? currencyField;
 
   /// Number of decimal digits of the currency.
   final int scale;
@@ -173,6 +186,7 @@ class Date {
   const Date({
     this.pattern,
     this.locale = 'pt-BR',
+    this.localeField,
     this.message,
     this.optional = false,
     this.messageBack = false,
@@ -185,6 +199,12 @@ class Date {
 
   /// Locale of the display mask when [pattern] is not informed.
   final String locale;
+
+  /// Optional name of another field of the same model that holds the locale
+  /// tag at runtime (for example `'locale'`, decision 0072). When informed it
+  /// wins over [locale] and the display pattern follows the resolved locale;
+  /// it cannot be combined with an explicit [pattern].
+  final String? localeField;
 
   /// Optional custom message key. Null lets the consumer choose the wording.
   final String? message;
@@ -235,6 +255,7 @@ class PostalCode {
   /// (decision 0068; cannot be combined with [message]).
   const PostalCode({
     this.locale = 'pt-BR',
+    this.localeField,
     this.message,
     this.optional = false,
     this.messageBack = false,
@@ -242,6 +263,11 @@ class PostalCode {
 
   /// Locale of the postal code rule, `pt-BR` by default.
   final String locale;
+
+  /// Optional name of another field of the same model that holds the locale
+  /// tag at runtime (for example `'locale'`, decision 0072). When informed it
+  /// wins over [locale].
+  final String? localeField;
 
   /// Optional custom message key. Null lets the consumer choose the wording.
   final String? message;

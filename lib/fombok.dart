@@ -20,6 +20,7 @@ export 'src/field/fombok_field_descriptor.dart';
 export 'src/field/fombok_field_registry.dart';
 export 'src/field/fombok_server_errors.dart';
 export 'src/field/fombok_field_rules.dart';
+export 'src/field/fombok_model_values.dart';
 export 'src/field/fombok_placeholders.dart';
 export 'src/locale/date_only.dart';
 export 'src/locale/documents/documents.dart';
@@ -29,7 +30,7 @@ export 'src/locale/locale_defaults.dart';
 export 'src/locale/phone/fombok_phone_number.dart';
 export 'src/locale/postal_code.dart';
 export 'src/money/money.dart';
-// HTTP annotations of the vendored Retrofit (decision 0052). Dio itself is
+// HTTP annotations of the Fombok HTTP client (decision 0052). Dio itself is
 // never exported: the generated client creates the vendored Dio internally.
 export 'src/vendor/retrofit/http.dart'
     show
@@ -59,7 +60,7 @@ export 'src/vendor/retrofit/http.dart'
         QUERY,
         Queries,
         Query,
-        RestApi;
+        FombokApi;
 export 'src/page/fombok_page.dart';
 export 'src/version/fombok_version_floor_exception.dart'
     show FombokVersionFloorException;

@@ -78,6 +78,44 @@ void main() {
       expect(find.text('custom rule from the back end'), findsOneWidget);
     });
 
+    testWidgets('a messageBack field with no local message shows a readable '
+        'default, never the raw violation code', (tester) async {
+      final descriptor = FombokFieldDescriptor(
+        className: 'ServerEmailDefault',
+        fieldName: 'email',
+        type: FombokFieldType.email,
+        optional: false,
+        inputFormatter: FombokEmailRule.formatInput,
+        parser: FombokEmailRule.parse,
+        outputFormatter: FombokEmailRule.formatOutput,
+        validator: FombokEmailRule.validate,
+        messageBack: true,
+      );
+      FombokFieldDescriptorRegistry.register(descriptor);
+      final formKey = GlobalKey<FormState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Form(
+              key: formKey,
+              child: const FombokTextField(
+                modelKey: 'ServerEmailDefault',
+                field: 'email',
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextFormField), 'ana@');
+      await tester.pump();
+      expect(formKey.currentState!.validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Invalid email address'), findsOneWidget);
+      expect(find.text('email.invalid'), findsNothing);
+      expect(find.text('email'), findsNothing);
+    });
+
     testWidgets('a field without messageBack or MessageBack ignores the '
         'channel', (tester) async {
       final descriptor = _descriptor(

@@ -74,17 +74,24 @@ class FombokCurrencyInfo {
   /// digits fill the minor units from the right, capped at 18 digits, and the
   /// symbol is not included.
   String mask(String input) {
-    final digits = input.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty) {
+    final rawDigits = input.replaceAll(RegExp(r'[^0-9]'), '');
+    if (rawDigits.isEmpty) {
       return '';
     }
-    final clipped = digits.length > 18 ? digits.substring(0, 18) : digits;
-    if (minorUnits == 0) {
-      return _group(clipped);
+    final clipped = rawDigits.length > 18
+        ? rawDigits.substring(0, 18)
+        : rawDigits;
+    var start = 0;
+    while (start < clipped.length - 1 && clipped.codeUnitAt(start) == 0x30) {
+      start++;
     }
-    final padded = clipped.length <= minorUnits
-        ? clipped.padLeft(minorUnits + 1, '0')
-        : clipped;
+    final digits = start == 0 ? clipped : clipped.substring(start);
+    if (minorUnits == 0) {
+      return _group(digits);
+    }
+    final padded = digits.length <= minorUnits
+        ? digits.padLeft(minorUnits + 1, '0')
+        : digits;
     final whole = padded.substring(0, padded.length - minorUnits);
     final fraction = padded.substring(padded.length - minorUnits);
     return '${_group(whole)}$decimalSeparator$fraction';

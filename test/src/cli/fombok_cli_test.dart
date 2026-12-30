@@ -445,12 +445,15 @@ abstract class AddressApi {
       expect(userApi, contains("import 'package:fombok/fombok.dart';"));
       expect(userApi, isNot(contains('package:retrofit')));
       expect(userApi, contains("import 'package:dio/dio.dart';"));
-      expect(userApi, contains('@RestApi()'));
+      expect(userApi, contains('@FombokApi()'));
+      expect(userApi, isNot(contains('@RestApi')));
+      expect(userApi, isNot(contains('Retrofit')));
       expect(userApi, isNot(contains('Parser.DartMappable')));
 
       final addressApi = File(p.join(project.path, 'lib/api/address_api.dart'))
           .readAsStringSync();
-      expect(addressApi, contains("@RestApi(baseUrl: '')"));
+      expect(addressApi, contains("@FombokApi(baseUrl: '')"));
+      expect(addressApi, isNot(contains('@RestApi')));
       expect(addressApi, isNot(contains('Parser.DartMappable')));
       expect(addressApi, contains("import 'package:fombok/fombok.dart';"));
 
@@ -461,6 +464,7 @@ abstract class AddressApi {
       expect(output, contains('removed with UserMappable'));
       expect(output, contains('Manual migration needed'));
       expect(output, contains('lib/api/user_api.dart'));
+      expect(output, contains('renamed @RestApi to @FombokApi'));
       expect(output, contains('lib/api/address_api.dart'));
     },
   );

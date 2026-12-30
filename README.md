@@ -2,7 +2,7 @@
 
 One package for the Flutter data layer, in the spirit of **Lombok** for Java and
 targeting the **Jackson** contract that Spring Boot, Quarkus and Micronaut
-developers already use: annotations, mapper, Retrofit client and Dio in one
+developers already use: annotations, mapper, Fombok HTTP client and Dio in one
 place, vendored together and driven by one configuration file, `fombok.yaml`.
 
 Fombok is a library, not a framework. It offers three independent, removable
@@ -104,8 +104,9 @@ only enums such as `lib/models/user_status.dart`; its codec (UPPER_SNAKE wire
 value, tolerant read and `fombokUnknown` fallback) is generated automatically
 without a `classes` entry. A file with a class and an enum together generates
 both the mapper and the enum codecs, and a private enum is skipped. A
-file with a public class marked `@RestApi` is an API client and is generated
-too even though the interface is abstract. `exclude` accepts a `.dart` file or
+file with a public class marked `@FombokApi` is an API client and is generated
+too even though the interface is abstract. The HTTP client annotation is
+`@FombokApi()` (decision 0075). `exclude` accepts a `.dart` file or
 a folder path, and a folder excludes every file below it; `exclude` wins over
 `classes` and the automatic discovery, and the CLI reports the conflict
 instead of generating silently. A `classes` entry is optional and acts as per
@@ -163,14 +164,55 @@ model annotations and the form validator mirror the rule on the client, they
 never replace the server check.
 
 The short field annotations and the Fombok class annotations are the Fombok
-owned surface. The Retrofit HTTP annotations and types exported by the package
-(`@RestApi`, `@GET`, `@POST`, `@PUT`, `@DELETE`, `@PATCH`, `@QUERY`, `@HEAD`,
+owned surface. The Fombok HTTP annotations and types exported by the package
+(`@FombokApi`, `@GET`, `@POST`, `@PUT`, `@DELETE`, `@PATCH`, `@QUERY`, `@HEAD`,
 `@Path`, `@Body`, `@Query`, `@Header`, `@Headers`, `@Field`, `@Part`,
 `@PartMap`, `@FormUrlEncoded`, `@MultiPart`, `@NoBody`, `@BodyExtra`,
 `@CacheControl`, `Parser`, `HttpMethod`, `Method`, `OPTIONS`,
 `PreventNullToAbsent` and `Queries`) keep their names as the fork contract of
 decision 0011, and the vendored Mix surface of `package:fombok/ui.dart` keeps
 its vendored names. Decision 0066 records the naming rule.
+
+### Dynamic locale and currency fields (decision 0072)
+
+A rule can follow another field of the same model at runtime instead of a fixed
+annotation value:
+
+```dart
+@Phone(localeField: 'locale')
+final String phone;
+
+@PostalCode(localeField: 'locale')
+final String cep;
+
+@Date(localeField: 'locale')
+final FombokLocalDate birthDate;
+
+@Money(currencyField: 'currency')
+final FombokMoney? income;
+```
+
+`localeField` is accepted by `@Phone`, `@PostalCode` and `@Date`; it names a
+public non-static field of the same model holding the locale tag. `currencyField`
+is accepted by `@Money` and names the field holding the ISO 4217 code; the
+scale comes from the currency metadata (JPY 0, the others 2). `@Date` cannot
+combine `localeField` with an explicit `pattern`, and a missing or empty field
+reference stops the generation.
+
+The screen publishes the current values with the pure Dart store
+`FombokModelValues.set(modelKey, field, value)` (exported by
+`package:fombok/fombok.dart` and `package:fombok/ui.dart`). The descriptor
+exposes `resolvedLocaleTag`, `resolvedDatePattern`, `resolvedCurrency` and
+`resolvedScale`, and its `formatInput`, `parse`, `format`, `validate` and
+`resolvedPlaceholder` follow the stored value; when the store is empty the
+annotation default (`pt-BR`, `dd/MM/yyyy`, `BRL`, annotation scale) is used.
+`FombokTextField` rebuilds when a stored value changes, so the mask, the rule
+and the hint follow the selected locale or currency without a manual descriptor.
+
+When a field opts into server messages (`messageBack: true` or `@MessageBack`)
+and has no local `message`, a local violation shows the readable default of the
+violation (for example `Invalid email address`) instead of the raw code such as
+`email.invalid`. The application can still provide its own localized `message`.
 
 ### Date mask by locale
 
@@ -306,6 +348,14 @@ model can never overwrite the message of another model (decision 0069). The chan
 and `package:fombok/ui.dart`.
 
 
+### Money mask and caret (decision 0073)
+
+The money input fills the digits from the right and ignores leading padding
+zeros, so only significant digits are counted and formatted (`150050` becomes
+`1.500,50`, JPY `000123456` becomes `123,456`). While typing, the caret keeps
+the same number of digits to its right, which keeps it at the end and never
+moves it into the padding zero of `0,01` (decision 0073).
+
 ### Placeholders by type and locale (decision 0070)
 
 The generated descriptor carries the placeholder of the type and locale
@@ -381,8 +431,8 @@ value to null, keeps the raw string for the nullable `when` arm
 without the member and without `@FombokEnum()` is a generation error. The
 generated API client has
 a constructor that creates the vendored Dio internally (`baseUrl` and optional
-`dio` named arguments), so a consumer never imports a vendor path. The Retrofit
-annotations (`@RestApi`, `@GET`, `@POST`, `@QUERY`, `@Path`, `@Body`, `@Query`,
+`dio` named arguments), so a consumer never imports a vendor path. The Fombok HTTP
+annotations (`@FombokApi`, `@GET`, `@POST`, `@QUERY`, `@Path`, `@Body`, `@Query`,
 `@Header` and the other HTTP annotations) are exported from
 `package:fombok/fombok.dart`, and Dio itself is never exported.
 
@@ -557,7 +607,7 @@ lib/fombok_generated/
   models/          mappers and data of the models
   enums/           enum codecs
   validations/     field descriptors and their maps
-  api/             generated @RestApi client implementations
+  api/             generated @FombokApi client implementations
   fombok_chaining.dart   generated Mix chaining helpers (generate.mix on)
   fombok_registry.dart   root registry: exports everything and registers descriptors
 ```
@@ -607,7 +657,7 @@ them; it also cleans the sources under `lib/` (decision 0061): removes the
 `@MappableValue` annotations and the `with XMappable` mixins (keeping other
 mixins), replaces the `package:retrofit` import with
 `package:fombok/fombok.dart` and removes the `parser: Parser.DartMappable`
-argument of `@RestApi`. Files that still import `package:dio` are not
+argument of `@FombokApi`. Files that still import `package:dio` are not
 rewritten automatically: they are listed at the end as manual migration
 needed, because Fombok does not export Dio. The CLI reports the cleaned
 files, what changed in each, and the manual list; refused, it aborts and
@@ -624,7 +674,7 @@ Decision 0052 fixes two modes and no hybrid:
   the vendored Dio internally. Interceptors and adapters from the public `dio`
   ecosystem do not apply to this mode.
 - **Keep your own dio** (`generate.client: false`): the client generator is
-  off and writes no `@RestApi` implementation; the project keeps its own `dio`
+  off and writes no `@FombokApi` implementation; the project keeps its own `dio`
   and still uses the mapper, the enum codec, the Spring helpers and the value
   objects. There is no half state with both a public `dio` and an active Fombok
   client generator.
@@ -697,11 +747,11 @@ What it does today:
   UPPER_SNAKE wire values, tolerant read, the closed `fombokUnknown` fallback
   or the open `@FombokEnum()` null shape, `when` with the unknown arm, and
   `fromWire`/`toWire`.
-- HTTP client generated from `@RestApi` for `GET`, `POST`, `PUT`, `DELETE`,
+- HTTP client generated from `@FombokApi` for `GET`, `POST`, `PUT`, `DELETE`,
   `PATCH`, `HEAD`, `OPTIONS` and `QUERY` (RFC 10008), with `@Path`, `@Query`,
   `@Queries`, `@Body`, `@Header`, `@Headers`, form and multipart parameters,
   body mapping, response mapping and error handling through the vendored Dio
-  and Retrofit, and with `generate.client` to turn the generator off.
+  and the Fombok HTTP client, and with `generate.client` to turn the generator off.
 - Field descriptors generated from the type, mask and constraint annotations
   (`@Cpf`, `@Cnpj`, `@Phone`, `@PostalCode`, `@Money`, `@Date`, `@Email`, the
   document bindings, `@NotNull`, `@Size`, `@Pattern`) inside a `@FombokModel`
@@ -737,7 +787,7 @@ What it does today:
   Flutter SDK, not the PATH dart, and never passes
   `--delete-conflicting-outputs` (decision 0069).
 - Configuration in `fombok.yaml`: automatic discovery of eligible models,
-  public enum files and `@RestApi` clients, `exclude`, per file `classes`
+  public enum files and `@FombokApi` clients, `exclude`, per file `classes`
   overrides (`caseStyle`, `override`, `serializers`), `generate.folder`,
   `generate.mix`, `generate.client` and `generated_files_visible`.
 - Generated code in `lib/fombok_generated/`, organized in category subfolders

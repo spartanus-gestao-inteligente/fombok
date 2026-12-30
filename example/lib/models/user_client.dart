@@ -3,7 +3,7 @@ import 'package:fombok/fombok.dart';
 import 'user_model.dart';
 
 /// Example API client compiled against the generated implementation.
-@RestApi()
+@FombokApi()
 abstract class UserApi {
   @GET('/users/{id}')
   Future<User> fetchUser(@Path('id') String id);

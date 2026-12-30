@@ -10,6 +10,9 @@
 library;
 
 import 'package:fombok/src/field/fombok_field_rules.dart';
+import 'package:fombok/src/field/fombok_model_values.dart';
+import 'package:fombok/src/locale/fombok_locale.dart';
+import 'package:fombok/src/locale/locale_defaults.dart';
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
 import 'package:fombok/src/field/fombok_placeholders.dart';
 
@@ -318,6 +321,8 @@ class FombokFieldDescriptor {
     this.messageBack = false,
     this.messageBackAll = false,
     this.placeholder,
+    this.localeField,
+    this.currencyField,
   });
 
   /// Name of the model class that declares the field.
@@ -374,6 +379,63 @@ class FombokFieldDescriptor {
   /// 0070). Null lets [resolvedPlaceholder] derive the default from the type.
   final String? placeholder;
 
+  /// Name of another field of the same model that supplies the locale at
+  /// runtime for phone, postal code and date fields (decision 0072).
+  final String? localeField;
+
+  /// Name of another field of the same model that supplies the ISO 4217
+  /// currency code at runtime for a money field (decision 0072).
+  final String? currencyField;
+
+  /// Locale tag resolved from [localeField] when present, otherwise [locale]
+  /// or `pt-BR`.
+  String get resolvedLocaleTag {
+    if (localeField != null) {
+      final value = FombokModelValues.value(className, localeField!);
+      if (value != null && value.trim().isNotEmpty) {
+        return value.trim();
+      }
+    }
+    return locale ?? 'pt-BR';
+  }
+
+  /// Date display pattern resolved from [localeField] when present, otherwise
+  /// [datePattern] or `dd/MM/yyyy`.
+  String get resolvedDatePattern {
+    if (localeField != null) {
+      final locale = FombokLocale.tryParse(resolvedLocaleTag);
+      if (locale != null) {
+        return locale.datePattern;
+      }
+    }
+    return datePattern ?? 'dd/MM/yyyy';
+  }
+
+  /// ISO 4217 currency code resolved from [currencyField] when present,
+  /// otherwise [currency] or `BRL`.
+  String get resolvedCurrency {
+    if (currencyField != null) {
+      final value = FombokModelValues.value(className, currencyField!);
+      if (value != null && value.trim().isNotEmpty) {
+        return value.trim().toUpperCase();
+      }
+    }
+    return currency ?? 'BRL';
+  }
+
+  /// Money scale resolved from the currency metadata when [currencyField] is
+  /// present, otherwise [scale] or 2.
+  int get resolvedScale {
+    if (currencyField != null) {
+      return fombokCurrencyInfoFor(resolvedCurrency).minorUnits;
+    }
+    return scale ?? 2;
+  }
+
+  bool get _dynamicLocale => localeField != null;
+
+  bool get _dynamicCurrency => currencyField != null;
+
   /// Whether the field shows back-end validation messages when they arrive.
   bool get capturesServerMessages => messageBack || messageBackAll;
 
@@ -383,11 +445,42 @@ class FombokFieldDescriptor {
       placeholder ??
       fombokDefaultPlaceholder(
         type: type.name,
-        locale: locale,
-        datePattern: datePattern,
-        currency: currency,
-        scale: scale,
+        locale: _dynamicLocale ? resolvedLocaleTag : locale,
+        datePattern: _dynamicLocale ? resolvedDatePattern : datePattern,
+        currency: _dynamicCurrency ? resolvedCurrency : currency,
+        scale: _dynamicCurrency ? resolvedScale : scale,
       );
+
+  /// Human readable English message for a violation code when the annotation
+  /// has no local message, so a `messageBack` field never shows the raw code
+  /// (decision 0072). The application can translate it.
+  String defaultMessageFor(String violation) {
+    if (violation == 'required' || violation == 'notNull') {
+      return 'Required field';
+    }
+    if (violation == 'size') return 'Invalid length';
+    if (violation == 'pattern') return 'Invalid format';
+    if (violation.startsWith('email')) return 'Invalid email address';
+    if (violation.startsWith('cpf')) return 'Invalid CPF';
+    if (violation.startsWith('cnpj')) return 'Invalid CNPJ';
+    if (violation.startsWith('phone')) return 'Invalid phone number';
+    if (violation.startsWith('postalCode')) return 'Invalid postal code';
+    if (violation.startsWith('money')) return 'Invalid amount';
+    if (violation.startsWith('date')) return 'Invalid date';
+    if (violation.startsWith('ssn')) return 'Invalid SSN';
+    if (violation.startsWith('ein')) return 'Invalid EIN';
+    if (violation.startsWith('dni')) return 'Invalid DNI';
+    if (violation.startsWith('nie')) return 'Invalid NIE';
+    if (violation.startsWith('siren')) return 'Invalid SIREN';
+    if (violation.startsWith('siret')) return 'Invalid SIRET';
+    if (violation.startsWith('jpCorporateNumber')) {
+      return 'Invalid corporate number';
+    }
+    if (violation.startsWith('cnUnifiedSocialCreditCode')) {
+      return 'Invalid unified social credit code';
+    }
+    return 'Invalid value';
+  }
 
   /// Key of this field in the generated descriptor map: `ClassName.fieldName`.
   String get key => '$className.$fieldName';
@@ -417,7 +510,9 @@ class FombokFieldDescriptor {
     for (final constraint in constraints) {
       violations.addAll(constraint.check(value));
     }
-    final typed = validator(value);
+    final typed = _dynamicLocale || _dynamicCurrency
+        ? _dynamicValidate(value)
+        : validator(value);
     for (final code in typed) {
       if (!violations.contains(code)) {
         violations.add(code);
@@ -429,14 +524,107 @@ class FombokFieldDescriptor {
   /// Whether [value] passes the type rule and the constraints.
   bool isValid(Object? value) => validate(value).isEmpty;
 
+  List<String> _dynamicValidate(Object? value) => switch (type) {
+    FombokFieldType.phone => FombokPhoneRule.validate(
+      value,
+      locale: resolvedLocaleTag,
+    ),
+    FombokFieldType.postalCode => FombokPostalCodeRule.validate(
+      value,
+      locale: resolvedLocaleTag,
+    ),
+    FombokFieldType.date => FombokDateRule.validate(
+      value,
+      pattern: resolvedDatePattern,
+    ),
+    FombokFieldType.money => FombokMoneyRule.validate(
+      value,
+      currency: resolvedCurrency,
+      scale: resolvedScale,
+    ),
+    _ => validator(value),
+  };
+
   /// Formats [value] for display with the output formatter of the type.
-  String format(Object? value) => outputFormatter(value);
+  String format(Object? value) {
+    if (_dynamicLocale || _dynamicCurrency) {
+      return switch (type) {
+        FombokFieldType.phone => FombokPhoneRule.formatOutput(
+          value,
+          locale: resolvedLocaleTag,
+        ),
+        FombokFieldType.postalCode => FombokPostalCodeRule.formatOutput(
+          value,
+          locale: resolvedLocaleTag,
+        ),
+        FombokFieldType.date => FombokDateRule.formatOutput(
+          value,
+          pattern: resolvedDatePattern,
+        ),
+        FombokFieldType.money => FombokMoneyRule.formatOutput(
+          value,
+          currency: resolvedCurrency,
+          scale: resolvedScale,
+        ),
+        _ => outputFormatter(value),
+      };
+    }
+    return outputFormatter(value);
+  }
 
   /// Formats [raw] as the user types with the input formatter of the type.
-  String formatInput(String raw) => inputFormatter(raw);
+  String formatInput(String raw) {
+    if (_dynamicLocale || _dynamicCurrency) {
+      return switch (type) {
+        FombokFieldType.phone => FombokPhoneRule.formatInput(
+          raw,
+          locale: resolvedLocaleTag,
+        ),
+        FombokFieldType.postalCode => FombokPostalCodeRule.formatInput(
+          raw,
+          locale: resolvedLocaleTag,
+        ),
+        FombokFieldType.date => FombokDateRule.formatInput(
+          raw,
+          pattern: resolvedDatePattern,
+        ),
+        FombokFieldType.money => FombokMoneyRule.formatInput(
+          raw,
+          currency: resolvedCurrency,
+          scale: resolvedScale,
+        ),
+        _ => inputFormatter(raw),
+      };
+    }
+    return inputFormatter(raw);
+  }
 
   /// Parses [raw] to the canonical wire value, or null when incomplete.
-  String? parse(String raw) => parser(raw);
+  String? parse(String raw) {
+    if (_dynamicLocale || _dynamicCurrency) {
+      return switch (type) {
+        FombokFieldType.phone => FombokPhoneRule.parse(
+          raw,
+          locale: resolvedLocaleTag,
+        ),
+        FombokFieldType.postalCode => FombokPostalCodeRule.parse(
+          raw,
+          locale: resolvedLocaleTag,
+        ),
+        FombokFieldType.date => FombokDateRule.parse(
+          raw,
+          pattern: resolvedDatePattern,
+        ),
+        FombokFieldType.money => FombokMoneyRule.parse(
+          raw,
+          currency: resolvedCurrency,
+          scale: resolvedScale,
+        ),
+        _ => parser(raw),
+      };
+    }
+    return parser(raw);
+  }
 
   /// Short readable form naming the registry key and the field type.
   @override

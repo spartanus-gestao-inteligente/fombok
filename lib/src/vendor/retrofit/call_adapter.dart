@@ -47,9 +47,9 @@ abstract class CallAdapter<R, T> {
 /// Future<Result<UserResponse>> fetchData();
 /// ```
 ///
-/// - To apply it to all methods in an Api interface, pass the adapter to `@RestApi`:
+/// - To apply it to all methods in an Api interface, pass the adapter to `@FombokApi`:
 /// ```dart
-/// @RestApi(callAdapter: ResultCallAdapter)
+/// @FombokApi(callAdapter: ResultCallAdapter)
 /// abstract class MyApiService {
 ///   @GET('/data')
 ///   Future<Result<UserResponse>> fetchData();
