@@ -5,6 +5,7 @@
 /// never a silent default.
 library;
 
+import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'fombok_config.dart';
@@ -148,26 +149,42 @@ class FombokConfigParser {
       throw FombokConfigException('$name: "generate" must be a map.');
     }
     _rejectUnknownKeys(value, _generateKeys, '$name: generate');
-    final folder = value['folder'];
-    var folderPath = FombokGenerateSection.defaultFolder;
-    if (folder != null) {
-      if (folder is! String) {
-        throw FombokConfigException(
-          '$name: generate.folder must be a path, found "$folder".',
-        );
-      }
-      folderPath = FombokConfig.normalisePath(folder);
-      if (!folderPath.startsWith('lib/')) {
-        throw FombokConfigException(
-          '$name: generate.folder "$folderPath" must live under lib/, so the '
-          'generated code is importable with a package: URI (decision 0034).',
-        );
-      }
-    }
+    final folder = _generateFolder(value['folder'], name);
     return FombokGenerateSection(
-      folder: folderPath,
+      folder: folder,
       mix: _boolean(value['mix'], '$name: generate.mix', name, fallback: false),
     );
+  }
+
+  /// The output folder of `generate.folder`, validated with the same rule as
+  /// the model paths of decision 0034: relative to the project root, no `..`
+  /// segment, normalized, and inside `lib/`.
+  static String _generateFolder(dynamic value, String name) {
+    if (value == null) {
+      return FombokGenerateSection.defaultFolder;
+    }
+    if (value is! String || value.trim().isEmpty) {
+      throw FombokConfigException(
+        '$name: generate.folder must be a path, found "$value".',
+      );
+    }
+    final raw = value.replaceAll('\\', '/').trim();
+    final folderPath = p.posix.normalize(FombokConfig.normalisePath(raw));
+    if (raw.contains('..') ||
+        folderPath.contains('..') ||
+        folderPath.startsWith('/')) {
+      throw FombokConfigException(
+        '$name: generate.folder "$raw" must be relative to the project root '
+        'and stay inside lib/.',
+      );
+    }
+    if (!folderPath.startsWith('lib/')) {
+      throw FombokConfigException(
+        '$name: generate.folder "$folderPath" must live under lib/, so the '
+        'generated code is importable with a package: URI (decision 0034).',
+      );
+    }
+    return folderPath;
   }
 
   static String _dartPath(dynamic value, String where, String name) {
@@ -223,7 +240,8 @@ class FombokConfigParser {
     for (final entry in value.entries) {
       if (entry.key is! String || entry.value is! String) {
         throw FombokConfigException(
-          '$where entries must be text to text pairs.',
+          '$where entries must be text to text pairs; quote the value as text '
+          'between quotes, for example "pendingPayment": "pending_payment".',
         );
       }
       result[entry.key as String] = entry.value as String;

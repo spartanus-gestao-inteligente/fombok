@@ -139,6 +139,60 @@ classes:
       );
     });
 
+    test('a generate.folder that escapes lib is refused', () {
+      for (final folder in <String>[
+        'lib/../test',
+        '../lib/gen',
+        'lib/gen/../../outside',
+        '/lib/gen',
+        'test/gen',
+      ]) {
+        expect(
+          () => FombokConfigParser.parse('''
+version: 1
+generate:
+  folder: $folder
+'''),
+          throwsA(
+            isA<FombokConfigException>().having(
+              (error) => error.message,
+              'message',
+              contains('generate.folder'),
+            ),
+          ),
+          reason: 'generate.folder "$folder" must be refused',
+        );
+      }
+    });
+
+    test('a generate.folder inside lib is normalized', () {
+      final config = FombokConfigParser.parse('''
+version: 1
+generate:
+  folder: ./lib/gen/./sub
+''');
+      expect(config.generate.folder, 'lib/gen/sub');
+    });
+
+    test('an override value that is not quoted text says to quote it', () {
+      expect(
+        () => FombokConfigParser.parse('''
+version: 1
+classes:
+  - path: lib/a.dart
+    override:
+      pendingPayment: 123
+'''),
+        throwsA(
+          isA<FombokConfigException>().having(
+            (error) => error.message,
+            'message',
+            allOf(contains('quotes'), contains('text')),
+          ),
+        ),
+      );
+    });
+
     test('an empty file explains what to do', () {
       expect(
         () => FombokConfigParser.parse(''),
