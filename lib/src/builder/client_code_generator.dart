@@ -67,7 +67,10 @@ class FombokClientCodeGenerator {
       // The implementation is a public class of its own library, so it is
       // named after the interface it implements.
       final generator = RetrofitGenerator(
-        RetrofitOptions(className: '${client.name}FombokClient'),
+        RetrofitOptions(
+          className: '${client.name}FombokClient',
+          mappedModelTypes: mappableTypes,
+        ),
       );
       final className = '${client.name}FombokClient';
       var generated = generator.generateForAnnotatedElement(

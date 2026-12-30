@@ -23,6 +23,9 @@ dependencies:
   # Flutter library.
   flutter:
     sdk: flutter
+  # Flutter 3.50 moved the Material library to material_ui; the UI entrypoint
+  # consumes it so FombokTextField shares the Material widgets of the app.
+  material_ui: ^1.1.0
   # Consumer build toolchain (decision 0056): the builder entrypoint
   # package:fombok/builder.dart imports these packages inside the consumer's
   # build_runner, so pub must resolve them from the consumer graph.

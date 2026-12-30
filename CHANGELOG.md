@@ -28,7 +28,11 @@ First complete release of Fombok.
   import `package:dio` are reported as manual migration needed.
 - Generated clients route a mapped model request body through the generated
   `toMap()` extension, so `@Body` works with `@RestApi()` on a model that
-  carries no `toJson()` method of its own.
+  carries no `toJson()` method of its own, and the upstream Retrofit warning
+  about the missing `toJson()` is suppressed for Fombok mapped models.
+- The UI entrypoint (`FombokTextField`) consumes `material_ui`, the Material
+  library of Flutter 3.50, so the field shares the Material widgets of a
+  consumer app built with `material_ui`.
 
 ### Data layer
 

@@ -595,6 +595,13 @@ abstract class BodyApi {
       project.writeConfig(entries: const <IsolatedClassEntry>[]);
       final result = await project.generate();
       expect(result.succeeded, isTrue, reason: result.describe);
+      expect(
+        result.output,
+        isNot(contains('must provide a `toJson()` method')),
+        reason:
+            'A Fombok mapped @Body model must not trigger the upstream '
+            'Retrofit warning; Fombok routes it through the generated toMap.',
+      );
       final code = project.generatedText('example__body_client.generated.dart');
       expect(code, contains('final _data = body.toMap();'));
     },

@@ -7,7 +7,7 @@
 /// model; the back end and the database remain the source of truth.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:fombok/src/field/fombok_field_descriptor.dart';
 

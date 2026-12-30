@@ -47,6 +47,7 @@ class RetrofitOptions {
     this.className,
     this.useResult,
     this.formatOutput,
+    this.mappedModelTypes = const <String>{},
   });
 
   RetrofitOptions.fromOptions([BuilderOptions? options])
@@ -60,13 +61,20 @@ class RetrofitOptions {
       useResult =
           (options?.config['use_result']?.toString() ?? 'false') == 'true',
       formatOutput =
-          (options?.config['format_output']?.toString() ?? 'true') == 'true';
+          (options?.config['format_output']?.toString() ?? 'true') == 'true',
+      mappedModelTypes = const <String>{};
 
   final bool? autoCastResponse;
   final bool? emptyRequestBody;
   final String? className;
   final bool? useResult;
   final bool? formatOutput;
+
+  /// Model type names whose mapper lives in a generated Fombok library and
+  /// exposes `toMap()` through an extension, so the body serialization is
+  /// routed by Fombok after generation and the missing `toJson()` warning of
+  /// upstream Retrofit does not apply.
+  final Set<String> mappedModelTypes;
 }
 
 /// Main generator that processes @RestApi annotation and generates implementation code.
@@ -2375,6 +2383,12 @@ if (T != dynamic &&
     }
   }
 
+  /// Whether [type] is a Fombok mapped model with a generated mapper.
+  bool _isFombokMappedType(DartType type) {
+    final name = type.element?.name;
+    return name != null && globalOptions.mappedModelTypes.contains(name);
+  }
+
   /// Generates the request body code block.
   void _generateRequestBody(
     List<Code> blocks,
@@ -2520,10 +2534,12 @@ if (T != dynamic &&
         if (clientAnnotation.parser == retrofit.Parser.MapSerializable) {
           final toMap = ele.lookUpMethod(name: 'toMap', library: ele.library);
           if (toMap == null) {
-            log.warning(
-              '${_displayString(bodyName.type)} must provide a `toMap()` method which return a Map.\n'
-              "It is programmer's responsibility to make sure the ${bodyName.type} is properly serialized",
-            );
+            if (!_isFombokMappedType(bodyName.type)) {
+              log.warning(
+                '${_displayString(bodyName.type)} must provide a `toMap()` method which return a Map.\n'
+                "It is programmer's responsibility to make sure the ${bodyName.type} is properly serialized",
+              );
+            }
             blocks.add(
               declareFinal(
                 dataVar,
@@ -2550,10 +2566,12 @@ if (T != dynamic &&
           }
         } else {
           if (_missingToJson(ele)) {
-            log.warning(
-              '${_displayString(bodyName.type)} must provide a `toJson()` method which return a Map.\n'
-              "It is programmer's responsibility to make sure the ${_displayString(bodyName.type)} is properly serialized",
-            );
+            if (!_isFombokMappedType(bodyName.type)) {
+              log.warning(
+                '${_displayString(bodyName.type)} must provide a `toJson()` method which return a Map.\n'
+                "It is programmer's responsibility to make sure the ${_displayString(bodyName.type)} is properly serialized",
+              );
+            }
             blocks.add(
               declareFinal(
                 dataVar,

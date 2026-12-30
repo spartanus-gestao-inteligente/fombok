@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fombok/fombok.dart';
+
 import 'fombok_generated/fombok_registry.dart';
+
 import 'package:fombok/ui.dart';
 
 import 'models/order_model.dart';
@@ -74,9 +76,9 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Order ${_order.id}').padding(8).backgroundColor(
-              const Color(0xFFF7F2E8),
-            ),
+            Text('Order ${_order.id}')
+                .padding(8)
+                .backgroundColor(const Color(0xFFF7F2E8)),
             Text('Status: $status'),
             Text(
               'Total: ${_order.total?.toWireString() ?? ''} '

@@ -13,7 +13,7 @@
 /// `initialValue` is not parseable.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fombok/fombok.dart' show FombokLocalDate, Money;
 import 'package:fombok/ui.dart';
@@ -747,10 +747,7 @@ void main() {
     testWidgets('CNPJ and postal code ask for the text keyboard', (
       tester,
     ) async {
-      for (final type in [
-        FombokFieldType.cnpj,
-        FombokFieldType.postalCode,
-      ]) {
+      for (final type in [FombokFieldType.cnpj, FombokFieldType.postalCode]) {
         robot = FombokTextFieldRobot(tester);
         await robot.pump(descriptorFor(type, fieldName: type.name));
 
