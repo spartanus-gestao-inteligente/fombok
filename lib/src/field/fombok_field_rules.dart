@@ -304,7 +304,14 @@ abstract final class FombokMoneyRule {
   static String formatOutput(Object? value) {
     if (value == null) return '';
     final wire = value is Money ? value.toWireString() : value.toString();
-    final parsed = Money.parse(wire);
+    final Money parsed;
+    try {
+      parsed = Money.parse(wire);
+    } on FormatException {
+      // Text that is not a plain decimal is shown as given, as every other
+      // output rule does, instead of breaking the field that displays it.
+      return wire;
+    }
     final plain = parsed.toWireString();
     final dot = plain.indexOf('.');
     final whole = dot < 0 ? plain : plain.substring(0, dot);

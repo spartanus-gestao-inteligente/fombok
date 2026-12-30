@@ -59,10 +59,10 @@ class FombokFieldInputFormatter extends TextInputFormatter {
 TextInputType fombokKeyboardTypeFor(FombokFieldDescriptor descriptor) {
   return switch (descriptor.type) {
     FombokFieldType.email => TextInputType.emailAddress,
+    FombokFieldType.phone => TextInputType.phone,
     FombokFieldType.money ||
     FombokFieldType.cpf ||
     FombokFieldType.cnpj ||
-    FombokFieldType.phone ||
     FombokFieldType.postalCode ||
     FombokFieldType.date => TextInputType.number,
     FombokFieldType.text => TextInputType.text,

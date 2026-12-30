@@ -39,7 +39,6 @@ void main() {
 
         expect(robot.keyboardType, TextInputType.phone);
       },
-      skip: true,
     );
 
     // Defect: lib/src/field/fombok_field_rules.dart:304-316,
@@ -58,7 +57,6 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(robot.shownText, 'abc');
       },
-      skip: true,
     );
   });
 

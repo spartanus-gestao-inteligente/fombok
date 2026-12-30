@@ -749,7 +749,7 @@ void main() {
         FombokFieldType.text: TextInputType.text,
         FombokFieldType.cpf: TextInputType.number,
         FombokFieldType.cnpj: TextInputType.number,
-        FombokFieldType.phone: TextInputType.number,
+        FombokFieldType.phone: TextInputType.phone,
         FombokFieldType.email: TextInputType.emailAddress,
         FombokFieldType.postalCode: TextInputType.number,
         FombokFieldType.money: TextInputType.number,
