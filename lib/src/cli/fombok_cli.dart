@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fombok/src/cli/ansi_colors.dart';
 import 'package:fombok/src/cli/build_yaml_merger.dart';
 import 'package:fombok/src/cli/editor_visibility.dart';
 import 'package:fombok/src/cli/generated_artifact_cleaner.dart';
 import 'package:fombok/src/cli/pubspec_editor.dart';
 import 'package:fombok/src/cli/source_reference_cleaner.dart';
+import 'package:fombok/src/cli/watch_formatter.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
@@ -22,6 +24,18 @@ import 'package:path/path.dart' as p;
 /// [command] is the executable followed by its arguments; the future
 /// completes with the exit code of the process.
 typedef FombokToolRunner = Future<int> Function(List<String> command);
+
+/// Runs a long lived tool in the project, streaming its standard output and
+/// standard error lines to the callbacks while the process stays alive.
+///
+/// [command] is the executable followed by its arguments; the future completes
+/// with the exit code of the process when it finally ends.
+typedef FombokWatchRunner =
+    Future<int> Function(
+      List<String> command,
+      void Function(String line) onStdoutLine,
+      void Function(String line) onStderrLine,
+    );
 
 /// Asks a yes or no question and answers false on anything but yes.
 ///
@@ -46,23 +60,30 @@ class FombokCli {
   /// [projectRoot] defaults to the current directory. [out] and [err] are the
   /// output sinks (stdout and stderr by default), [question] asks for
   /// confirmation (stdin by default), [runTool] runs external commands
-  /// ([FombokToolRunner]) and [flutterVersion] and [dartExecutable] inject
-  /// the version and the Dart binary for tests. All seams are optional.
+  /// ([FombokToolRunner]), [watchRunner] streams the watcher process
+  /// ([FombokWatchRunner]) and [flutterVersion] and [dartExecutable] inject
+  /// the version and the Dart binary for tests. [useColors] forces or disables
+  /// ANSI colours; when omitted the terminal and `NO_COLOR` decide. All seams
+  /// are optional.
   FombokCli({
     Directory? projectRoot,
     StringSink? out,
     StringSink? err,
     FombokQuestion? question,
     FombokToolRunner? runTool,
+    FombokWatchRunner? watchRunner,
     String? flutterVersion,
     String? dartExecutable,
+    bool? useColors,
   }) : projectRoot = projectRoot ?? Directory.current,
        _flutterVersion = flutterVersion,
        _dartExecutable = dartExecutable ?? fombokDartExecutable(),
        _out = out ?? stdout,
        _err = err ?? stderr,
        _question = question ?? _askOnStdin,
-       _runTool = runTool ?? _startTool;
+       _runTool = runTool ?? _startTool,
+       _runWatch = watchRunner ?? _startWatchTool,
+       _useColors = useColors;
 
   /// Root folder of the project the CLI operates on.
   final Directory projectRoot;
@@ -71,6 +92,8 @@ class FombokCli {
   final StringSink _err;
   final FombokQuestion _question;
   final FombokToolRunner _runTool;
+  final FombokWatchRunner _runWatch;
+  final bool? _useColors;
 
   /// Injectable Flutter version of the floor check (decisions 0054 and 0036).
   final String? _flutterVersion;
@@ -416,7 +439,47 @@ Usage:
     _out.writeln(
       'Starting the watcher. Keep this terminal open; Control C ends it.',
     );
-    return _runTool([_dartExecutable, 'run', 'build_runner', 'watch']);
+    final colors = _useColors != null
+        ? FombokAnsi(enabled: _useColors)
+        : FombokAnsi.resolve(
+            isTerminal:
+                identical(_out, stdout) &&
+                stdout.hasTerminal &&
+                stdout.supportsAnsiEscapes,
+          );
+    final formatter = FombokWatchFormatter(
+      out: _out,
+      err: _err,
+      colors: colors,
+      snapshot: () => fombokSnapshotGeneratedFiles(
+        projectRoot: projectRoot.path,
+        generatedFolder: config.generate.folder,
+      ),
+      isErrorLocation: _errorLocationExists,
+    );
+    return _runWatch(
+      [_dartExecutable, 'run', 'build_runner', 'watch'],
+      formatter.addStdoutLine,
+      formatter.addStderrLine,
+    );
+  }
+
+  /// Whether [path] exists in the project and has [line]. Used by the watcher
+  /// formatter to prefer the diagnostic of the real saved file.
+  bool _errorLocationExists(String path, int? line) {
+    final file = File(p.join(projectRoot.path, path));
+    if (!file.existsSync()) {
+      return false;
+    }
+    if (line == null) {
+      return true;
+    }
+    try {
+      final lines = file.readAsLinesSync().length;
+      return line >= 1 && line <= lines + 1;
+    } on Object {
+      return true;
+    }
   }
 
   void _reportConfig(FombokProjectConfig resolved) {
@@ -654,5 +717,28 @@ Usage:
       mode: ProcessStartMode.inheritStdio,
     );
     return process.exitCode;
+  }
+
+  static Future<int> _startWatchTool(
+    List<String> command,
+    void Function(String line) onStdoutLine,
+    void Function(String line) onStderrLine,
+  ) async {
+    final process = await Process.start(
+      command.first,
+      command.skip(1).toList(),
+    );
+    final stdoutDone = process.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .forEach(onStdoutLine);
+    final stderrDone = process.stderr
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .forEach(onStderrLine);
+    final code = await process.exitCode;
+    await stdoutDone;
+    await stderrDone;
+    return code;
   }
 }

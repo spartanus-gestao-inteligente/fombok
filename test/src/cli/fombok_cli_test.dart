@@ -29,6 +29,7 @@ void main() {
     required StringBuffer err,
     bool confirm = true,
     String flutterVersion = FombokVersions.minFlutter,
+    FombokWatchRunner? watchRunner,
   }) => FombokCli(
     projectRoot: project,
     out: out,
@@ -38,6 +39,12 @@ void main() {
       commands.add(command);
       return 0;
     },
+    watchRunner:
+        watchRunner ??
+        (command, onStdoutLine, onStderrLine) async {
+          commands.add(command);
+          return 0;
+        },
     flutterVersion: flutterVersion,
   );
 
@@ -724,6 +731,81 @@ generated_files_visible: true
     expect(
       settings.existsSync() ? settings.readAsStringSync() : '',
       isNot(contains('"lib/fombok_generated": true')),
+    );
+  });
+
+  test('start streams and formats the watcher output', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync("""
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^1.0.0
+""");
+    final model = File(p.join(project.path, 'lib', 'user_model.dart'));
+    model.parent.createSync(recursive: true);
+    model.writeAsStringSync(
+      'class UserModel {\n'
+      '  UserModel({required this.id});\n'
+      '  final String id;\n'
+      '}\n',
+    );
+    File(p.join(project.path, 'fombok.yaml')).writeAsStringSync("""
+version: 1
+classes:
+  - path: lib/user_model.dart
+exclude: []
+generate:
+  folder: lib/fombok_generated
+  mix: false
+generated_files_visible: false
+""");
+    final out = StringBuffer();
+    final err = StringBuffer();
+    final code = await cli(
+      out: out,
+      err: err,
+      watchRunner: (command, onStdoutLine, onStderrLine) async {
+        commands.add(command);
+        onStdoutLine('Built with build_runner/aot in 1s; wrote 1 outputs.');
+        onStdoutLine('Starting build #2.');
+        onStdoutLine('  0s fombok:fombok_source on 3 inputs: 1 output');
+        final generated = File(
+          p.join(
+            project.path,
+            'lib',
+            'fombok_generated',
+            'models',
+            'user.generated.dart',
+          ),
+        );
+        generated.parent.createSync(recursive: true);
+        generated.writeAsStringSync('// generated\n');
+        onStdoutLine('Built with build_runner/aot in 0s; wrote 2 outputs.');
+        onStdoutLine('Starting build #3.');
+        onStdoutLine('E fombok:fombok_source on lib/user_model.dart:');
+        onStdoutLine('  4:1: Expected an identifier.');
+        onStdoutLine(
+          'Failed to build with build_runner/aot in 0s; wrote 0 outputs.',
+        );
+        return 0;
+      },
+    ).run(['start']);
+
+    expect(code, 0);
+    expect(commands, [
+      [dart, 'run', 'build_runner', 'watch'],
+    ]);
+    final text = out.toString();
+    expect(text, contains('Built with build_runner/aot in 1s'));
+    expect(text, contains('Generating...'));
+    expect(text, contains('Generated 1 file:'));
+    expect(text, contains('lib/fombok_generated/models/user.generated.dart'));
+    expect(text, isNot(contains('\x1b[')));
+    expect(text, isNot(contains('fombok:fombok_source')));
+    expect(
+      err.toString().trim(),
+      'Error in lib/user_model.dart:4: Expected an identifier.',
     );
   });
 }

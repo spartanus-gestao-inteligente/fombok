@@ -61,6 +61,25 @@ Control C ends the watcher; there is no stop command. The generated code lives
 in `lib/fombok_generated/` and the application imports only
 `lib/fombok_generated/fombok_registry.dart`.
 
+### Watcher output
+
+`fombok start` streams the output of `build_runner watch` through the Fombok
+watcher formatter (decision 0076). The first compilation keeps the current
+output and status lines. After that, every save produces a short event:
+
+- yellow `Generating...` when the rebuild starts;
+- green `Generated 3 files:` followed by the list of generated files (or
+  `No files changed.` when nothing was written);
+- red `Error in lib/models/user.dart:14: Expected an identifier.` when the
+  saved file is incomplete, with the file and line of the error and without
+  the stack trace. The watcher stays alive after the error and the next save
+  is formatted the same way.
+
+The ANSI colours are emitted only when standard output is a real terminal with
+ANSI support and `NO_COLOR` is absent or empty. Redirected output, tests and
+other non TTY sinks receive plain text. `fombok start -g` keeps its normal
+first generation pass output.
+
 The CLI asks for confirmation before changing a project where Fombok is absent
 (or where the replaced libraries are present), and it runs `pub` and
 `build_runner` with the Dart executable of the Flutter SDK that is running it,

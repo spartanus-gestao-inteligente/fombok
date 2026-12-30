@@ -4,6 +4,16 @@
 
 ### Corrections from the usertest review
 
+- Decision 0076: watcher output formatting. `fombok start` reads the child
+  `build_runner watch` process as a stream and prints a short yellow
+  `Generating...` line on each save, a green summary listing the generated
+  files when the rebuild succeeds, and one red `Error in path:line: message`
+  summary when the saved file is broken. The watcher stays alive after an
+  error. The first compilation and `fombok start -g` keep their current
+  output; ANSI colours are used only on a TTY with ANSI support and respect
+  `NO_COLOR`. Unit tests cover the parser, the formatter, the snapshot of the
+  generated files and the CLI streaming path.
+
 - Decision 0075: the HTTP client annotation is named `FombokApi` (`@FombokApi()`)
   and replaces `RestApi` with no alias. The vendored generator, the client code
   generator, the analyzer discovery and the source reference cleaner recognize
