@@ -1,0 +1,17 @@
+# Unified social credit code, GB 32100-2015, 18 characters
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+91350100M000100Y43     | valid, check character 3 | valid=true parse="91350100M000100Y43" format="91350100M000100Y43" mask="91350100M000100Y43"
+91350100m000100y43     | valid, lowercase accepted | valid=true parse="91350100M000100Y43" format="91350100M000100Y43" mask="91350100M000100Y43"
+91110000100000000R     | valid, registration authority 91, check R | valid=true parse="91110000100000000R" format="91110000100000000R" mask="91110000100000000R"
+91350100M000100Y44     | invalid, check character is 3 | valid=false parse=null format="91350100M000100Y44" mask="91350100M000100Y44"
+91350100I000100Y43     | invalid, I is not in the 31 character alphabet | valid=false parse=null format="91350100I000100Y43" mask="91350100I000100Y43"
+91350100O000100Y43     | invalid, O is not in the alphabet | valid=false parse=null format="91350100O000100Y43" mask="91350100O000100Y43"
+91350100S000100Y43     | invalid, S is not in the alphabet | valid=false parse=null format="91350100S000100Y43" mask="91350100S000100Y43"
+91350100V000100Y43     | invalid, V is not in the alphabet | valid=false parse=null format="91350100V000100Y43" mask="91350100V000100Y43"
+91350100Z000100Y43     | invalid, Z is not in the alphabet | valid=false parse=null format="91350100Z000100Y43" mask="91350100Z000100Y43"
+91350100M000100Y4      | invalid, seventeen characters | valid=false parse=null format="91350100M000100Y4" mask="91350100M000100Y4"
+91350100M000100Y433    | invalid, nineteen characters | valid=false parse=null format="91350100M000100Y433" mask="91350100M000100Y43"
+91A50100M000100Y43     | invalid, division code of positions 3 to 8 must be digits | valid=false parse=null format="91A50100M000100Y43" mask="91A50100M000100Y43"
+91350100-M000100Y43    | valid, separators ignored | valid=true parse="91350100M000100Y43" format="91350100M000100Y43" mask="91350100M000100Y43"
+                       | invalid, empty         | valid=false parse=null format="" mask=""

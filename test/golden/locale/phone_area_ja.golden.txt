@@ -1,0 +1,6 @@
+# Area code of ja, derived from the national formatting pattern of the metadata
+# number | expected | areaCode / ddd / nationalNumber
+
+03-1234-5678           | area 3, Tokyo, the area code without the trunk 0 | areaCode=3 ddd=3 nationalNumber=312345678
+090-1234-5678          | area 90, mobile prefix without the trunk 0 | areaCode=90 ddd=90 nationalNumber=9012345678
+0120-123-456           | area 120, toll free without the trunk 0 | areaCode=120 ddd=120 nationalNumber=120123456

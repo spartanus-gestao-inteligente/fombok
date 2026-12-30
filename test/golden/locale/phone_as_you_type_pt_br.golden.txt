@@ -1,0 +1,5 @@
+# FombokPhoneNumber.formatAsYouType for pt-BR, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
+11987654321            | 1, (11), (11) 9 and so on up to (11) 98765-4321 | 1 > (11) > (11) 9 > (11) 98 > (11) 987 > (11) 9876 > (11) 98765 > (11) 98765-4 > (11) 98765-43 > (11) 98765-432 > (11) 98765-4321
+1134567890             | landline, (11) 3456-7890 | 1 > (11) > (11) 3 > (11) 34 > (11) 345 > (11) 3456 > (11) 3456-7 > (11) 3456-78 > (11) 3456-789 > (11) 3456-7890

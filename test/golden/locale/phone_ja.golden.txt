@@ -1,0 +1,13 @@
+# FombokPhoneNumber.tryParse and isValid for ja (Google libphonenumber PhoneNumberMetadata.xml (Apache 2.0) through the phone_numbers_parser port pruned to BR, US, ES, FR, JP and CN)
+# input | expected by the numbering plan and the metadata | parse: ddi / area / national / international / e164
+
+090-1234-5678          | valid mobile, 090      | ddi=81 area=90 ddd=90 national="090-1234-5678" international="+81 90-1234-5678" e164=+819012345678
+09012345678            | valid mobile, raw digits | ddi=81 area=90 ddd=90 national="090-1234-5678" international="+81 90-1234-5678" e164=+819012345678
++81 90 1234 5678       | valid mobile, international form | ddi=81 area=90 ddd=90 national="090-1234-5678" international="+81 90-1234-5678" e164=+819012345678
+03-1234-5678           | valid fixed line, Tokyo, area code 3 | ddi=81 area=3 ddd=3 national="03-1234-5678" international="+81 3-1234-5678" e164=+81312345678
+0120-123-456           | valid toll free, area code 120 | ddi=81 area=120 ddd=120 national="0120-123-456" international="+81 120-123-456" e164=+81120123456
+050-1234-5678          | valid voice over IP, 050 | ddi=81 area=50 ddd=50 national="050-1234-5678" international="+81 50-1234-5678" e164=+815012345678
+0901234567             | invalid, ten digits for a mobile, which needs eleven | null
+01234567890            | invalid, area code 01 does not exist | null
++55 11 98765-4321      | invalid, a Brazilian number | null
+<empty>                | invalid, empty         | null

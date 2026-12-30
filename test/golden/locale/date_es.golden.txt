@@ -1,0 +1,6 @@
+# FombokDateOnly.tryParse and format for es, pattern dd/MM/yyyy
+# input | expected by the calendar and the locale pattern | parse / format / toString
+
+31/12/2026             | valid, day first       | parse="31/12/2026" iso=2026-12-31 valid=true
+2026-12-31             | valid, ISO-8601 is accepted | parse="31/12/2026" iso=2026-12-31 valid=true
+29/02/2026             | invalid, not a leap year | parse=null

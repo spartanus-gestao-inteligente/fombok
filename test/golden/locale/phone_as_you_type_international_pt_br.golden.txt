@@ -1,0 +1,5 @@
+# FombokPhoneNumber.formatAsYouType for pt-BR, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
++5511987654321         | +, +5, +55, +55 1 and so on up to +55 11 98765-4321 | + > +5 > +55 > +55 1 > +55 11 > +55 11 9 > +55 11 98 > +55 11 987 > +55 11 9876 > +55 11 98765 > +55 11 98765-4 > +55 11 98765-43 > +55 11 98765-432 > +55 11 98765-4321
++55                    | the calling code alone is shown as +55 | + > +5 > +55

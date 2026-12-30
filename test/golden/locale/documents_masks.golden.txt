@@ -1,0 +1,14 @@
+# Typing mask of every document, one character at a time
+# document | what | mask after each character
+
+cpf                    | mask after each character | 5 > 52 > 529 > 529.9 > 529.98 > 529.982 > 529.982.2 > 529.982.24 > 529.982.247 > 529.982.247-2 > 529.982.247-25
+cnpj alphanumeric      | mask after each character | 1 > 12 > 12.A > 12.AB > 12.ABC > 12.ABC.3 > 12.ABC.34 > 12.ABC.345 > 12.ABC.345/0 > 12.ABC.345/01 > 12.ABC.345/01D > 12.ABC.345/01DE > 12.ABC.345/01DE-3 > 12.ABC.345/01DE-35
+cnpj numeric           | mask after each character | 1 > 11 > 11.2 > 11.22 > 11.222 > 11.222.3 > 11.222.33 > 11.222.333 > 11.222.333/0 > 11.222.333/00 > 11.222.333/000 > 11.222.333/0001 > 11.222.333/0001-8 > 11.222.333/0001-81
+ssn                    | mask after each character | 4 > 40 > 401 > 401-0 > 401-01 > 401-01-0 > 401-01-00 > 401-01-000 > 401-01-0001
+ein                    | mask after each character | 1 > 12 > 12-3 > 12-34 > 12-345 > 12-3456 > 12-34567 > 12-345678 > 12-3456789
+dni                    | mask after each character | 1 > 12 > 123 > 1234 > 12345 > 123456 > 1234567 > 12345678 > 12345678-Z
+nie                    | mask after each character | X > X1 > X12 > X123 > X1234 > X12345 > X123456 > X1234567 > X1234567-L
+siren                  | mask after each character | 7 > 73 > 732 > 732 8 > 732 82 > 732 829 > 732 829 3 > 732 829 32 > 732 829 320
+siret                  | mask after each character | 7 > 73 > 732 > 732 8 > 732 82 > 732 829 > 732 829 3 > 732 829 32 > 732 829 320 > 732 829 320 0 > 732 829 320 00 > 732 829 320 000 > 732 829 320 0007 > 732 829 320 00074
+corporate number       | mask after each character | 7 > 70 > 700 > 7000 > 70000 > 700001 > 7000012 > 70000120 > 700001205 > 7000012050 > 70000120500 > 700001205000 > 7000012050002
+unified social credit code | mask after each character | 9 > 91 > 913 > 9135 > 91350 > 913501 > 9135010 > 91350100 > 91350100M > 91350100M0 > 91350100M00 > 91350100M000 > 91350100M0001 > 91350100M00010 > 91350100M000100 > 91350100M000100Y > 91350100M000100Y4 > 91350100M000100Y43

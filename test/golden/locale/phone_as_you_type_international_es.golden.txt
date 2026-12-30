@@ -1,0 +1,4 @@
+# FombokPhoneNumber.formatAsYouType for es, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
++34612345678           | +, +3, +34, +34 6 and so on up to +34 612 34 56 78 | + > +3 > +34 > +34 6 > +34 61 > +34 612 > +34 612 3 > +34 612 34 > +34 612 34 5 > +34 612 34 56 > +34 612 34 56 7 > +34 612 34 56 78

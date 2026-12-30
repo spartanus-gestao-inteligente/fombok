@@ -1,0 +1,14 @@
+# SIREN, INSEE, nine digits with a Luhn key
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+732 829 320            | valid, Luhn key of the example 73282932 is 0 | valid=true parse="732829320" format="732 829 320" mask="732 829 320"
+732829320              | valid, unmasked        | valid=true parse="732829320" format="732 829 320" mask="732 829 320"
+422 260 208            | valid, INSEE example of a SIREN | valid=true parse="422260208" format="422 260 208" mask="422 260 208"
+552 100 554            | valid, La Poste SIREN passes Luhn | valid=true parse="552100554" format="552 100 554" mask="552 100 554"
+000 000 000            | valid, all zeros pass Luhn, existence is not checked | valid=true parse="000000000" format="000 000 000" mask="000 000 000"
+732 829 321            | invalid, Luhn key wrong | valid=false parse=null format="732 829 321" mask="732 829 321"
+123 456 789            | invalid, fails Luhn    | valid=false parse=null format="123 456 789" mask="123 456 789"
+732 829 32             | invalid, eight digits  | valid=false parse=null format="73282932" mask="732 829 32"
+732 829 3200           | invalid, ten digits    | valid=false parse=null format="7328293200" mask="732 829 320"
+732 829 32A            | invalid, letter        | valid=false parse=null format="73282932" mask="732 829 32"
+                       | invalid, empty         | valid=false parse=null format="" mask=""

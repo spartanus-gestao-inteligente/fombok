@@ -1,0 +1,4 @@
+# FombokPhoneNumber.formatAsYouType for ja, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
++819012345678          | +, +8, +81, +81 9 and so on up to +81 90-1234-5678 | + > +8 > +81 > +81 9 > +81 90 > +81 90-1 > +81 90-12 > +81 90-123 > +81 90-1234 > +81 90-1234-5 > +81 90-1234-56 > +81 90-1234-567 > +81 90-1234-5678

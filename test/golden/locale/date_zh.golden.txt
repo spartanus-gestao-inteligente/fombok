@@ -1,0 +1,9 @@
+# FombokDateOnly.tryParse and format for zh, pattern yyyy-MM-dd
+# input | expected by the calendar and the locale pattern | parse / format / toString
+
+2026-12-31             | valid, year first with hyphens, the pattern itself | parse="2026-12-31" iso=2026-12-31 valid=true
+2026/12/31             | invalid, separator is a hyphen in zh | parse=null
+2026-02-29             | invalid, not a leap year | parse=null
+2024-02-29             | valid, leap year       | parse="2024-02-29" iso=2024-02-29 valid=true
+2026-13-01             | invalid, month 13      | parse=null
+31/12/2026             | invalid, the Chinese pattern starts with the year | parse=null

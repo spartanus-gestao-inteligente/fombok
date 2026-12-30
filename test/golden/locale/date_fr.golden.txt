@@ -1,0 +1,6 @@
+# FombokDateOnly.tryParse and format for fr, pattern dd/MM/yyyy
+# input | expected by the calendar and the locale pattern | parse / format / toString
+
+31/12/2026             | valid, day first       | parse="31/12/2026" iso=2026-12-31 valid=true
+2026-12-31             | valid, ISO-8601 is accepted | parse="31/12/2026" iso=2026-12-31 valid=true
+31/06/2026             | invalid, June has 30 days | parse=null

@@ -1,0 +1,23 @@
+# CNPJ, Receita Federal do Brasil, numeric and alphanumeric of 2026
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+11.222.333/0001-81     | valid, numeric, check digits 8 and 1 | valid=true parse="11222333000181" format="11.222.333/0001-81" mask="11.222.333/0001-81"
+11222333000181         | valid, numeric, unmasked | valid=true parse="11222333000181" format="11.222.333/0001-81" mask="11.222.333/0001-81"
+00.000.000/0001-91     | valid, numeric, leading zeros | valid=true parse="00000000000191" format="00.000.000/0001-91" mask="00.000.000/0001-91"
+12.ABC.345/01DE-35     | valid, FAQ worked example | valid=true parse="12ABC34501DE35" format="12.ABC.345/01DE-35" mask="12.ABC.345/01DE-35"
+12abc34501de35         | valid, lowercase accepted and upper cased | valid=true parse="12ABC34501DE35" format="12.ABC.345/01DE-35" mask="12.ABC.345/01DE-35"
+12ABC34501DE35         | valid, unmasked alphanumeric | valid=true parse="12ABC34501DE35" format="12.ABC.345/01DE-35" mask="12.ABC.345/01DE-35"
+AA.345.678/000A-29     | valid, FAQ question 23 example 2 | valid=true parse="AA345678000A29" format="AA.345.678/000A-29" mask="AA.345.678/000A-29"
+12.345.678/000A-08     | valid, FAQ question 23 example 3 | valid=true parse="12345678000A08" format="12.345.678/000A-08" mask="12.345.678/000A-08"
+12.ABC.345/01DE-36     | invalid, second check digit wrong | valid=false parse=null format="12.ABC.345/01DE-36" mask="12.ABC.345/01DE-36"
+12.ABC.345/01DE-25     | invalid, first check digit wrong | valid=false parse=null format="12.ABC.345/01DE-25" mask="12.ABC.345/01DE-25"
+AA.345.678/0003-29     | invalid, FAQ example 1 has wrong check digits, they are 86 | valid=false parse=null format="AA.345.678/0003-29" mask="AA.345.678/0003-29"
+AA.345.678/0003-86     | valid, corrected FAQ example 1 | valid=true parse="AA345678000386" format="AA.345.678/0003-86" mask="AA.345.678/0003-86"
+00.000.000/E08G-12     | valid, leading zeros with letters in the branch | valid=true parse="00000000E08G12" format="00.000.000/E08G-12" mask="00.000.000/E08G-12"
+12.ABC.345/01DE-A5     | invalid, check digits are numeric only | valid=false parse=null format="12.ABC.345/01DE-A5" mask="12.ABC.345/01DE-5"
+12.ABC.345/01DE-3      | invalid, thirteen characters | valid=false parse=null format="12ABC34501DE3" mask="12.ABC.345/01DE-3"
+11.222.333/0001-80     | invalid, numeric, second check digit wrong | valid=false parse=null format="11.222.333/0001-80" mask="11.222.333/0001-80"
+11.111.111/1111-11     | invalid, one repeated digit | valid=false parse=null format="11.111.111/1111-11" mask="11.111.111/1111-11"
+00.000.000/0000-00     | invalid, one repeated digit | valid=false parse=null format="00.000.000/0000-00" mask="00.000.000/0000-00"
+12 ABC 345 01DE 35     | valid, separators ignored | valid=true parse="12ABC34501DE35" format="12.ABC.345/01DE-35" mask="12.ABC.345/01DE-35"
+                       | invalid, empty         | valid=false parse=null format="" mask=""

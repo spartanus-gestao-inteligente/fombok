@@ -1,0 +1,6 @@
+# Area code of es, derived from the national formatting pattern of the metadata
+# number | expected | areaCode / ddd / nationalNumber
+
+612 34 56 78           | area 612, mobile prefix | areaCode=612 ddd=612 nationalNumber=612345678
+912 345 678            | area 912, fixed line of Madrid | areaCode=912 ddd=912 nationalNumber=912345678
+800 123 456            | area 800, toll free prefix | areaCode=800 ddd=800 nationalNumber=800123456

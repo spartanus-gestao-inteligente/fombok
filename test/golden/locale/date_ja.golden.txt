@@ -1,0 +1,8 @@
+# FombokDateOnly.tryParse and format for ja, pattern yyyy/MM/dd
+# input | expected by the calendar and the locale pattern | parse / format / toString
+
+2026/12/31             | valid, year first with slashes | parse="2026/12/31" iso=2026-12-31 valid=true
+2026-12-31             | valid, ISO-8601 is accepted | parse="2026/12/31" iso=2026-12-31 valid=true
+2026/1/5               | valid, single digit month and day | parse="2026/01/05" iso=2026-01-05 valid=true
+31/12/2026             | invalid, the Japanese pattern starts with the year | parse=null
+2026/13/01             | invalid, month 13      | parse=null

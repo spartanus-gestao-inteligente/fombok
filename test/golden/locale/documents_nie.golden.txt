@@ -1,0 +1,16 @@
+# NIE, Ministerio del Interior, X, Y and Z replaced by 0, 1 and 2
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+X1234567L              | valid, 01234567 mod 23 is 16, letter L | valid=true parse="X1234567L" format="X1234567-L" mask="X1234567-L"
+x1234567l              | valid, lowercase accepted | valid=true parse="X1234567L" format="X1234567-L" mask="X1234567-L"
+Y1234567X              | valid, 11234567 mod 23 is 11, letter X | valid=true parse="Y1234567X" format="Y1234567-X" mask="Y1234567-X"
+Z1234567R              | valid, 21234567 mod 23 is 1, letter R | valid=true parse="Z1234567R" format="Z1234567-R" mask="Z1234567-R"
+X0000000T              | valid, 0 mod 23 is 0, letter T | valid=true parse="X0000000T" format="X0000000-T" mask="X0000000-T"
+Y0000000Z              | valid, 10000000 mod 23 is 14, letter Z | valid=true parse="Y0000000Z" format="Y0000000-Z" mask="Y0000000-Z"
+Z0000001Y              | valid, 20000001 mod 23 is 17, letter Y | valid=true parse="Z0000001Y" format="Z0000001-Y" mask="Z0000001-Y"
+X1234567A              | invalid, control letter of X1234567 is L | valid=false parse=null format="X1234567-A" mask="X1234567-A"
+W1234567L              | invalid, prefix must be X, Y or Z | valid=false parse=null format="W1234567-L" mask="1234567-L"
+12345678Z              | invalid, that is the DNI shape | valid=false parse=null format="12345678-Z" mask="1234567-Z"
+X123456L               | invalid, six digits    | valid=false parse=null format="X123456L" mask="X123456"
+X12345670              | invalid, no control letter | valid=false parse=null format="X1234567-0" mask="X1234567"
+                       | invalid, empty         | valid=false parse=null format="" mask=""

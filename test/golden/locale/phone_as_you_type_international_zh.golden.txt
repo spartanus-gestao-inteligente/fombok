@@ -1,0 +1,4 @@
+# FombokPhoneNumber.formatAsYouType for zh, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
++8613800138000         | +, +8, +86, +86 1 and so on up to +86 138 0013 8000 | + > +8 > +86 > +86 1 > +86 13 > +86 138 > +86 138 0 > +86 138 00 > +86 138 001 > +86 138 0013 > +86 138 0013 8 > +86 138 0013 80 > +86 138 0013 800 > +86 138 0013 8000

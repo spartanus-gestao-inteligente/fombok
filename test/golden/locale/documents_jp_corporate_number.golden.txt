@@ -1,0 +1,13 @@
+# Corporate number, National Tax Agency of Japan, 13 digits
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+7000012050002          | valid, National Tax Agency example, check digit 7 | valid=true parse="7000012050002" format="7000012050002" mask="7000012050002"
+7010401089914          | valid, check digit 7   | valid=true parse="7010401089914" format="7010401089914" mask="7010401089914"
+1180301018771          | valid, check digit 1   | valid=true parse="1180301018771" format="1180301018771" mask="1180301018771"
+90000000000            | invalid, eleven digits | valid=false parse=null format="90000000000" mask="90000000000"
+0000000000000          | invalid, check digit is never 0 | valid=false parse=null format="0000000000000" mask="0000000000000"
+8000012050002          | invalid, check digit of 000012050002 is 7 | valid=false parse=null format="8000012050002" mask="8000012050002"
+700001205000           | invalid, twelve digits | valid=false parse=null format="700001205000" mask="700001205000"
+70000120500021         | invalid, fourteen digits | valid=false parse=null format="70000120500021" mask="7000012050002"
+700001205000A          | invalid, letter        | valid=false parse=null format="700001205000" mask="700001205000"
+                       | invalid, empty         | valid=false parse=null format="" mask=""

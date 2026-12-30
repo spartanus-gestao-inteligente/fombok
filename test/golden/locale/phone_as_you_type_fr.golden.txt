@@ -1,0 +1,6 @@
+# FombokPhoneNumber.formatAsYouType for fr, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
+0611223344             | 0, 06, 06 1 and so on up to 06 11 22 33 44 | 0 > 06 > 06 1 > 06 11 > 06 11 2 > 06 11 22 > 06 11 22 3 > 06 11 22 33 > 06 11 22 33 4 > 06 11 22 33 44
+0142685300             | fixed line, 0, 1, 01 4 and so on up to 01 42 68 53 00 | 0 > 1 > 01 4 > 01 42 > 01 42 6 > 01 42 68 > 01 42 68 5 > 01 42 68 53 > 01 42 68 53 0 > 01 42 68 53 00
+0756123456             | mobile in the 07 range, 07 56 12 34 56 | 0 > 07 > 07 5 > 07 56 > 07 56 1 > 07 56 12 > 07 56 12 3 > 07 56 12 34 > 07 56 12 34 5 > 07 56 12 34 56

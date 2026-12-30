@@ -1,0 +1,14 @@
+# FombokPhoneNumber.tryParse and isValid for zh (Google libphonenumber PhoneNumberMetadata.xml (Apache 2.0) through the phone_numbers_parser port pruned to BR, US, ES, FR, JP and CN)
+# input | expected by the numbering plan and the metadata | parse: ddi / area / national / international / e164
+
+138 0013 8000          | valid mobile, 11 digits | ddi=86 area=138 ddd=138 national="138 0013 8000" international="+86 138 0013 8000" e164=+8613800138000
+13800138000            | valid mobile, raw digits | ddi=86 area=138 ddd=138 national="138 0013 8000" international="+86 138 0013 8000" e164=+8613800138000
++86 138 0013 8000      | valid mobile, international form | ddi=86 area=138 ddd=138 national="138 0013 8000" international="+86 138 0013 8000" e164=+8613800138000
+010-12345678           | valid fixed line, Beijing, area code 10 | ddi=86 area=10 ddd=10 national="010 1234 5678" international="+86 10 1234 5678" e164=+861012345678
+21-12345678            | valid fixed line, Shanghai, area code 21 without the trunk 0 | ddi=86 area=21 ddd=21 national="021 1234 5678" international="+86 21 1234 5678" e164=+862112345678
+021-12345678           | valid fixed line, Shanghai, with the trunk 0 | ddi=86 area=21 ddd=21 national="021 1234 5678" international="+86 21 1234 5678" e164=+862112345678
+1380013800             | invalid, ten digits    | null
+23800138000            | invalid, a mobile cannot start by 2 | null
+95000                  | invalid, five digits   | null
++55 11 98765-4321      | invalid, a Brazilian number | null
+<empty>                | invalid, empty         | null

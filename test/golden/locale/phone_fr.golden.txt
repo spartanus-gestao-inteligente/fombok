@@ -1,0 +1,17 @@
+# FombokPhoneNumber.tryParse and isValid for fr (Google libphonenumber PhoneNumberMetadata.xml (Apache 2.0) through the phone_numbers_parser port pruned to BR, US, ES, FR, JP and CN)
+# input | expected by the numbering plan and the metadata | parse: ddi / area / national / international / e164
+
+06 11 22 33 44         | valid mobile, starts by 06 | ddi=33 area=6 ddd=6 national="06 11 22 33 44" international="+33 6 11 22 33 44" e164=+33611223344
+0611223344             | valid mobile, raw digits | ddi=33 area=6 ddd=6 national="06 11 22 33 44" international="+33 6 11 22 33 44" e164=+33611223344
++33 6 11 22 33 44      | valid mobile, international form | ddi=33 area=6 ddd=6 national="06 11 22 33 44" international="+33 6 11 22 33 44" e164=+33611223344
+0033611223344          | valid mobile, international prefix 00 | ddi=33 area=6 ddd=6 national="06 11 22 33 44" international="+33 6 11 22 33 44" e164=+33611223344
+01 42 68 53 00         | valid fixed line, Ile-de-France, starts by 01 | ddi=33 area=142 ddd=142 national="01 42 68 53 00" international="+33 1 42 68 53 00" e164=+33142685300
+0142685300             | valid fixed line, raw digits | ddi=33 area=142 ddd=142 national="01 42 68 53 00" international="+33 1 42 68 53 00" e164=+33142685300
+09 12 34 56 78         | valid voice over IP, starts by 09 | ddi=33 area=912 ddd=912 national="09 12 34 56 78" international="+33 9 12 34 56 78" e164=+33912345678
+07 56 12 34 56         | valid mobile in the 07 range opened by Arcep in 2010 | ddi=33 area=7 ddd=7 national="07 56 12 34 56" international="+33 7 56 12 34 56" e164=+33756123456
++33 7 56 12 34 56      | valid mobile in the 07 range, international form | ddi=33 area=7 ddd=7 national="07 56 12 34 56" international="+33 7 56 12 34 56" e164=+33756123456
+07 11 22 33 44         | invalid, the 0711 block is not assigned by Arcep, which the metadata reflects | null
+061122334              | invalid, nine digits   | null
+00 11 22 33 44         | invalid, a number cannot start by 00 | null
++55 11 98765-4321      | invalid, a Brazilian number | null
+<empty>                | invalid, empty         | null

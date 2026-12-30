@@ -1,0 +1,17 @@
+# DNI, Ministerio del Interior, control letter modulo 23
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+12345678Z              | valid, 12345678 mod 23 is 14, letter Z | valid=true parse="12345678Z" format="12345678-Z" mask="12345678-Z"
+12345678z              | valid, lowercase letter accepted | valid=true parse="12345678Z" format="12345678-Z" mask="12345678-Z"
+12345678-Z             | valid, hyphen ignored  | valid=true parse="12345678Z" format="12345678-Z" mask="12345678-Z"
+00000000T              | valid, 0 mod 23 is 0, letter T | valid=true parse="00000000T" format="00000000-T" mask="00000000-T"
+00000001R              | valid, 1 mod 23 is 1, letter R | valid=true parse="00000001R" format="00000001-R" mask="00000001-R"
+00000022E              | valid, 22 mod 23 is 22, letter E | valid=true parse="00000022E" format="00000022-E" mask="00000022-E"
+00000023T              | valid, 23 mod 23 is 0, letter T | valid=true parse="00000023T" format="00000023-T" mask="00000023-T"
+99999999R              | valid, 99999999 mod 23 is 1, letter R | valid=true parse="99999999R" format="99999999-R" mask="99999999-R"
+12345678A              | invalid, control letter of 12345678 is Z | valid=false parse=null format="12345678-A" mask="12345678-A"
+1234567Z               | invalid, seven digits  | valid=false parse=null format="1234567Z" mask="1234567"
+123456789Z             | invalid, nine digits   | valid=false parse=null format="123456789Z" mask="12345678-Z"
+123456781              | invalid, no control letter | valid=false parse=null format="12345678-1" mask="12345678"
+X2345678Z              | invalid, first character is not a digit | valid=false parse=null format="X2345678-Z" mask="2345678"
+                       | invalid, empty         | valid=false parse=null format="" mask=""

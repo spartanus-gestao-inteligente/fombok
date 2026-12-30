@@ -1,0 +1,5 @@
+# FombokPhoneNumber.formatAsYouType for en, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
+4155552671             | 4, (41, (415), (415) 5 and so on up to (415) 555-2671 | 4 > (41 > (415) > (415) 5 > (415) 55 > (415) 555 > (415) 555-2 > (415) 555-26 > (415) 555-267 > (415) 555-2671
+2125551234             | New York, (212) 555-1234 | 2 > (21 > (212) > (212) 5 > (212) 55 > (212) 555 > (212) 555-1 > (212) 555-12 > (212) 555-123 > (212) 555-1234

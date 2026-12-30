@@ -1,0 +1,16 @@
+# Postal code of es (Correos (Spain), Codigo Postal NNNNN with province 01 to 52)
+# input | expected by the official rule | isValid / format / mask
+
+28001                  | valid, Madrid, province 28 | valid=true format="28001" mask="28001"
+01001                  | valid, Alava, province 01 | valid=true format="01001" mask="01001"
+52001                  | valid, Melilla, province 52 | valid=true format="52001" mask="52001"
+51001                  | valid, Ceuta, province 51 | valid=true format="51001" mask="51001"
+08001                  | valid, Barcelona, province 08 | valid=true format="08001" mask="08001"
+53001                  | invalid, province 53 does not exist | valid=false format="53001" mask="53001"
+00001                  | invalid, province 00 does not exist | valid=false format="00001" mask="00001"
+28-001                 | valid, separator ignored | valid=true format="28001" mask="28001"
+28 001                 | valid, separator ignored | valid=true format="28001" mask="28001"
+2800                   | invalid, four digits   | valid=false format="2800" mask="2800"
+280010                 | invalid, six digits    | valid=false format="280010" mask="28001"
+28001a                 | invalid, letter        | valid=false format="28001" mask="28001"
+                       | invalid, empty         | valid=false format="" mask=""

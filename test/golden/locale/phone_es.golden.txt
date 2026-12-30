@@ -1,0 +1,15 @@
+# FombokPhoneNumber.tryParse and isValid for es (Google libphonenumber PhoneNumberMetadata.xml (Apache 2.0) through the phone_numbers_parser port pruned to BR, US, ES, FR, JP and CN)
+# input | expected by the numbering plan and the metadata | parse: ddi / area / national / international / e164
+
+612 34 56 78           | valid mobile, starts by 6 | ddi=34 area=612 ddd=612 national="612 34 56 78" international="+34 612 34 56 78" e164=+34612345678
+612345678              | valid mobile, raw digits | ddi=34 area=612 ddd=612 national="612 34 56 78" international="+34 612 34 56 78" e164=+34612345678
++34 612 34 56 78       | valid mobile, international form | ddi=34 area=612 ddd=612 national="612 34 56 78" international="+34 612 34 56 78" e164=+34612345678
+0034612345678          | valid mobile, international prefix 00 | ddi=34 area=612 ddd=612 national="612 34 56 78" international="+34 612 34 56 78" e164=+34612345678
+912 345 678            | valid fixed line, Madrid, starts by 9 | ddi=34 area=912 ddd=912 national="912 34 56 78" international="+34 912 34 56 78" e164=+34912345678
+810 12 34 56           | valid fixed line example of the metadata | ddi=34 area=810 ddd=810 national="810 12 34 56" international="+34 810 12 34 56" e164=+34810123456
+712 34 56 78           | valid mobile, starts by 7 | ddi=34 area=712 ddd=712 national="712 34 56 78" international="+34 712 34 56 78" e164=+34712345678
+61234567               | invalid, eight digits  | null
+512345678              | valid, 51x is a numbering range for company numbers (UAN), the metadata example is 511234567 | ddi=34 area=512 ddd=512 national="512 34 56 78" international="+34 512 34 56 78" e164=+34512345678
+599999999              | invalid, 59 is not an assigned range | null
++55 11 98765-4321      | invalid, a Brazilian number | null
+<empty>                | invalid, empty         | null

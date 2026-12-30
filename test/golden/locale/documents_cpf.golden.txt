@@ -1,0 +1,20 @@
+# CPF, Receita Federal do Brasil, modulo 11
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+529.982.247-25         | valid, check digits 2 and 5 | valid=true parse="52998224725" format="529.982.247-25" mask="529.982.247-25"
+52998224725            | valid, same digits unmasked | valid=true parse="52998224725" format="529.982.247-25" mask="529.982.247-25"
+111.444.777-35         | valid, check digits 3 and 5 | valid=true parse="11144477735" format="111.444.777-35" mask="111.444.777-35"
+01234567890            | valid, leading zero kept | valid=true parse="01234567890" format="012.345.678-90" mask="012.345.678-90"
+000.000.001-91         | valid, leading zeros kept | valid=true parse="00000000191" format="000.000.001-91" mask="000.000.001-91"
+10000002909            | valid, first check digit zero by remainder 10 | valid=true parse="10000002909" format="100.000.029-09" mask="100.000.029-09"
+390.533.447-05         | valid                  | valid=true parse="39053344705" format="390.533.447-05" mask="390.533.447-05"
+529.982.247-26         | invalid, second check digit wrong | valid=false parse=null format="529.982.247-26" mask="529.982.247-26"
+529.982.247-15         | invalid, first check digit wrong | valid=false parse=null format="529.982.247-15" mask="529.982.247-15"
+111.111.111-11         | invalid, one repeated digit | valid=false parse=null format="111.111.111-11" mask="111.111.111-11"
+000.000.000-00         | invalid, one repeated digit | valid=false parse=null format="000.000.000-00" mask="000.000.000-00"
+999.999.999-99         | invalid, one repeated digit | valid=false parse=null format="999.999.999-99" mask="999.999.999-99"
+123.456.789-00         | invalid, check digits are 0 and 9 | valid=false parse=null format="123.456.789-00" mask="123.456.789-00"
+529.982.247-2          | invalid, ten digits    | valid=false parse=null format="5299822472" mask="529.982.247-2"
+529.982.247-251        | invalid, twelve digits | valid=false parse=null format="529982247251" mask="529.982.247-25"
+                       | invalid, empty         | valid=false parse=null format="" mask=""
+abcdefghijk            | invalid, no digits     | valid=false parse=null format="" mask=""

@@ -1,0 +1,15 @@
+# FombokDateOnly constructor and isValid, Gregorian calendar
+# year-month-day | expected | actual
+
+2026-12-31             | valid, last day of the year | isValid=true iso=2026-12-31
+2024-2-29              | valid, leap year       | isValid=true iso=2024-02-29
+2023-2-29              | invalid, not a leap year | isValid=false iso=2023-02-29
+1900-2-29              | invalid, century not divisible by 400 | isValid=false iso=1900-02-29
+2000-2-29              | valid, century divisible by 400 | isValid=true iso=2000-02-29
+2026-4-31              | invalid, April has 30 days | isValid=false iso=2026-04-31
+2026-13-1              | invalid, month 13      | isValid=false iso=2026-13-01
+2026-0-1               | invalid, month 0       | isValid=false iso=2026-00-01
+2026-1-0               | invalid, day 0         | isValid=false iso=2026-01-00
+0-1-1                  | invalid, year 0        | isValid=false iso=0000-01-01
+9999-12-31             | valid, highest year    | isValid=true iso=9999-12-31
+1-1-1                  | valid, lowest year     | isValid=true iso=0001-01-01

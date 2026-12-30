@@ -1,0 +1,5 @@
+# FombokPhoneNumber.formatAsYouType for zh, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
+13800138000            | 1, 13, 138, 138 0 and so on up to 138 0013 8000 | 1 > 13 > 138 > 138 0 > 138 00 > 138 001 > 138 0013 > 138 0013 8 > 138 0013 80 > 138 0013 800 > 138 0013 8000
+1012345678             | Beijing fixed line, 010 1234 5678 | 1 > 010 > 010 1 > 1012 > 010 123 > 010 1234 > 010 12345 > 010 123456 > 010 1234 567 > 010 1234 5678

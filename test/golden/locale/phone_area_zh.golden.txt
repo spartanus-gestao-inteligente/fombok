@@ -1,0 +1,6 @@
+# Area code of zh, derived from the national formatting pattern of the metadata
+# number | expected | areaCode / ddd / nationalNumber
+
+138 0013 8000          | area 138, mobile prefix | areaCode=138 ddd=138 nationalNumber=13800138000
+010-12345678           | area 10, Beijing, without the trunk 0 | areaCode=10 ddd=10 nationalNumber=1012345678
+21-12345678            | area 21, Shanghai, without the trunk 0 | areaCode=21 ddd=21 nationalNumber=2112345678

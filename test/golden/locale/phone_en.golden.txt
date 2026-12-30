@@ -1,0 +1,20 @@
+# FombokPhoneNumber.tryParse and isValid for en (Google libphonenumber PhoneNumberMetadata.xml (Apache 2.0) through the phone_numbers_parser port pruned to BR, US, ES, FR, JP and CN)
+# input | expected by the numbering plan and the metadata | parse: ddi / area / national / international / e164
+
+(415) 555-2671         | valid, California, area code 415 | ddi=1 area=415 ddd=415 national="(415) 555-2671" international="+1 415-555-2671" e164=+14155552671
+415-555-2671           | valid, dashes          | ddi=1 area=415 ddd=415 national="(415) 555-2671" international="+1 415-555-2671" e164=+14155552671
+4155552671             | valid, raw digits      | ddi=1 area=415 ddd=415 national="(415) 555-2671" international="+1 415-555-2671" e164=+14155552671
++1 415 555 2671        | valid, international form | ddi=1 area=415 ddd=415 national="(415) 555-2671" international="+1 415-555-2671" e164=+14155552671
++14155552671           | valid, E.164           | ddi=1 area=415 ddd=415 national="(415) 555-2671" international="+1 415-555-2671" e164=+14155552671
+1-415-555-2671         | valid, national prefix 1, as Americans dial long distance | ddi=1 area=415 ddd=415 national="(415) 555-2671" international="+1 415-555-2671" e164=+14155552671
+4165550123             | DEFECT valid in the North American Numbering Plan, Canada; the metadata was pruned to the United States so only US area codes survive | null
++1 416 555 0123        | DEFECT valid, the same Canadian number in international form | null
+2015550123             | valid, the fixed line example of the metadata | ddi=1 area=201 ddd=201 national="(201) 555-0123" international="+1 201-555-0123" e164=+12015550123
+8002345678             | valid, toll free 800   | ddi=1 area=800 ddd=800 national="(800) 234-5678" international="+1 800-234-5678" e164=+18002345678
+415555267              | invalid, nine digits   | null
+1234567890             | invalid, area code 123 is not assignable | null
+415-155-2671           | invalid, exchange cannot start by 1 | null
++55 11 98765-4321      | invalid, a Brazilian number | null
+020 7946 0958          | DEFECT valid, the en postal code rule accepts the United Kingdom, so a United Kingdom number is a coherent expectation; the en locale is the United States and has no UK metadata | null
+<empty>                | invalid, empty         | null
+abc                    | invalid, letters       | null

@@ -1,0 +1,10 @@
+# Postal code typing mask, one character at a time
+# locale | what | mask after each character
+
+pt-BR                  | mask after each character | 0 > 01 > 013 > 0131 > 01310 > 01310-1 > 01310-10 > 01310-100
+en                     | mask after each character | 9 > 94 > 941 > 9410 > 94107 > 94107-1 > 94107-12 > 94107-123 > 94107-1234
+es                     | mask after each character | 2 > 28 > 280 > 2800 > 28001
+fr                     | mask after each character | 7 > 75 > 750 > 7500 > 75001
+ja                     | mask after each character | 1 > 10 > 100 > 100-0 > 100-00 > 100-000 > 100-0001
+zh                     | mask after each character | 1 > 10 > 100 > 1000 > 10000 > 100000
+en UK                  | mask after each character | S > SW > SW1 > S W1A > SW 1A1 > SW1 A1A > SW1A 1AA

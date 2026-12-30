@@ -1,0 +1,6 @@
+# Area code of en, derived from the national formatting pattern of the metadata
+# number | expected | areaCode / ddd / nationalNumber
+
+(415) 555-2671         | area 415, California   | areaCode=415 ddd=415 nationalNumber=4155552671
+(212) 555-1234         | area 212, New York     | areaCode=212 ddd=212 nationalNumber=2125551234
+(800) 555-2671         | area 800, toll free    | areaCode=800 ddd=800 nationalNumber=8005552671

@@ -1,0 +1,17 @@
+# Postal code of pt-BR (Correios (Brazil), CEP format NNNNN-NNN)
+# input | expected by the official rule | isValid / format / mask
+
+01310-100              | valid, Sao Paulo, masked | valid=true format="01310-100" mask="01310-100"
+01310100               | valid, unmasked        | valid=true format="01310-100" mask="01310-100"
+01000-000              | valid, first CEP of Sao Paulo starts with zero | valid=true format="01000-000" mask="01000-000"
+99999-999              | valid, highest CEP range | valid=true format="99999-999" mask="99999-999"
+01310 100              | valid, space as separator | valid=true format="01310-100" mask="01310-100"
+0131-0100              | DEFECT invalid, a CEP is NNNNN-NNN, the hyphen is in the wrong place and the text is not eight digits | valid=true format="01310-100" mask="01310-100"
+01310-10               | invalid, seven digits  | valid=false format="0131010" mask="01310-10"
+01310-1000             | invalid, nine digits   | valid=false format="013101000" mask="01310-100"
+00000-000              | invalid, 00000-000 does not exist | valid=false format="00000-000" mask="00000-000"
+00000000               | invalid, 00000-000 does not exist | valid=false format="00000-000" mask="00000-000"
+00001-000              | DEFECT invalid, the CEP range of the Correios starts at 01000-000 | valid=true format="00001-000" mask="00001-000"
+01310-abc              | invalid, letters       | valid=false format="01310" mask="01310"
+01310abc100            | DEFECT invalid, letters inside | valid=true format="01310-100" mask="01310-100"
+                       | invalid, empty         | valid=false format="" mask=""

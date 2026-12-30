@@ -1,0 +1,15 @@
+# FombokDocuments, the documents of each of the six locales
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+pt-BR                  | document rules of the locale | cpf, cnpj
+pt-BR person/company   | person document, company document | cpf / cnpj
+en                     | document rules of the locale | ssn, ein
+en person/company      | person document, company document | ssn / ein
+es                     | document rules of the locale | dni, nie
+es person/company      | person document, company document | dni / nie
+fr                     | document rules of the locale | siren, siret
+fr person/company      | person document, company document | siren / siret
+ja                     | document rules of the locale | corporate_number
+ja person/company      | person document, company document | corporate_number / corporate_number
+zh                     | document rules of the locale | unified_social_credit_code
+zh person/company      | person document, company document | unified_social_credit_code / unified_social_credit_code

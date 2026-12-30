@@ -1,0 +1,14 @@
+# SIRET, INSEE, SIREN plus NIC, fourteen digits, Luhn key
+# input | expected by the official rule | isValid / format / mask / tryParse
+
+732 829 320 00074      | valid, Luhn key 4      | valid=true parse="73282932000074" format="732 829 320 00074" mask="732 829 320 00074"
+73282932000074         | valid, unmasked        | valid=true parse="73282932000074" format="732 829 320 00074" mask="732 829 320 00074"
+422 260 208 00026      | valid, INSEE example of a SIRET | valid=true parse="42226020800026" format="422 260 208 00026" mask="422 260 208 00026"
+356 000 000 00048      | valid, La Poste head office, passes Luhn | valid=true parse="35600000000048" format="356 000 000 00048" mask="356 000 000 00048"
+356 000 000 00012      | DEFECT valid, La Poste establishment, exempt from Luhn by the SIRENE rules | valid=false parse=null format="356 000 000 00012" mask="356 000 000 00012"
+356 000 000 00001      | DEFECT valid, La Poste establishment, exempt from Luhn | valid=false parse=null format="356 000 000 00001" mask="356 000 000 00001"
+732 829 320 00075      | invalid, Luhn key wrong | valid=false parse=null format="732 829 320 00075" mask="732 829 320 00075"
+732 829 320 0007       | invalid, thirteen digits | valid=false parse=null format="7328293200007" mask="732 829 320 0007"
+732 829 320 000741     | invalid, fifteen digits | valid=false parse=null format="732829320000741" mask="732 829 320 00074"
+732 829 320 0007A      | invalid, letter        | valid=false parse=null format="7328293200007" mask="732 829 320 0007"
+                       | invalid, empty         | valid=false parse=null format="" mask=""

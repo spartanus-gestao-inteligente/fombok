@@ -1,0 +1,16 @@
+# Postal code of zh (China Post, postal code NNNNNN (6 digits, first digit 1 to 8))
+# input | expected by the official rule | isValid / format / mask
+
+100000                 | valid, Beijing, first digit 1 | valid=true format="100000" mask="100000"
+200000                 | valid, Shanghai, first digit 2 | valid=true format="200000" mask="200000"
+610000                 | valid, Chengdu, first digit 6 | valid=true format="610000" mask="610000"
+810000                 | valid, Xining, first digit 8 | valid=true format="810000" mask="810000"
+100 000                | valid, separator ignored | valid=true format="100000" mask="100000"
+100-000                | valid, separator ignored | valid=true format="100000" mask="100000"
+010000                 | invalid, first digit cannot be 0 | valid=false format="010000" mask="010000"
+900000                 | invalid, first digit cannot be 9 | valid=false format="900000" mask="900000"
+000000                 | invalid, first digit cannot be 0 | valid=false format="000000" mask="000000"
+10000                  | invalid, five digits   | valid=false format="10000" mask="10000"
+1000000                | invalid, seven digits  | valid=false format="1000000" mask="100000"
+1abc00000              | DEFECT invalid, letters inside | valid=true format="100000" mask="100000"
+                       | invalid, empty         | valid=false format="" mask=""

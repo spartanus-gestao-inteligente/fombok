@@ -1,0 +1,7 @@
+# Area code of pt-BR, derived from the national formatting pattern of the metadata
+# number | expected | areaCode / ddd / nationalNumber
+
+(11) 98765-4321        | area 11, DDD of Sao Paulo | areaCode=11 ddd=11 nationalNumber=11987654321
+(85) 98765-4321        | area 85, DDD of Fortaleza | areaCode=85 ddd=85 nationalNumber=85987654321
+(61) 3456-7890         | area 61, DDD of Brasilia | areaCode=61 ddd=61 nationalNumber=6134567890
+800 123 456            | DEFECT area 800, a toll free number has no DDD | areaCode=80 ddd=80 nationalNumber=800123456

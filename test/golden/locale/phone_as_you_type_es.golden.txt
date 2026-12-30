@@ -1,0 +1,5 @@
+# FombokPhoneNumber.formatAsYouType for es, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
+612345678              | 6, 61, 612, 612 3 and so on up to 612 34 56 78 | 6 > 61 > 612 > 612 3 > 612 34 > 612 34 5 > 612 34 56 > 612 34 56 7 > 612 34 56 78
+912345678              | Madrid, 912 34 56 78   | 9 > 91 > 912 > 912 3 > 912 34 > 912 34 5 > 912 34 56 > 912 34 56 7 > 912 34 56 78

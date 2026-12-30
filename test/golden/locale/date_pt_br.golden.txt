@@ -1,0 +1,20 @@
+# FombokDateOnly.tryParse and format for pt-BR, pattern dd/MM/yyyy
+# input | expected by the calendar and the locale pattern | parse / format / toString
+
+31/12/2026             | valid, day first       | parse="31/12/2026" iso=2026-12-31 valid=true
+04/03/2026             | valid, 4 March         | parse="04/03/2026" iso=2026-03-04 valid=true
+29/02/2024             | valid, leap year divisible by 4 | parse="29/02/2024" iso=2024-02-29 valid=true
+29/02/2000             | valid, leap year divisible by 400 | parse="29/02/2000" iso=2000-02-29 valid=true
+29/02/2023             | invalid, not a leap year | parse=null
+29/02/1900             | invalid, divisible by 100 and not by 400 | parse=null
+31/04/2026             | invalid, April has 30 days | parse=null
+00/01/2026             | invalid, day zero      | parse=null
+32/01/2026             | invalid, day 32        | parse=null
+13/13/2026             | invalid, month 13      | parse=null
+2026-12-31             | valid, ISO-8601 is accepted by every locale | parse="31/12/2026" iso=2026-12-31 valid=true
+31-12-2026             | invalid, separator is not the locale one | parse=null
+31.12.2026             | invalid, separator is not the locale one | parse=null
+3/4/2026               | valid, single digit day and month | parse="03/04/2026" iso=2026-04-03 valid=true
+03/04/26               | invalid, two digit year | parse=null
+                       | invalid, empty         | parse=null
+abc                    | invalid, not a date    | parse=null

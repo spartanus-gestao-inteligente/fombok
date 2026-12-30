@@ -1,0 +1,4 @@
+# FombokPhoneNumber.formatAsYouType for fr, one digit at a time, and the international form while typing
+# digits typed | expected | text after each digit
+
++33611223344           | +, +3, +33, +33 6 and so on up to +33 6 11 22 33 44 | + > +3 > +33 > +33 6 > +33 6 1 > +33 6 11 > +33 6 11 2 > +33 6 11 22 > +33 6 11 22 3 > +33 6 11 22 33 > +33 6 11 22 33 4 > +33 6 11 22 33 44

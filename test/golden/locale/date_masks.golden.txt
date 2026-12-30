@@ -1,0 +1,9 @@
+# FombokDateOnly.mask, one digit at a time, same eight digits
+# locale | expected | mask after each digit
+
+pt-BR                  | pattern dd/MM/yyyy     | 3 > 31 > 31/1 > 31/12 > 31/12/2 > 31/12/20 > 31/12/202 > 31/12/2026
+en                     | pattern MM/dd/yyyy     | 3 > 31 > 31/1 > 31/12 > 31/12/2 > 31/12/20 > 31/12/202 > 31/12/2026
+es                     | pattern dd/MM/yyyy     | 3 > 31 > 31/1 > 31/12 > 31/12/2 > 31/12/20 > 31/12/202 > 31/12/2026
+fr                     | pattern dd/MM/yyyy     | 3 > 31 > 31/1 > 31/12 > 31/12/2 > 31/12/20 > 31/12/202 > 31/12/2026
+ja                     | pattern yyyy/MM/dd     | 3 > 31 > 311 > 3112 > 3112/2 > 3112/20 > 3112/20/2 > 3112/20/26
+zh                     | pattern yyyy-MM-dd     | 3 > 31 > 311 > 3112 > 3112-2 > 3112-20 > 3112-20-2 > 3112-20-26
