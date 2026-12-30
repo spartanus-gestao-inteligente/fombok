@@ -69,10 +69,10 @@ extension FombokWidgetChaining on Widget {
   Widget backgroundColor(Color value) =>
       BoxStyler().color(value).call(child: this);
 
-  /// Fixes the width of this widget to [value].
+  /// Fixes the width of this widget to [value]. On a SizedBox literal the SizedBox.width getter wins over this helper, so type the receiver as Widget or call it after another helper.
   Widget width(double value) => BoxStyler().width(value).call(child: this);
 
-  /// Fixes the height of this widget to [value].
+  /// Fixes the height of this widget to [value]. On a SizedBox literal the SizedBox.height getter wins over this helper, so type the receiver as Widget or call it after another helper.
   Widget height(double value) => BoxStyler().height(value).call(child: this);
 
   /// Fixes the width and the height of this widget.

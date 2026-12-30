@@ -103,12 +103,18 @@ const List<FombokChainingMethod> fombokChainingMethods = [
   ),
   FombokChainingMethod(
     signature: 'Widget width(double value)',
-    documentation: 'Fixes the width of this widget to [value].',
+    documentation:
+        'Fixes the width of this widget to [value]. On a SizedBox literal the '
+        'SizedBox.width getter wins over this helper, so type the receiver as '
+        'Widget or call it after another helper.',
     expression: 'BoxStyler().width(value).call(child: this)',
   ),
   FombokChainingMethod(
     signature: 'Widget height(double value)',
-    documentation: 'Fixes the height of this widget to [value].',
+    documentation:
+        'Fixes the height of this widget to [value]. On a SizedBox literal the '
+        'SizedBox.height getter wins over this helper, so type the receiver as '
+        'Widget or call it after another helper.',
     expression: 'BoxStyler().height(value).call(child: this)',
   ),
   FombokChainingMethod(

@@ -126,7 +126,6 @@ void main() {
 
         expect(widened, isA<Box>());
       },
-      skip: true,
     );
 
     // Defect (minor): lib/src/ui/chaining/fombok_chaining_generator.dart:138

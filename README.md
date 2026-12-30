@@ -176,6 +176,39 @@ obligations: collect it only when a legal or business requirement demands it,
 protect it as sensitive personal data, do not log it and follow the privacy
 law that applies to your users (for example LGPD or GDPR).
 
+## Mix and the generated chaining
+
+Mix is the single styling system of the package (decision 0027) and it is opt
+in: import `package:fombok/ui.dart` and turn `generate.mix` on in `fombok.yaml`.
+With the switch on, the build writes `fombok_chaining.dart` into the generated
+folder; with the switch off, no Flutter code is generated at all.
+
+```dart
+import 'package:fombok/ui.dart';
+
+Widget card = Text('Order ready')
+    .padding(16)
+    .center()
+    .backgroundColor(const Color(0xFFF7F2E8))
+    .borderRadius(12);
+```
+
+`center()` fills the parent when the constraints are tight and shrinks to its
+child when they are loose, so `padding(16).center().backgroundColor(...)` paints
+a card sized to its content, never the whole screen, and it stays safe inside a
+`Row`.
+
+`width()` and `height()` are extension methods on `Widget`, and Flutter declares
+getters with the same names on `SizedBox`. The instance getter wins, so
+`SizedBox(width: 50, height: 20).width(120)` does not compile. Keep the receiver
+typed as `Widget` or call the helper after another one:
+
+```dart
+final Widget box = const SizedBox(width: 50, height: 20);
+box.width(120); // Box
+const SizedBox(width: 50, height: 20).margin(0).width(120); // also Box
+```
+
 ## Generated files and editor hiding
 
 Generated code lives in `lib/fombok_generated/`, a normal folder inside
