@@ -105,5 +105,15 @@ void main() {
       expect(constraint.check('123'), isEmpty);
       expect(constraint.check('12a'), ['pattern']);
     });
+
+    test('an invalid pattern reports a violation instead of throwing', () {
+      const constraint = FombokConstraint.pattern('([a-z');
+      expect(constraint.check('abc'), ['pattern']);
+    });
+
+    test('an overlong text is rejected without running the expression', () {
+      const constraint = FombokConstraint.pattern(r'^[a-z]+$');
+      expect(constraint.check('a' * 4097), ['pattern']);
+    });
   });
 }

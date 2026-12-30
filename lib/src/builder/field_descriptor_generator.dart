@@ -14,6 +14,7 @@ import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fombok/src/annotations/fombok_constraints.dart' as constraints;
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
+import 'package:fombok/src/field/fombok_pattern_limits.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'fombok_generation_exception.dart';
@@ -335,6 +336,26 @@ class FombokFieldDescriptorGenerator {
     final pattern = _pattern.firstAnnotationOf(field);
     if (pattern != null) {
       final regexp = pattern.getField('regexp')?.toStringValue() ?? '';
+      if (regexp.isEmpty) {
+        throw FombokGenerationException(
+          '$sourcePath: @Pattern on $className.$fieldName has an empty '
+          'regular expression. Give the pattern to match.',
+        );
+      }
+      if (regexp.length > fombokMaxPatternLength) {
+        throw FombokGenerationException(
+          '$sourcePath: @Pattern on $className.$fieldName is longer than '
+          '$fombokMaxPatternLength characters.',
+        );
+      }
+      try {
+        RegExp(regexp);
+      } on FormatException catch (error) {
+        throw FombokGenerationException(
+          '$sourcePath: @Pattern on $className.$fieldName is not a valid '
+          'regular expression: $error',
+        );
+      }
       final message = pattern.getField('message')?.toStringValue();
       final parts = <String>["'${_dartString(regexp)}'"];
       if (message != null) {

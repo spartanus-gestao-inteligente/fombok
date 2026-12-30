@@ -56,6 +56,36 @@ void main() {
       expect(() => real.compareTo(dollar), throwsArgumentError);
     });
 
+    test('rejects a wire text longer than the limit', () {
+      expect(
+        () => Money.parse('1' * (Money.maxWireLength + 1)),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects a scale beyond the limit in parse', () {
+      expect(
+        () => Money.parse('1.${'0' * (Money.maxScale + 1)}'),
+        throwsFormatException,
+      );
+      expect(
+        () => Money.parse('1.${'0' * Money.maxScale}'),
+        returnsNormally,
+      );
+    });
+
+    test('refuses to combine scales beyond the limit', () {
+      final hugeScale = Money(
+        minorUnits: BigInt.one,
+        scale: Money.maxScale + 1,
+        currency: Money.defaultCurrency,
+      );
+      final one = Money.parse('1');
+      expect(() => hugeScale + one, throwsArgumentError);
+      expect(() => one + hugeScale, throwsArgumentError);
+      expect(() => hugeScale.compareTo(one), throwsArgumentError);
+    });
+
     test('zero keeps the default scale', () {
       final zero = Money.zero();
       expect(zero.isZero, isTrue);

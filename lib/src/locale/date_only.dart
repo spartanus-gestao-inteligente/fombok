@@ -22,8 +22,14 @@ class FombokDateOnly {
       return null;
     }
     if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text)) {
-      final parts = text.split('-').map(int.parse).toList(growable: false);
-      return _valid(parts[0], parts[1], parts[2]);
+      final parts = text.split('-');
+      final year = int.tryParse(parts[0]);
+      final month = int.tryParse(parts[1]);
+      final day = int.tryParse(parts[2]);
+      if (year == null || month == null || day == null) {
+        return null;
+      }
+      return _valid(year, month, day);
     }
     final pattern = locale.datePattern;
     final order = _orderOf(pattern);
@@ -35,7 +41,6 @@ class FombokDateOnly {
     if (!parts.every((part) => RegExp(r'^\d+$').hasMatch(part))) {
       return null;
     }
-    final numbers = parts.map(int.parse).toList(growable: false);
     final yearLength = _yearLengthOf(pattern);
     for (var i = 0; i < 3; i++) {
       final token = order[i];
@@ -48,6 +53,14 @@ class FombokDateOnly {
       if (token == 'yyyy' && yearLength != 4) {
         return null;
       }
+    }
+    final numbers = <int>[];
+    for (final part in parts) {
+      final value = int.tryParse(part);
+      if (value == null) {
+        return null;
+      }
+      numbers.add(value);
     }
     final year = numbers[order.indexOf('yyyy')];
     final month = numbers[order.indexOf('MM')];

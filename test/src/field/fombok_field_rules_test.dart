@@ -128,6 +128,11 @@ void main() {
       expect(FombokMoneyRule.formatOutput(Money.parse('19.90')), '19,90');
     });
 
+    test('returns the original text when it is not a plain decimal', () {
+      expect(FombokMoneyRule.formatOutput('not-a-number'), 'not-a-number');
+      expect(FombokMoneyRule.formatOutput('1E+2'), '1E+2');
+    });
+
     test('never accepts a double', () {
       expect(FombokMoneyRule.validate(12.34), ['money.double']);
       expect(FombokMoneyRule.validate('1234.56'), isEmpty);

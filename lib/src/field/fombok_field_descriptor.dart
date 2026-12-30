@@ -10,6 +10,7 @@
 library;
 
 import 'package:fombok/src/field/fombok_field_rules.dart';
+import 'package:fombok/src/field/fombok_pattern_limits.dart';
 
 /// The type a field is bound to (decision 0035).
 enum FombokFieldType {
@@ -104,7 +105,11 @@ class FombokConstraint {
         return const [];
       case FombokConstraintKind.pattern:
         final text = value?.toString() ?? '';
-        if (!RegExp(regexp ?? '').hasMatch(text)) {
+        if (text.length > fombokMaxPatternTextLength) {
+          return const ['pattern'];
+        }
+        final compiled = _FombokPatternCache.of(regexp);
+        if (compiled == null || !compiled.hasMatch(text)) {
           return const ['pattern'];
         }
         return const [];
@@ -121,6 +126,35 @@ class FombokConstraint {
 
   @override
   String toString() => 'FombokConstraint.$_wireName';
+}
+
+/// Compiles each pattern once and keeps a bounded cache of the compiled
+/// expressions, so checking a value never compiles a regular expression and an
+/// invalid pattern never throws at runtime.
+abstract final class _FombokPatternCache {
+  static const int _maxEntries = 256;
+
+  static final Map<String, RegExp?> _compiled = <String, RegExp?>{};
+
+  static RegExp? of(String? pattern) {
+    if (pattern == null || pattern.length > fombokMaxPatternLength) {
+      return null;
+    }
+    if (_compiled.containsKey(pattern)) {
+      return _compiled[pattern];
+    }
+    if (_compiled.length >= _maxEntries) {
+      _compiled.clear();
+    }
+    RegExp? compiled;
+    try {
+      compiled = RegExp(pattern);
+    } on FormatException {
+      compiled = null;
+    }
+    _compiled[pattern] = compiled;
+    return compiled;
+  }
 }
 
 /// Descriptor of one annotated model field (decision 0035).

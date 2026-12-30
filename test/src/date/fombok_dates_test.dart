@@ -121,6 +121,22 @@ void main() {
     });
   });
 
+  group('FombokDateOnly guards', () {
+    test('an overlong numeric part returns null instead of throwing', () {
+      final huge = '9' * 400;
+      expect(FombokDateOnly.tryParse('$huge/12/2026', FombokLocale.ptBr), isNull);
+      expect(FombokDateOnly.tryParse('12/$huge/2026', FombokLocale.ptBr), isNull);
+      expect(FombokDateOnly.tryParse('12/12/$huge', FombokLocale.ptBr), isNull);
+    });
+
+    test('an overlong ISO text returns null', () {
+      expect(
+        FombokDateOnly.tryParse('${'9' * 400}-12-31', FombokLocale.ptBr),
+        isNull,
+      );
+    });
+  });
+
   group('date mappers', () {
     test('local datetime mapper round trips without device shift', () {
       const mapper = FombokLocalDateTimeMapper();

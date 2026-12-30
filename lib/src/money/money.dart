@@ -32,6 +32,14 @@ class Money implements Comparable<Money> {
   /// The default number of decimal digits of the default currency.
   static const int defaultScale = 2;
 
+  /// Longest wire decimal accepted by [Money.parse]. Longer input is rejected
+  /// with a readable error instead of feeding an unbounded integer.
+  static const int maxWireLength = 64;
+
+  /// Largest number of decimal places accepted and combined by arithmetic.
+  /// Keeps the rescaling power of ten bounded.
+  static const int maxScale = 18;
+
   /// The amount in minor units: 1234.56 at scale 2 is the BigInt 123456.
   final BigInt minorUnits;
 
@@ -51,6 +59,13 @@ class Money implements Comparable<Money> {
   /// so nothing is rounded and nothing is lost.
   factory Money.parse(String wire, {String currency = defaultCurrency}) {
     final text = wire.trim();
+    if (text.length > maxWireLength) {
+      throw FormatException(
+        'Money expects a plain decimal string such as "1234.56" or "-0.50" '
+        'of at most $maxWireLength characters, received a text of '
+        '${text.length} characters.',
+      );
+    }
     final match = _plainDecimal.firstMatch(text);
     if (match == null) {
       throw FormatException(
@@ -61,6 +76,12 @@ class Money implements Comparable<Money> {
     final negative = match.group(1) == '-';
     final whole = match.group(2)!;
     final fraction = match.group(3) ?? '';
+    if (fraction.length > maxScale) {
+      throw FormatException(
+        'Money accepts at most $maxScale decimal places, received '
+        '${fraction.length}.',
+      );
+    }
     final digits = BigInt.parse('$whole$fraction');
     return Money(
       minorUnits: negative ? -digits : digits,
@@ -126,6 +147,11 @@ class Money implements Comparable<Money> {
       throw ArgumentError(
         'Cannot combine $currency with ${other.currency}. Convert the '
         'currencies first.',
+      );
+    }
+    if (scale > maxScale || other.scale > maxScale) {
+      throw ArgumentError(
+        'Money scale is limited to $maxScale decimal places.',
       );
     }
     return scale >= other.scale ? scale : other.scale;

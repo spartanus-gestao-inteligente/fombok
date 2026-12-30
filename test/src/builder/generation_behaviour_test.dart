@@ -94,6 +94,28 @@ class BrokenPerson {
 }
 ''';
 
+const String invalidPatternModel = '''
+import 'package:fombok/fombok.dart';
+
+class BrokenPattern {
+  BrokenPattern({required this.code});
+
+  @Pattern('([a-z')
+  final String code;
+}
+''';
+
+const String emptyPatternModel = '''
+import 'package:fombok/fombok.dart';
+
+class EmptyPattern {
+  EmptyPattern({required this.code});
+
+  @Pattern('')
+  final String code;
+}
+''';
+
 const String enumModelSource = '''
 enum OrderState { pendingPayment, active, awaitingReview, fombokUnknown }
 ''';
@@ -127,12 +149,32 @@ void main() {
     project.delete('lib/example/broken_person.dart');
     project.delete('lib/example/customer_model.dart');
     project.delete('lib/example/order_state.dart');
+    project.delete('lib/example/broken_pattern.dart');
+    project.delete('lib/example/empty_pattern.dart');
   });
 
   void enableOnly(List<IsolatedClassEntry> entries) =>
       project.writeConfig(entries: entries);
 
   group('field descriptors are generated from the annotations (0035)', () {
+    test('an invalid or empty @Pattern stops the generation', () async {
+      project.write('lib/example/broken_pattern.dart', invalidPatternModel);
+      project.write('lib/example/empty_pattern.dart', emptyPatternModel);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/broken_pattern.dart'),
+        IsolatedClassEntry(path: 'lib/example/empty_pattern.dart'),
+      ]);
+
+      final result = await project.generate();
+
+      expect(result.succeeded, isFalse);
+      expect(result.output, contains('@Pattern'));
+      expect(
+        project.hasGenerated('example__broken_pattern.generated.dart'),
+        isFalse,
+      );
+    });
+
     test(
       'a correctly typed model emits one descriptor per annotated field',
       () async {
