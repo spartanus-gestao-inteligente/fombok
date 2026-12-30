@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fombok/example/user_client.dart';
 import 'package:fombok/example/user_model.dart';
 import 'package:fombok/fombok_generated/fombok_registry.dart';
@@ -40,4 +42,37 @@ void main() {
     final client = UserApiFombokClient(Dio());
     expect(client, isA<UserApi>());
   });
+
+  test('a path parameter is encoded before it reaches the request path', () async {
+    final adapter = _RecordingAdapter();
+    final dio = Dio()..httpClientAdapter = adapter;
+    final client = UserApiFombokClient(dio);
+
+    await client.fetchUser('a/b c');
+
+    expect(adapter.lastPath, '/users/a%2Fb%20c');
+  });
+}
+
+class _RecordingAdapter implements HttpClientAdapter {
+  String? lastPath;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    lastPath = options.path;
+    return ResponseBody.fromString(
+      '{"ID":"u-1","NAME":"Ada","EMAIL":"ada@example.com","ACTIVE":true}',
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

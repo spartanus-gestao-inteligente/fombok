@@ -54,6 +54,8 @@ retrofit_generator 10.2.6
       with an ignore comment.
     - The implementation class name can be set from the Fombok builder, so
       the generated client is a public class of its own library.
+    - Path parameters of @Path are encoded with Uri.encodeComponent in the
+      generated request path, so a value cannot inject extra path segments.
 --------------------------------------------------------------------------------
 dio 5.11.1
   Upstream: https://github.com/cfug/dio

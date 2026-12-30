@@ -34,7 +34,7 @@ class UserApiFombokClient implements UserApi {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/users/${id}',
+            '/users/${Uri.encodeComponent(id.toString())}',
             queryParameters: queryParameters,
             data: _data,
           )

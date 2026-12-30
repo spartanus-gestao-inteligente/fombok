@@ -841,13 +841,15 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.RestApi> {
     var definePath = method.peek('path')?.stringValue;
     paths.forEach((k, v) {
       final value = v.peek('value')?.stringValue ?? k.displayName;
+      final expression =
+          '${k.displayName}${k.type.element?.kind == ElementKind.ENUM
+              ? _hasToJson(k.type)
+                    ? '.toJson()'
+                    : ''
+              : ''}';
       definePath = definePath?.replaceAll(
         '{$value}',
-        "\${${k.displayName}${k.type.element?.kind == ElementKind.ENUM
-            ? _hasToJson(k.type)
-                  ? '.toJson()'
-                  : ''
-            : ''}}",
+        '\${Uri.encodeComponent($expression.toString())}',
       );
     });
     return literal(definePath);
