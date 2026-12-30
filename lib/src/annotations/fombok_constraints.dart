@@ -15,10 +15,14 @@ library;
 
 /// The value must not be null or blank.
 class NotNull {
-  const NotNull({this.message});
+  const NotNull({this.message, this.messageBack = false});
 
   /// Optional custom message key. Null lets the consumer choose the wording.
   final String? message;
+
+  /// When true the violation shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
 }
 
 /// The length must be within the bounds.
@@ -26,19 +30,27 @@ class NotNull {
 /// For a text field the length is the number of characters; for a list, the
 /// number of elements.
 class Size {
-  const Size({this.min = 0, this.max, this.message});
+  const Size({this.min = 0, this.max, this.message, this.messageBack = false});
 
   final int min;
 
   /// Null means no upper bound.
   final int? max;
   final String? message;
+
+  /// When true the violation shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
 }
 
 /// The text must match [regexp].
 class Pattern {
-  const Pattern(this.regexp, {this.message});
+  const Pattern(this.regexp, {this.message, this.messageBack = false});
 
   final String regexp;
   final String? message;
+
+  /// When true the violation shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
 }

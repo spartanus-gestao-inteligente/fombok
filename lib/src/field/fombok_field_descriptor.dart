@@ -53,32 +53,43 @@ enum FombokConstraintKind { notNull, size, email, pattern }
 
 /// A compiled constraint carried by the descriptor.
 class FombokConstraint {
-  const FombokConstraint.notNull({this.message})
+  const FombokConstraint.notNull({this.message, this.messageBack = false})
     : kind = FombokConstraintKind.notNull,
       min = 0,
       max = null,
       regexp = null;
 
-  const FombokConstraint.size({this.min = 0, this.max, this.message})
-    : kind = FombokConstraintKind.size,
-      regexp = null;
+  const FombokConstraint.size({
+    this.min = 0,
+    this.max,
+    this.message,
+    this.messageBack = false,
+  }) : kind = FombokConstraintKind.size,
+       regexp = null;
 
-  const FombokConstraint.email({this.message})
+  const FombokConstraint.email({this.message, this.messageBack = false})
     : kind = FombokConstraintKind.email,
       min = 0,
       max = null,
       regexp = null;
 
-  const FombokConstraint.pattern(this.regexp, {this.message})
-    : kind = FombokConstraintKind.pattern,
-      min = 0,
-      max = null;
+  const FombokConstraint.pattern(
+    this.regexp, {
+    this.message,
+    this.messageBack = false,
+  }) : kind = FombokConstraintKind.pattern,
+       min = 0,
+       max = null;
 
   final FombokConstraintKind kind;
   final int min;
   final int? max;
   final String? regexp;
   final String? message;
+
+  /// Whether the message of this constraint comes from the back end instead
+  /// of [message] (decision 0068).
+  final bool messageBack;
 
   /// The violation codes this constraint reports for [value].
   List<String> check(Object? value) {
@@ -129,7 +140,8 @@ class FombokConstraint {
     FombokConstraintKind.size =>
       'size(min: $min${max == null ? '' : ', max: $max'})',
     FombokConstraintKind.email => 'email()',
-    FombokConstraintKind.pattern => 'pattern(${regexp == null ? '' : "'${regexp!}'"})',
+    FombokConstraintKind.pattern =>
+      'pattern(${regexp == null ? '' : "'${regexp!}'"})',
   };
 
   @override
@@ -182,6 +194,8 @@ class FombokFieldDescriptor {
     this.scale,
     this.datePattern,
     this.locale,
+    this.messageBack = false,
+    this.messageBackAll = false,
   });
 
   /// Name of the model class that declares the field.
@@ -225,6 +239,17 @@ class FombokFieldDescriptor {
 
   /// Locale of a phone or postal code field.
   final String? locale;
+
+  /// Whether a type or constraint annotation of this field declares
+  /// `messageBack: true` (decision 0068).
+  final bool messageBack;
+
+  /// Whether the field carries `@MessageBack`, which captures every back-end
+  /// validation message of the attribute (decision 0068).
+  final bool messageBackAll;
+
+  /// Whether the field shows back-end validation messages when they arrive.
+  bool get capturesServerMessages => messageBack || messageBackAll;
 
   /// Key of this field in the generated descriptor map: `ClassName.fieldName`.
   String get key => '$className.$fieldName';

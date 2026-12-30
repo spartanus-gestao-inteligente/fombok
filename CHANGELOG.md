@@ -8,6 +8,17 @@ features (decision 0064).
 
 ### Configuration and generation
 
+- Decision 0068: back-end validation messages via Fombok. `message`, `messageBack: true`
+  and the new `@MessageBack` field annotation cover local messages, server messages
+  per annotation and every server message of a field, including unknown rules.
+  `message` and `messageBack: true` on the same annotation stop the generator with
+  a readable error; `messageBack` defaults to false. `FombokServerErrors` is the
+  server error channel indexed by `Model.field` (`setFrom`, `setMessages`,
+  `clearField`, `clearModel`); `FombokTextField` shows the server message below
+  the field when the model annotation opts in and clears it when the user edits
+  the field. `typeError: server` disables local validation and shows the server
+  message.
+
 - Decision 0067: generated code is organized by category under
   `lib/fombok_generated/` (`models/`, `enums/`, `validations/` and `api/`)
   with the root `fombok_registry.dart` reexporting everything and exposing

@@ -17,6 +17,7 @@ library;
 
 export 'src/field/fombok_field_descriptor.dart';
 export 'src/field/fombok_field_registry.dart';
+export 'src/field/fombok_server_errors.dart';
 export 'src/field/fombok_field_rules.dart';
 export 'src/ui/input/fombok_text_field.dart';
 export 'src/vendor/mix/mix.dart';

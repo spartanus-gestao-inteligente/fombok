@@ -144,6 +144,52 @@ import 'package:fombok/fombok.dart';
 enum OrderState { pendingPayment, active, awaitingReview }
 ''';
 
+const String messageBackModel = '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class MessageBackModel {
+  MessageBackModel({this.email, this.cpf, this.name, this.phone});
+
+  @Email(messageBack: true)
+  final String? email;
+
+  @Cpf(optional: true, message: 'CPF local')
+  @MessageBack()
+  final String? cpf;
+
+  @NotNull(messageBack: true)
+  final String? name;
+
+  @MessageBack()
+  final String? phone;
+}
+''';
+
+const String conflictingEmailMessageBackModel = '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class BadEmailMessageBack {
+  BadEmailMessageBack({required this.email});
+
+  @Email(message: 'local', messageBack: true)
+  final String email;
+}
+''';
+
+const String conflictingNotNullMessageBackModel = '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class BadNameMessageBack {
+  BadNameMessageBack({required this.name});
+
+  @NotNull(message: 'local', messageBack: true)
+  final String name;
+}
+''';
+
 const String annotatedWithMemberEnumModelSource = '''
 import 'package:fombok/fombok.dart';
 
@@ -195,6 +241,9 @@ void main() {
     project.delete('lib/example/empty_pattern.dart');
     project.delete('lib/example/enum_annotation_on_class.dart');
     project.delete('lib/example/loose_model.dart');
+    project.delete('lib/example/message_back_model.dart');
+    project.delete('lib/example/conflicting_email_message_back.dart');
+    project.delete('lib/example/conflicting_notnull_message_back.dart');
   });
 
   void enableOnly(List<IsolatedClassEntry> entries) =>
@@ -214,7 +263,9 @@ void main() {
       expect(result.succeeded, isFalse);
       expect(result.output, contains('@Pattern'));
       expect(
-        project.hasGenerated('validations/example__broken_pattern.generated.dart'),
+        project.hasGenerated(
+          'validations/example__broken_pattern.generated.dart',
+        ),
         isFalse,
       );
     });
@@ -293,7 +344,9 @@ void main() {
       );
       expect(result.output, contains('decision 0035'));
       expect(
-        project.hasGenerated('validations/example__broken_customer.generated.dart'),
+        project.hasGenerated(
+          'validations/example__broken_customer.generated.dart',
+        ),
         isFalse,
         reason: 'No generated file may be written for a model that failed.',
       );
@@ -346,23 +399,111 @@ void main() {
       expect(result.output, contains('@Cnpj'));
     });
 
-    test('an annotated field outside @FombokModel stops the generation', () async {
-      project.write('lib/example/loose_model.dart', noModelAnnotationModel);
+    test(
+      'an annotated field outside @FombokModel stops the generation',
+      () async {
+        project.write('lib/example/loose_model.dart', noModelAnnotationModel);
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(path: 'lib/example/loose_model.dart'),
+        ]);
+
+        final result = await project.generate();
+
+        expect(result.succeeded, isFalse, reason: result.output);
+        expect(result.output, contains('lib/example/loose_model.dart'));
+        expect(result.output, contains('LooseModel'));
+        expect(result.output, contains('@FombokModel'));
+        expect(result.output, contains('decision 0066'));
+        expect(
+          project.hasGenerated(
+            'validations/example__loose_model.generated.dart',
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'messageBack and @MessageBack are emitted in the descriptor',
+      () async {
+        project.write('lib/example/message_back_model.dart', messageBackModel);
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(path: 'lib/example/message_back_model.dart'),
+        ]);
+
+        final result = await project.generate();
+        expect(result.succeeded, isTrue, reason: result.describe);
+        final code = project.generatedText(
+          'validations/example__message_back_model.generated.dart',
+        );
+        expect(code, contains('messageBack: true'));
+        expect(code, contains('messageBackAll: true'));
+        expect(
+          code,
+          contains('FombokConstraint.notNull(messageBack: true)'),
+          reason: 'The constraint carries its own messageBack marker (0068).',
+        );
+        expect(code, contains("message: 'CPF local'"));
+        expect(code, contains("'MessageBackModel.email':"));
+        expect(code, contains("'MessageBackModel.cpf':"));
+        expect(code, contains("'MessageBackModel.name':"));
+        expect(code, contains("'MessageBackModel.phone':"));
+        expect(
+          RegExp(r'FombokFieldDescriptor\(').allMatches(code).length,
+          4,
+          reason: '@MessageBack alone still emits one descriptor.',
+        );
+      },
+    );
+
+    test('message and messageBack true on a type annotation is an error', () async {
+      project.write(
+        'lib/example/conflicting_email_message_back.dart',
+        conflictingEmailMessageBackModel,
+      );
       enableOnly(const <IsolatedClassEntry>[
-        IsolatedClassEntry(path: 'lib/example/loose_model.dart'),
+        IsolatedClassEntry(
+          path: 'lib/example/conflicting_email_message_back.dart',
+        ),
       ]);
 
       final result = await project.generate();
-
-      expect(result.succeeded, isFalse, reason: result.output);
-      expect(result.output, contains('lib/example/loose_model.dart'));
-      expect(result.output, contains('LooseModel'));
-      expect(result.output, contains('@FombokModel'));
-      expect(result.output, contains('decision 0066'));
+      expect(result.succeeded, isFalse);
       expect(
-        project.hasGenerated('validations/example__loose_model.generated.dart'),
+        result.output,
+        contains('lib/example/conflicting_email_message_back.dart'),
+      );
+      expect(result.output, contains('BadEmailMessageBack.email'));
+      expect(result.output, contains('@Email'));
+      expect(result.output, contains('message'));
+      expect(result.output, contains('messageBack'));
+      expect(result.output, contains('decision 0068'));
+      expect(
+        project.hasGenerated(
+          'validations/example__conflicting_email_message_back.generated.dart',
+        ),
         isFalse,
       );
+    });
+
+    test('message and messageBack true on a constraint is an error', () async {
+      project.write(
+        'lib/example/conflicting_notnull_message_back.dart',
+        conflictingNotNullMessageBackModel,
+      );
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(
+          path: 'lib/example/conflicting_notnull_message_back.dart',
+        ),
+      ]);
+
+      final result = await project.generate();
+      expect(result.succeeded, isFalse);
+      expect(result.output, contains('BadNameMessageBack.name'));
+      expect(result.output, contains('@NotNull'));
+      expect(result.output, contains('message'));
+      expect(result.output, contains('messageBack'));
+      expect(result.output, contains('decision 0068'));
     });
   });
 
@@ -820,7 +961,9 @@ void _extraTests() {
             'A file that only declares a public enum must be generated '
             'without a classes entry (decision 0060).',
       );
-      final code = project.generatedText('enums/example__status_only.generated.dart');
+      final code = project.generatedText(
+        'enums/example__status_only.generated.dart',
+      );
       expect(code, contains('class ExampleStatusOnlyStatusOnlyFombokCodec'));
       expect(code, contains("'PENDING_PAYMENT': StatusOnly.pendingPayment"));
       expect(code, contains('unknown: StatusOnly.fombokUnknown'));
@@ -852,51 +995,57 @@ abstract class BodyApi {
             'A Fombok mapped @Body model must not trigger the upstream '
             'Retrofit warning; Fombok routes it through the generated toMap.',
       );
-      final code = project.generatedText('api/example__body_client.generated.dart');
+      final code = project.generatedText(
+        'api/example__body_client.generated.dart',
+      );
       expect(code, contains('final _data = body.toMap();'));
     },
     timeout: generationTestTimeout,
   );
 
-  test('Date derives the mask from the locale and all document annotations export', () async {
-    project.write(
-      'lib/example/locale_data_model.dart',
-      localeDateAndDocumentsModel,
-    );
-    project.writeConfig(entries: const <IsolatedClassEntry>[]);
-    final result = await project.generate();
-    expect(result.succeeded, isTrue, reason: result.describe);
-    final code = project.generatedText(
-      'validations/example__locale_data_model.generated.dart',
-    );
-    expect(code, contains("datePattern: 'dd/MM/yyyy'"));
-    expect(code, contains("datePattern: 'MM/dd/yyyy'"));
-    expect(code, contains("datePattern: 'yyyy/MM/dd'"));
-    expect(code, contains("datePattern: 'yyyy-MM-dd'"));
-    expect(code, contains("pattern: 'MM/dd/yyyy'"));
-    expect(code, contains("pattern: 'yyyy/MM/dd'"));
-    expect(code, contains("pattern: 'yyyy-MM-dd'"));
-    for (final type in const [
-      'FombokFieldType.cpf',
-      'FombokFieldType.cnpj',
-      'FombokFieldType.phone',
-      'FombokFieldType.postalCode',
-      'FombokFieldType.ssn',
-      'FombokFieldType.ein',
-      'FombokFieldType.dni',
-      'FombokFieldType.nie',
-      'FombokFieldType.siren',
-      'FombokFieldType.siret',
-      'FombokFieldType.jpCorporateNumber',
-      'FombokFieldType.cnUnifiedSocialCreditCode',
-      'FombokFieldType.email',
-      'FombokFieldType.date',
-    ]) {
-      expect(code, contains(type), reason: '$type must be generated');
-    }
-    expect(code, contains("locale: 'en'"));
-    expect(code, contains("locale: 'ja'"));
-  }, timeout: generationTestTimeout);
+  test(
+    'Date derives the mask from the locale and all document annotations export',
+    () async {
+      project.write(
+        'lib/example/locale_data_model.dart',
+        localeDateAndDocumentsModel,
+      );
+      project.writeConfig(entries: const <IsolatedClassEntry>[]);
+      final result = await project.generate();
+      expect(result.succeeded, isTrue, reason: result.describe);
+      final code = project.generatedText(
+        'validations/example__locale_data_model.generated.dart',
+      );
+      expect(code, contains("datePattern: 'dd/MM/yyyy'"));
+      expect(code, contains("datePattern: 'MM/dd/yyyy'"));
+      expect(code, contains("datePattern: 'yyyy/MM/dd'"));
+      expect(code, contains("datePattern: 'yyyy-MM-dd'"));
+      expect(code, contains("pattern: 'MM/dd/yyyy'"));
+      expect(code, contains("pattern: 'yyyy/MM/dd'"));
+      expect(code, contains("pattern: 'yyyy-MM-dd'"));
+      for (final type in const [
+        'FombokFieldType.cpf',
+        'FombokFieldType.cnpj',
+        'FombokFieldType.phone',
+        'FombokFieldType.postalCode',
+        'FombokFieldType.ssn',
+        'FombokFieldType.ein',
+        'FombokFieldType.dni',
+        'FombokFieldType.nie',
+        'FombokFieldType.siren',
+        'FombokFieldType.siret',
+        'FombokFieldType.jpCorporateNumber',
+        'FombokFieldType.cnUnifiedSocialCreditCode',
+        'FombokFieldType.email',
+        'FombokFieldType.date',
+      ]) {
+        expect(code, contains(type), reason: '$type must be generated');
+      }
+      expect(code, contains("locale: 'en'"));
+      expect(code, contains("locale: 'ja'"));
+    },
+    timeout: generationTestTimeout,
+  );
 
   test('Date rejects a locale outside the six', () async {
     project.write('lib/example/bad_locale_date.dart', badLocaleDateModel);
@@ -925,7 +1074,9 @@ generated_files_visible: false
 ''');
     final result = await project.generate();
     expect(result.succeeded, isTrue, reason: result.describe);
-    final code = project.generatedText('api/example__user_client.generated.dart');
+    final code = project.generatedText(
+      'api/example__user_client.generated.dart',
+    );
     expect(code, isNot(contains('class UserApiFombokClient')));
     expect(code, contains('generate.client: false'));
   }, timeout: generationTestTimeout);

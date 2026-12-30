@@ -221,6 +221,62 @@ setup), or initialize the generated mappers, so the descriptors are registered
 before the first field builds. The widget resolves the descriptor from the
 runtime registry of `FombokFieldDescriptorRegistry`.
 
+### Validation messages: local, messageBack and @MessageBack (decision 0068)
+
+Fombok offers three ways to define the message a field shows:
+
+1. **Local message**: `@Email(message: 'E-mail inválido')`,
+   `@NotNull(message: 'Informe o e-mail')` and the other annotations with
+   `message`. The text is rendered locally as quick feedback while the user
+   types or submits. It is the default behavior and needs no channel.
+2. **`messageBack: true`**: `@Email(messageBack: true)` or
+   `@NotNull(messageBack: true)` replaces the local message of that annotation
+   by the message the back end returns for the field. `message` and
+   `messageBack: true` are mutually exclusive: the generator stops with a
+   readable error naming the file, the class, the field and the annotation
+   when both appear together. `messageBack` is `false` by default.
+3. **`@MessageBack`**: a field annotation, alone or together with a type
+   annotation, that captures every back-end validation message of the
+   attribute, including rules Fombok does not know (a custom back-end rule or
+   a standard Bean Validation message such as `must not be null`). It keeps
+   the local annotation messages and lets the back-end message take over when
+   it arrives.
+
+Without `messageBack: true` and without `@MessageBack`, a back-end message is
+not shown by `FombokTextField` (nothing changes from before). A field that
+declares one of the two accepts the server message even when its local
+`typeError` is `required` or `invalid`; `typeError: FombokTypeError.server`
+also disables the local validation and displays the server message.
+
+The application delivers the back-end `errors[]` list once through the
+channel, indexed by `Model.field`:
+
+```dart
+final error = ApiException.from(thrown);
+FombokServerErrors.setFrom('UserRequest', error.errorsByField);
+```
+
+```dart
+@FombokModel()
+class UserRequest {
+  @NotNull(message: 'Informe o e-mail')
+  @Email(messageBack: true)
+  final String email;
+
+  @NotNull(message: 'Informe a data de nascimento')
+  @Date(pattern: 'dd/MM/yyyy', message: 'Data inválida')
+  @MessageBack()
+  final FombokLocalDate birthDate;
+}
+```
+
+`FombokTextField` reads `FombokServerErrors.messageFor(modelKey, field)`,
+shows the message below the field and clears that field when the user edits
+it (`FombokServerErrors.clearField` is called by the widget). `FombokServerErrors.setMessages`
+accepts more than one message for the same field and `clearModel` clears one
+model. The channel is pure Dart and is exported by `package:fombok/fombok.dart`
+and `package:fombok/ui.dart`.
+
 ## Models and generated requirements
 
 A mapped class must expose a public constructor and public fields (decision
@@ -562,7 +618,10 @@ What it does today:
   resolves the generated descriptor with the mask, parser, output formatter,
   locale and validator. `validateKey` selects the trigger (`submit`, `blur`,
   `typing`) and `typeError` selects the error category (`required`, `invalid`,
-  `server`); messages come from the model annotation.
+  `server`); messages come from the model annotation. Back-end messages are
+  shown through `messageBack: true` or `@MessageBack` and the
+  `FombokServerErrors` channel, which clears the field when the user edits it
+  (decision 0068).
 - Generated code organized by category under `lib/fombok_generated/`:
   `models/`, `enums/`, `validations/` and `api/`, with the root
   `fombok_registry.dart` reexporting everything and exposing

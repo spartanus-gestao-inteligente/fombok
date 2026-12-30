@@ -16,9 +16,13 @@ library;
 ///
 /// The Dart field type must be `String` or `String?`.
 class Cpf {
-  const Cpf({this.message, this.optional = false});
+  const Cpf({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -27,9 +31,13 @@ class Cpf {
 ///
 /// The Dart field type must be `String` or `String?`.
 class Cnpj {
-  const Cnpj({this.message, this.optional = false});
+  const Cnpj({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -41,11 +49,16 @@ class Phone {
     this.locale = 'pt-BR',
     this.message,
     this.optional = false,
+    this.messageBack = false,
   });
 
   /// Locale of the phone rule, `pt-BR` by default.
   final String locale;
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -59,6 +72,7 @@ class Money {
     this.scale = 2,
     this.message,
     this.optional = false,
+    this.messageBack = false,
   });
 
   /// ISO 4217 currency code, the locale default of decision 0030.
@@ -67,6 +81,10 @@ class Money {
   /// Number of decimal digits of the currency.
   final int scale;
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -82,6 +100,7 @@ class Date {
     this.locale = 'pt-BR',
     this.message,
     this.optional = false,
+    this.messageBack = false,
   });
 
   /// Explicit display pattern. When null, the pattern of [locale] is used:
@@ -92,6 +111,10 @@ class Date {
   /// Locale of the display mask when [pattern] is not informed.
   final String locale;
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -100,9 +123,13 @@ class Date {
 ///
 /// The Dart field type must be `String` or `String?`.
 class Email {
-  const Email({this.message, this.optional = false});
+  const Email({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -114,10 +141,15 @@ class PostalCode {
     this.locale = 'pt-BR',
     this.message,
     this.optional = false,
+    this.messageBack = false,
   });
 
   final String locale;
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -125,9 +157,13 @@ class PostalCode {
 ///
 /// The Dart field type must be `String` or `String?`.
 class Ssn {
-  const Ssn({this.message, this.optional = false});
+  const Ssn({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -135,9 +171,13 @@ class Ssn {
 ///
 /// The Dart field type must be `String` or `String?`.
 class Ein {
-  const Ein({this.message, this.optional = false});
+  const Ein({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -145,9 +185,13 @@ class Ein {
 ///
 /// The Dart field type must be `String` or `String?`.
 class Dni {
-  const Dni({this.message, this.optional = false});
+  const Dni({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -155,9 +199,13 @@ class Dni {
 ///
 /// The Dart field type must be `String` or `String?`.
 class Nie {
-  const Nie({this.message, this.optional = false});
+  const Nie({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -165,9 +213,13 @@ class Nie {
 ///
 /// The Dart field type must be `String` or `String?`.
 class Siren {
-  const Siren({this.message, this.optional = false});
+  const Siren({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -175,9 +227,13 @@ class Siren {
 ///
 /// The Dart field type must be `String` or `String?`.
 class Siret {
-  const Siret({this.message, this.optional = false});
+  const Siret({this.message, this.optional = false, this.messageBack = false});
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -185,9 +241,17 @@ class Siret {
 ///
 /// The Dart field type must be `String` or `String?`.
 class JpCorporateNumber {
-  const JpCorporateNumber({this.message, this.optional = false});
+  const JpCorporateNumber({
+    this.message,
+    this.optional = false,
+    this.messageBack = false,
+  });
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }
 
@@ -195,8 +259,16 @@ class JpCorporateNumber {
 ///
 /// The Dart field type must be `String` or `String?`.
 class CnUnifiedSocialCreditCode {
-  const CnUnifiedSocialCreditCode({this.message, this.optional = false});
+  const CnUnifiedSocialCreditCode({
+    this.message,
+    this.optional = false,
+    this.messageBack = false,
+  });
 
   final String? message;
+
+  /// When true the field shows the back-end message instead of [message]
+  /// (decision 0068). Cannot be combined with [message].
+  final bool messageBack;
   final bool optional;
 }

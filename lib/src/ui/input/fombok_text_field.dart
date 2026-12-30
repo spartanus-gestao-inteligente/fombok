@@ -6,14 +6,19 @@
 /// The widget takes the model name and the field name (`modelKey` and
 /// `field`) and resolves the descriptor from the generated map. `validateKey`
 /// chooses when the error fires and `typeError` chooses the error category.
-/// Validation here mirrors the rules of the type and the constraints of the
-/// model; the back end and the database remain the source of truth.
+/// When the model annotation opts in (`messageBack: true` or `@MessageBack`,
+/// decision 0068), the field also shows the back-end message stored in
+/// [FombokServerErrors] for `Model.field` and clears it when the user edits
+/// the field. Validation here mirrors the rules of the type and the
+/// constraints of the model; the back end and the database remain the source
+/// of truth.
 library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:fombok/src/field/fombok_field_descriptor.dart';
 import 'package:fombok/src/field/fombok_field_registry.dart';
+import 'package:fombok/src/field/fombok_server_errors.dart';
 
 /// When the validation error of a [FombokTextField] fires (decision 0067).
 enum FombokValidateKey {
@@ -223,6 +228,13 @@ class _FombokTextFieldState extends State<FombokTextField> {
       _controller = widget.controller!;
     }
     _focusNode = FocusNode()..addListener(_handleFocusChange);
+    FombokServerErrors.addListener(_handleServerErrorsChanged);
+  }
+
+  void _handleServerErrorsChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _handleFocusChange() {
@@ -277,6 +289,7 @@ class _FombokTextFieldState extends State<FombokTextField> {
 
   @override
   void dispose() {
+    FombokServerErrors.removeListener(_handleServerErrorsChanged);
     _focusNode.removeListener(_handleFocusChange);
     _focusNode.dispose();
     if (_ownsController) {
@@ -336,6 +349,7 @@ class _FombokTextFieldState extends State<FombokTextField> {
   }
 
   void _handleChanged(FombokFieldDescriptor descriptor, String raw) {
+    FombokServerErrors.clearField(widget.modelKey, widget.field);
     final onChanged = widget.onChanged;
     if (onChanged == null) {
       return;
@@ -352,6 +366,12 @@ class _FombokTextFieldState extends State<FombokTextField> {
   @override
   Widget build(BuildContext context) {
     final descriptor = _resolve();
+    final showsServerMessage =
+        descriptor.capturesServerMessages ||
+        widget.typeError == FombokTypeError.server;
+    final serverMessage = showsServerMessage
+        ? FombokServerErrors.messageFor(widget.modelKey, widget.field)
+        : null;
     return TextFormField(
       key: _fieldKey,
       controller: _controller,
@@ -363,6 +383,7 @@ class _FombokTextFieldState extends State<FombokTextField> {
           ? AutovalidateMode.onUserInteraction
           : AutovalidateMode.disabled,
       validator: (raw) => _validate(descriptor, raw),
+      forceErrorText: serverMessage,
       onChanged: (raw) => _handleChanged(descriptor, raw),
       onSaved: widget.onSaved,
       decoration: InputDecoration(labelText: widget.labelText),

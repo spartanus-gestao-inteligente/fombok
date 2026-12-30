@@ -1,0 +1,133 @@
+/// Channel of back-end validation messages consumed by `FombokTextField`
+/// (decision 0068).
+///
+/// The back end answers a validation failure with a list of field errors. The
+/// application delivers them once through [FombokServerErrors.setFrom] using
+/// the model name and the field map, and the widget resolves the message by
+/// `Model.field` (`modelKey` and `field`). The channel is pure Dart so the
+/// core entrypoint keeps no Flutter dependency.
+library;
+
+/// Runtime channel of the validation messages returned by the back end.
+///
+/// The messages are indexed by `Model.field`, for example
+/// `UserRequest.email`. A field shows the stored message only when its model
+/// annotation opts in (`messageBack: true` or `@MessageBack`, decision 0068).
+/// Editing the field calls [clearField], so the server message disappears
+/// from that field.
+abstract final class FombokServerErrors {
+  static final Map<String, String> _messages = <String, String>{};
+  static final List<void Function()> _listeners = <void Function()>[];
+
+  /// Replaces the back-end messages of [modelKey] with [errorsByField].
+  ///
+  /// The keys of [errorsByField] are field names of the model (for example
+  /// `email`); a key that already carries the `Model.field` form is kept as
+  /// it is. Empty messages are ignored. Previous messages of [modelKey] are
+  /// dropped before the new ones are stored, and every listening widget is
+  /// notified.
+  static void setFrom(String modelKey, Map<String, String> errorsByField) {
+    final prefix = '$modelKey.';
+    _messages.removeWhere((key, _) => key.startsWith(prefix));
+    errorsByField.forEach((field, message) {
+      if (message.trim().isEmpty) {
+        return;
+      }
+      final key = field.contains('.') ? field : '$prefix$field';
+      _messages[key] = message;
+    });
+    _notify();
+  }
+
+  /// Same as [setFrom] for a field that carries more than one message.
+  ///
+  /// Multiple messages of one field are joined with a line break, the shape
+  /// Flutter renders below the input.
+  static void setMessages(
+    String modelKey,
+    Map<String, Iterable<String>> errorsByField,
+  ) {
+    final prefix = '$modelKey.';
+    _messages.removeWhere((key, _) => key.startsWith(prefix));
+    errorsByField.forEach((field, messages) {
+      final joined = messages
+          .where((message) => message.trim().isNotEmpty)
+          .join('\n');
+      if (joined.isEmpty) {
+        return;
+      }
+      final key = field.contains('.') ? field : '$prefix$field';
+      _messages[key] = joined;
+    });
+    _notify();
+  }
+
+  /// Stores one server message under `Model.field`.
+  static void setField(String modelKey, String field, String message) {
+    if (message.trim().isEmpty) {
+      clearField(modelKey, field);
+      return;
+    }
+    final key = field.contains('.') ? field : '$modelKey.$field';
+    _messages[key] = message;
+    _notify();
+  }
+
+  /// The server message of [modelKey] and [field], or null when none.
+  static String? messageFor(String modelKey, String field) =>
+      _messages['$modelKey.$field'];
+
+  /// Whether a server message is stored for [modelKey] and [field].
+  static bool hasMessage(String modelKey, String field) =>
+      _messages.containsKey('$modelKey.$field');
+
+  /// Removes the message of one field, for example when the user edits it.
+  static void clearField(String modelKey, String field) {
+    if (_messages.remove('$modelKey.$field') != null) {
+      _notify();
+    }
+  }
+
+  /// Removes every message of [modelKey].
+  static void clearModel(String modelKey) {
+    final prefix = '$modelKey.';
+    final before = _messages.length;
+    _messages.removeWhere((key, _) => key.startsWith(prefix));
+    if (_messages.length != before) {
+      _notify();
+    }
+  }
+
+  /// Removes every stored message.
+  static void clear() {
+    if (_messages.isEmpty) {
+      return;
+    }
+    _messages.clear();
+    _notify();
+  }
+
+  /// Keys currently stored, sorted.
+  static List<String> get keys {
+    final list = _messages.keys.toList()..sort();
+    return List<String>.unmodifiable(list);
+  }
+
+  /// Registers a listener called whenever the stored messages change.
+  static void addListener(void Function() listener) {
+    if (!_listeners.contains(listener)) {
+      _listeners.add(listener);
+    }
+  }
+
+  /// Removes a listener previously added with [addListener].
+  static void removeListener(void Function() listener) {
+    _listeners.remove(listener);
+  }
+
+  static void _notify() {
+    for (final listener in List<void Function()>.of(_listeners)) {
+      listener();
+    }
+  }
+}

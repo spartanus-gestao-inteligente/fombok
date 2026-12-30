@@ -15,6 +15,7 @@ library;
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fombok/src/annotations/fombok_constraints.dart' as constraints;
+import 'package:fombok/src/annotations/fombok_message_back.dart';
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
 import 'package:fombok/src/annotations/fombok_model.dart';
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
@@ -119,16 +120,19 @@ class FombokFieldDescriptorGenerator {
     'Nie': TypeChecker.typeNamed(field_types.Nie),
     'Siren': TypeChecker.typeNamed(field_types.Siren),
     'Siret': TypeChecker.typeNamed(field_types.Siret),
-    'JpCorporateNumber': TypeChecker.typeNamed(
-      field_types.JpCorporateNumber,
-    ),
+    'JpCorporateNumber': TypeChecker.typeNamed(field_types.JpCorporateNumber),
     'CnUnifiedSocialCreditCode': TypeChecker.typeNamed(
       field_types.CnUnifiedSocialCreditCode,
     ),
   };
 
   static final TypeChecker _fombokModel = TypeChecker.typeNamed(FombokModel);
-  static final TypeChecker _notNull = TypeChecker.typeNamed(constraints.NotNull);
+  static final TypeChecker _messageBackAnnotation = TypeChecker.typeNamed(
+    MessageBack,
+  );
+  static final TypeChecker _notNull = TypeChecker.typeNamed(
+    constraints.NotNull,
+  );
   static final TypeChecker _size = TypeChecker.typeNamed(constraints.Size);
   static final TypeChecker _pattern = TypeChecker.typeNamed(
     constraints.Pattern,
@@ -243,14 +247,20 @@ class FombokFieldDescriptorGenerator {
       }
     }
 
-    final constraintList = _constraintsOf(
+    final hasMessageBackAnnotation = _messageBackAnnotation.hasAnnotationOf(
+      field,
+    );
+    final constraintResult = _constraintsOf(
       field,
       className: className,
       fieldName: fieldName,
       sourcePath: sourcePath,
     );
+    final constraintList = constraintResult.code;
 
-    if (bindingName == null && constraintList.isEmpty) {
+    if (bindingName == null &&
+        constraintList.isEmpty &&
+        !hasMessageBackAnnotation) {
       return null;
     }
 
@@ -289,9 +299,19 @@ class FombokFieldDescriptorGenerator {
     final kind = _kindOf(bindingName);
     final rule = _ruleClassOf(kind);
     final optional = binding == null
-        ? false
+        ? constraintList.isEmpty && hasMessageBackAnnotation
         : (binding.getField('optional')?.toBoolValue() ?? false);
-    final message = binding?.getField('message')?.toStringValue();
+    final bindingMessageBack =
+        binding?.getField('messageBack')?.toBoolValue() ?? false;
+    final message = _checkedMessage(
+      annotation: binding,
+      annotationName: bindingName,
+      className: className,
+      fieldName: fieldName,
+      sourcePath: sourcePath,
+      messageBack: bindingMessageBack,
+    );
+    final messageBack = bindingMessageBack || constraintResult.hasMessageBack;
 
     final localeText = kind == 'phone' || kind == 'postalCode' || kind == 'date'
         ? (binding?.getField('locale')?.toStringValue() ?? 'pt-BR')
@@ -426,6 +446,12 @@ class FombokFieldDescriptorGenerator {
     if (message != null) {
       buffer.write("  message: '${_dartString(message)}',\n");
     }
+    if (messageBack) {
+      buffer.write('  messageBack: true,\n');
+    }
+    if (hasMessageBackAnnotation) {
+      buffer.write('  messageBackAll: true,\n');
+    }
     if (kind == 'money') {
       buffer
         ..write("  currency: '${_dartString(currency ?? 'BRL')}',\n")
@@ -451,33 +477,83 @@ class FombokFieldDescriptorGenerator {
     return buffer.toString();
   }
 
-  List<String> _constraintsOf(
+  String? _checkedMessage({
+    required DartObject? annotation,
+    required String? annotationName,
+    required String className,
+    required String fieldName,
+    required String sourcePath,
+    required bool messageBack,
+  }) {
+    if (annotation == null) {
+      return null;
+    }
+    final message = annotation.getField('message')?.toStringValue();
+    if (message != null && messageBack) {
+      throw FombokGenerationException(
+        '$sourcePath: @$annotationName on $className.$fieldName cannot '
+        'combine message and messageBack: true. Keep message for a local '
+        'message or use messageBack: true to show the back-end message, not '
+        'both (decision 0068).',
+      );
+    }
+    return message;
+  }
+
+  ({List<String> code, bool hasMessageBack}) _constraintsOf(
     FieldElement field, {
     required String className,
     required String fieldName,
     required String sourcePath,
   }) {
     final result = <String>[];
+    var hasMessageBack = false;
     final notNull = _notNull.firstAnnotationOf(field);
     if (notNull != null) {
-      final message = notNull.getField('message')?.toStringValue();
+      final messageBack =
+          notNull.getField('messageBack')?.toBoolValue() ?? false;
+      hasMessageBack = hasMessageBack || messageBack;
+      final message = _checkedMessage(
+        annotation: notNull,
+        annotationName: 'NotNull',
+        className: className,
+        fieldName: fieldName,
+        sourcePath: sourcePath,
+        messageBack: messageBack,
+      );
+      final parts = <String>[
+        if (message != null) "message: '${_dartString(message)}'",
+        if (messageBack) 'messageBack: true',
+      ];
       result.add(
-        message == null
+        parts.isEmpty
             ? 'FombokConstraint.notNull()'
-            : "FombokConstraint.notNull(message: '${_dartString(message)}')",
+            : 'FombokConstraint.notNull(${parts.join(', ')})',
       );
     }
     final size = _size.firstAnnotationOf(field);
     if (size != null) {
       final min = size.getField('min')?.toIntValue() ?? 0;
       final max = size.getField('max')?.toIntValue();
-      final message = size.getField('message')?.toStringValue();
+      final messageBack = size.getField('messageBack')?.toBoolValue() ?? false;
+      hasMessageBack = hasMessageBack || messageBack;
+      final message = _checkedMessage(
+        annotation: size,
+        annotationName: 'Size',
+        className: className,
+        fieldName: fieldName,
+        sourcePath: sourcePath,
+        messageBack: messageBack,
+      );
       final parts = <String>['min: $min'];
       if (max != null) {
         parts.add('max: $max');
       }
       if (message != null) {
         parts.add("message: '${_dartString(message)}'");
+      }
+      if (messageBack) {
+        parts.add('messageBack: true');
       }
       result.add('FombokConstraint.size(${parts.join(', ')})');
     }
@@ -504,14 +580,27 @@ class FombokFieldDescriptorGenerator {
           'regular expression: $error',
         );
       }
-      final message = pattern.getField('message')?.toStringValue();
+      final messageBack =
+          pattern.getField('messageBack')?.toBoolValue() ?? false;
+      hasMessageBack = hasMessageBack || messageBack;
+      final message = _checkedMessage(
+        annotation: pattern,
+        annotationName: 'Pattern',
+        className: className,
+        fieldName: fieldName,
+        sourcePath: sourcePath,
+        messageBack: messageBack,
+      );
       final parts = <String>["'${_dartString(regexp)}'"];
       if (message != null) {
         parts.add("message: '${_dartString(message)}'");
       }
+      if (messageBack) {
+        parts.add('messageBack: true');
+      }
       result.add('FombokConstraint.pattern(${parts.join(', ')})');
     }
-    return result;
+    return (code: result, hasMessageBack: hasMessageBack);
   }
 
   String _kindOf(String? bindingName) => switch (bindingName) {

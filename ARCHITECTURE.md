@@ -34,7 +34,8 @@ lib/
     config/              fombok.yaml parser and template
     date/                FombokLocalDate, FombokLocalDateTime, OffsetDateTime
     enum/                enum codec runtime
-    field/               field descriptors and locale-aware field rules
+    field/               field descriptors, registry, server error channel
+                         and locale-aware field rules
     locale/              six-locale value objects and validators
     money/               FombokMoney value object and mapper
     naming/              deterministic generated file names
