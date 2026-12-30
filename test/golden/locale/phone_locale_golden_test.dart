@@ -19,9 +19,11 @@
 ///   mobiles since 2010), Japan (MIC, 0 and variable area code) and China
 ///   (MIIT, 11 digits for mobiles, 0 plus area code for fixed lines).
 ///
-/// Rows whose expected column starts with `DEFECT` record a known divergence,
-/// reported to the owner of the code and listed in
-/// `fombok_locale_known_defects_test.dart` as skipped acceptance tests.
+/// The remaining rows whose expected column starts with `DEFECT` record one
+/// scope decision of decision 0030: the `en` locale is the United States, so
+/// the metadata has no Canadian or United Kingdom number. Documented in the
+/// README and covered by the single skipped test in
+/// `fombok_locale_known_defects_test.dart`.
 @Tags(['locale-golden'])
 library;
 

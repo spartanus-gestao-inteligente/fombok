@@ -33,12 +33,9 @@
 ///   I, O, S, V and Z, weights 1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13,
 ///   8, 24, 10, 30, 28, check character (31 - sum mod 31) mod 31.
 ///
-/// Rows whose expected column starts with `DEFECT` record a known divergence
-/// between the implementation and its cited source. They are part of the
-/// golden on purpose, they are listed in
-/// `fombok_locale_known_defects_test.dart` as skipped acceptance tests and
-/// reported to the owner of the code. When the code is corrected the golden
-/// changes, and the reviewer sees the row.
+/// Every row matches the source cited by the implementation; the defects once
+/// recorded here as `DEFECT` rows were corrected and their acceptance tests in
+/// `fombok_locale_known_defects_test.dart` are unskipped.
 ///
 /// Run `flutter test --update-goldens --tags=locale-golden` to rewrite the
 /// committed text after a reviewed change.

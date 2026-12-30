@@ -26,13 +26,9 @@
 ///   pt-BR, es and fr, MM/dd/yyyy for en-US, yyyy/MM/dd for ja,
 ///   yyyy-MM-dd for zh-CN) and the Gregorian calendar for leap years.
 ///
-/// Rows whose expected column starts with `DEFECT` record a known divergence
-/// between the implementation and the rule cited by its own documentation.
-/// The column states what the rule says, the last column states what the code
-/// does today, so the golden pins the current behaviour and makes the fix
-/// visible as a diff. They are listed in
-/// `fombok_locale_known_defects_test.dart` as skipped acceptance tests and
-/// reported to the owner of the code.
+/// Every row matches the rule cited by the implementation. The defects once
+/// recorded here as `DEFECT` rows were corrected and their acceptance tests in
+/// `fombok_locale_known_defects_test.dart` are unskipped.
 @Tags(['locale-golden'])
 library;
 
