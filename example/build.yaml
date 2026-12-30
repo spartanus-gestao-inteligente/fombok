@@ -1,0 +1,15 @@
+targets:
+  $default:
+    sources:
+      - fombok.yaml
+      - lib/**
+      - test/**
+      - bin/**
+      - tool/**
+      - web/**
+      - $package$
+    builders:
+      fombok:fombok_source:
+        enabled: true
+      fombok:fombok_registry:
+        enabled: true

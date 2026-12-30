@@ -1,0 +1,21 @@
+version: 1
+
+classes:
+  - path: lib/models/order_model.dart
+    yes: true
+    serializers: [money, date, page]
+  - path: lib/models/user_model.dart
+    yes: true
+    override:
+      email: emailAddress
+  - path: lib/models/user_client.dart
+    yes: true
+
+exclude: []
+
+generate:
+  folder: lib/fombok_generated
+  mix: true
+  client: true
+
+generated_files_visible: false
