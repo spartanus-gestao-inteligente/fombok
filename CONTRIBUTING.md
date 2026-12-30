@@ -7,7 +7,13 @@ code.
 
 ## Requirements
 
-- Flutter 3.50.4 or newer, with Dart 3.14.4 or newer.
+- Flutter 3.50.4 or newer, with Dart 3.14.4 or newer. This is the effective
+  floor, enforced at runtime by the CLI and by the builder.
+- The package `environment` accepts the ten stable releases behind the floor,
+  down to Flutter 3.47.4 and Dart 3.13.3, so `flutter pub get` resolves on an
+  older stable, but `fombok start -g`, `fombok start` and generation still
+  refuse there with the floor message. Analyze, test and build the repository
+  on Flutter 3.50.4 or newer.
 - A POSIX shell. On Windows use WSL or Git Bash.
 
 ## Checkout and dependencies

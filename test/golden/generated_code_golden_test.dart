@@ -221,7 +221,7 @@ void main() {
           reason: 'The generated text of $name is not deterministic.',
         );
       }
-    });
+    }, timeout: goldenTimeout);
 
     test('the generated folder of this package matches the golden text', () {
       final folder = Directory(projectPath(generatedFolder));
@@ -294,7 +294,7 @@ void main() {
         golden,
         reason: 'Restoring the model must restore the golden text.',
       );
-    });
+    }, timeout: goldenTimeout);
   });
 }
 

@@ -439,11 +439,19 @@ void main() {
     });
 
     test(
-      'the environment declares a Flutter floor as well as a Dart floor',
+      'the environment declares the resolution window of decision 0059, ten '
+      'stable releases behind the effective floor',
       () {
         final pubspec = File('pubspec.yaml').readAsStringSync();
 
-        expect(pubspec, contains("  flutter: '>=3.50.4'"));
+        expect(pubspec, contains("  sdk: '>=3.13.3 <4.0.0'"));
+        expect(pubspec, contains("  flutter: '>=3.47.4'"));
+        expect(File('example/pubspec.yaml').readAsStringSync(), contains(
+          "  sdk: '>=3.13.3 <4.0.0'",
+        ));
+        expect(File('example/pubspec.yaml').readAsStringSync(), contains(
+          "  flutter: '>=3.47.4'",
+        ));
       },
     );
   });

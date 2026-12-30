@@ -12,8 +12,10 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:fombok/fombok.dart';
 import 'package:path/path.dart' as p;
 
 import 'project_paths.dart';
@@ -105,6 +107,7 @@ class IsolatedFombokProject {
 
   final String _originalConfig;
   bool _dependenciesResolved = false;
+  String? _floorFlutterRoot;
 
   /// Copies the package into a fresh temporary folder.
   static Future<IsolatedFombokProject> create({
@@ -255,7 +258,95 @@ class IsolatedFombokProject {
       }
       _dependenciesResolved = true;
     }
-    return _run('dart', <String>['run', 'build_runner', 'build']);
+    // The isolated build proves the generator output, not the runtime floor.
+    // It runs the builder with a Flutter root at the effective floor of
+    // decision 0059, so the suite stays independent of the SDK installed on the
+    // machine; the floor refusal itself is tested in runtime_floor_test.dart
+    // and fombok_cli_test.dart.
+    // The `dart` and `flutter` shell wrappers overwrite FLUTTER_ROOT with the
+    // installed SDK, so the build runs on the raw Dart binary with the
+    // package configuration resolved by `flutter pub get` above and without
+    // the pub wrapper.
+    return _run(
+      _rawDartExecutable(),
+      <String>[
+        '--packages=.dart_tool/package_config.json',
+        p.join(_packageRootOf('build_runner'), 'bin', 'build_runner.dart'),
+        'build',
+      ],
+      environment: <String, String>{
+        'FLUTTER_ROOT': await _resolveFloorFlutterRoot(),
+      },
+    );
+  }
+
+  String _rawDartExecutable() {
+    final envRoot =
+        Platform.environment['FLUTTER_ROOT'] ??
+        Platform.environment['FLUTTER_HOME'];
+    if (envRoot != null && envRoot.isNotEmpty) {
+      final candidate = p.join(
+        envRoot,
+        'bin',
+        'cache',
+        'dart-sdk',
+        'bin',
+        'dart',
+      );
+      if (File(candidate).existsSync()) {
+        return candidate;
+      }
+    }
+    var directory = File(Platform.resolvedExecutable).parent;
+    while (true) {
+      final candidate = p.join(
+        directory.path,
+        'bin',
+        'cache',
+        'dart-sdk',
+        'bin',
+        'dart',
+      );
+      if (File(candidate).existsSync()) {
+        return candidate;
+      }
+      final parent = directory.parent;
+      if (parent.path == directory.path) {
+        break;
+      }
+      directory = parent;
+    }
+    return Platform.resolvedExecutable;
+  }
+
+  String _packageRootOf(String packageName) {
+    final config = File(p.join(root, '.dart_tool', 'package_config.json'));
+    final decoded = jsonDecode(config.readAsStringSync()) as Map<String, dynamic>;
+    final packages = (decoded['packages'] as List).cast<Map<String, dynamic>>();
+    final entry = packages.firstWhere(
+      (item) => item['name'] == packageName,
+      orElse: () => throw StateError(
+        'The package $packageName is not in the package configuration of the '
+        'isolated copy.',
+      ),
+    );
+    final rootUri = entry['rootUri'] as String;
+    final resolved = config.absolute.uri.resolve(rootUri);
+    return resolved.toFilePath();
+  }
+
+  Future<String> _resolveFloorFlutterRoot() async {
+    final existing = _floorFlutterRoot;
+    if (existing != null) {
+      return existing;
+    }
+    final directory = await Directory.systemTemp.createTemp(
+      'fombok_flutter_root_',
+    );
+    File(p.join(directory.path, 'version'))
+        .writeAsStringSync(FombokVersions.minFlutter);
+    _floorFlutterRoot = directory.path;
+    return directory.path;
   }
 
   /// The text of one generated file of the isolated copy.
@@ -276,12 +367,20 @@ class IsolatedFombokProject {
     if (directory.existsSync()) {
       directory.deleteSync(recursive: true);
     }
+    final flutterRoot = _floorFlutterRoot;
+    if (flutterRoot != null) {
+      final rootDirectory = Directory(flutterRoot);
+      if (rootDirectory.existsSync()) {
+        rootDirectory.deleteSync(recursive: true);
+      }
+    }
   }
 
   Future<GenerationResult> _run(
     String executable,
-    List<String> arguments,
-  ) async {
+    List<String> arguments, {
+    Map<String, String>? environment,
+  }) async {
     final Process process;
     try {
       process = await Process.start(
@@ -289,6 +388,7 @@ class IsolatedFombokProject {
         arguments,
         workingDirectory: root,
         runInShell: false,
+        environment: environment,
       );
     } on ProcessException catch (error) {
       return GenerationResult(

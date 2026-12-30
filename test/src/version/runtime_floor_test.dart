@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fombok/fombok.dart';
+import 'package:fombok/src/version/flutter_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The runtime floor of decisions 0054, 0020 and 0036.
@@ -13,7 +14,13 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('ensureRuntimeSupported', () {
     test('a flutter version below the floor is refused with the acrostic line', () {
-      const belowFloor = ['3.10.0', '3.24.5', '3.47.8', '3.50.3'];
+      const belowFloor = [
+        '3.10.0',
+        '3.24.5',
+        '3.47.4',
+        '3.47.9',
+        '3.50.3',
+      ];
 
       for (final version in belowFloor) {
         expect(
@@ -63,20 +70,54 @@ void main() {
       }
     });
 
-    test('the pubspec carries the same floor as the constants', () {
+    test('the pubspec carries the resolution window, not the effective floor', () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(
         pubspec,
-        contains("sdk: '>=${FombokVersions.minDart} <4.0.0'"),
+        contains("sdk: '>=${FombokVersions.resolutionMinDart} <4.0.0'"),
       );
       expect(
         pubspec,
-        contains("flutter: '>=${FombokVersions.minFlutter}'"),
+        contains("flutter: '>=${FombokVersions.resolutionMinFlutter}'"),
+      );
+      expect(
+        pubspec,
+        isNot(contains("flutter: '>=${FombokVersions.minFlutter}'")),
+      );
+      expect(
+        pubspec,
+        isNot(contains("sdk: '>=${FombokVersions.minDart} <4.0.0'")),
       );
     });
 
-    test('the running flutter sdk of this machine is at the floor, so it is accepted', () {
-      expect(ensureRuntimeSupported, returnsNormally);
+    test('the resolution window sits ten stable releases behind the floor', () {
+      expect(FombokVersions.resolutionMinFlutter, '3.47.4');
+      expect(FombokVersions.resolutionMinDart, '3.13.3');
+      expect(
+        FombokVersions.atLeast(
+          FombokVersions.minFlutter,
+          FombokVersions.resolutionMinFlutter,
+        ),
+        isTrue,
+      );
+    });
+
+    test('the running flutter sdk is measured against the effective floor', () {
+      final found = FombokVersions.numberIn(runningFlutterVersion());
+      if (FombokVersions.atLeast(found, FombokVersions.minFlutter)) {
+        expect(() => ensureRuntimeSupported(), returnsNormally);
+      } else {
+        expect(
+          () => ensureRuntimeSupported(),
+          throwsA(
+            isA<FombokVersionFloorException>().having(
+              (error) => error.message,
+              'message',
+              FombokVersions.floorFailure(found),
+            ),
+          ),
+        );
+      }
     });
   });
 }

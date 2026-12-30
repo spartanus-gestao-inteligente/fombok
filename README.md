@@ -12,11 +12,17 @@ structure or the state management.
 
 ## Requirements
 
-The version floor is the current Flutter stable release and later only.
-This build requires **Flutter 3.50.4** and **Dart 3.14.4** or newer. An older
-SDK stops with one readable line that names the required version and the
+The effective version floor is the current Flutter stable release and later
+only. This build requires **Flutter 3.50.4** and **Dart 3.14.4** or newer. An
+older SDK stops with one readable line that names the required version and the
 version found. The floor is raised deliberately when a new Flutter stable
 becomes the reference.
+
+The package resolves on the ten stable releases before that floor, down to
+**Flutter 3.47.4** and **Dart 3.13.3**: `flutter pub get` succeeds there, and
+`fombok start -g`, `fombok start` and the generator then refuse with the same
+floor message instead of pub failing during version solving. On Flutter 3.50.4
+and later everything runs.
 
 ## Quick start in three steps
 

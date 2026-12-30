@@ -1,18 +1,29 @@
-/// Version floor of Fombok (decisions 0054, 0020 and 0036).
+/// Version floor of Fombok (decisions 0054, 0059, 0020 and 0036).
 ///
-/// The floor lives here, in one constant per SDK, and in the `environment`
-/// section of pubspec.yaml. Both places must carry the same value, so the
-/// constraint and the message can never drift apart.
+/// [minFlutter] and [minDart] are the effective floor enforced at runtime.
+/// The `environment` section of pubspec.yaml accepts the ten stable releases
+/// behind that floor, through [resolutionMinFlutter] and [resolutionMinDart],
+/// so pub resolves on an older stable and the runtime check can explain the
+/// floor with the message instead of pub refusing the package. Each pair of
+/// constants must stay equal to its pubspec lower bound.
 class FombokVersions {
   const FombokVersions._();
 
-  /// The Flutter release required by this build. Keep equal to the
-  /// `environment.flutter` lower bound in pubspec.yaml.
+  /// The Flutter release required by this build, enforced at runtime.
   static const String minFlutter = '3.50.4';
 
-  /// The Dart SDK required by this build. Keep equal to the
-  /// `environment.sdk` lower bound in pubspec.yaml.
+  /// The Dart SDK required by this build, enforced at runtime.
   static const String minDart = '3.14.4';
+
+  /// The oldest Flutter release accepted by `environment.flutter` in
+  /// pubspec.yaml: ten stable releases behind [minFlutter]. Keep equal to the
+  /// `environment.flutter` lower bound in pubspec.yaml.
+  static const String resolutionMinFlutter = '3.47.4';
+
+  /// The oldest Dart SDK accepted by `environment.sdk` in pubspec.yaml: the
+  /// Dart release shipped with [resolutionMinFlutter]. Keep equal to the
+  /// `environment.sdk` lower bound in pubspec.yaml.
+  static const String resolutionMinDart = '3.13.3';
 
   /// The version floor error, one line of thirteen words (decision 0036).
   ///

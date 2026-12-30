@@ -26,6 +26,7 @@ void main() {
     required StringBuffer out,
     required StringBuffer err,
     bool confirm = true,
+    String flutterVersion = FombokVersions.minFlutter,
   }) => FombokCli(
     projectRoot: project,
     out: out,
@@ -35,6 +36,7 @@ void main() {
       commands.add(command);
       return 0;
     },
+    flutterVersion: flutterVersion,
   );
 
   setUp(() {
@@ -202,6 +204,7 @@ dependencies:
         fakePubspec.writeAsStringSync('name: fombok\nversion: 0.2.0\n');
         return 0;
       },
+      flutterVersion: FombokVersions.minFlutter,
     );
     final code = await upgradeCli.run(['upgrade']);
     expect(code, 0);
@@ -229,6 +232,23 @@ dependencies:
     final code = await oldCli.run(['start', '-g']);
     expect(code, 70);
     expect(err.toString().trim(), FombokVersions.floorFailure('3.24.5'));
+    expect(commands, isEmpty);
+  });
+
+  test('a stable release inside the pubspec window is refused at runtime', () async {
+    final out = StringBuffer();
+    final err = StringBuffer();
+    final previousStable = cli(
+      out: out,
+      err: err,
+      flutterVersion: FombokVersions.resolutionMinFlutter,
+    );
+    final code = await previousStable.run(['start', '-g']);
+    expect(code, 70);
+    expect(
+      err.toString().trim(),
+      FombokVersions.floorFailure(FombokVersions.resolutionMinFlutter),
+    );
     expect(commands, isEmpty);
   });
 

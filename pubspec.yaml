@@ -7,11 +7,14 @@ version: 1.0.0
 repository: https://github.com/spartanus-gestao-inteligente/fombok
 
 environment:
-  # Version floor of decision 0054. The lower bounds here and the constant in
-  # lib/src/version/fombok_versions.dart are the same value and must move
+  # Resolution window of decision 0059: ten stable releases behind the
+  # effective floor (Flutter 3.50.4, Dart 3.14.4), so pub resolves on an older
+  # stable and the runtime floor check explains the floor with its message.
+  # The lower bounds here and the constants in
+  # lib/src/version/fombok_versions.dart are the same values and must move
   # together.
-  sdk: '>=3.14.4 <4.0.0'
-  flutter: '>=3.50.4'
+  sdk: '>=3.13.3 <4.0.0'
+  flutter: '>=3.47.4'
 
 dependencies:
   # Flutter is needed by the vendored Mix source under lib/src/vendor/mix,

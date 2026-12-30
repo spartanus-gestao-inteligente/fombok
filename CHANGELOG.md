@@ -48,6 +48,8 @@ First complete release of Fombok.
 
 ### Security and compatibility
 
-- Minimum Flutter 3.50.4 and Dart 3.14.4, enforced with a readable version
-  floor error.
+- Effective floor Flutter 3.50.4 and Dart 3.14.4, enforced at runtime with the
+  readable version floor error. The pubspec environment accepts the ten stable
+  releases behind the floor (down to Flutter 3.47.4 and Dart 3.13.3), so pub
+  resolves on an older stable and the CLI and builder report the floor.
 - Web, Android and Linux builds verified; iOS, Windows and macOS unverified.

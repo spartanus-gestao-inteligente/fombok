@@ -107,5 +107,6 @@ relevant entries for this architecture are 0018 (configuration is the source
 of truth), 0019 (independent generated libraries), 0034 (generated folder and
 editor hiding), 0035 (field descriptors), 0039 (registry), 0040 (vendoring and
 layering), 0041 (enum codec), 0042 (money, date and page), 0052 (Dio conflict
-modes), 0055 (two entrypoints), 0056 (consumer build toolchain) and 0057 (floor
-enforcement).
+modes), 0055 (two entrypoints), 0054 and 0059 (runtime floor enforcement
+and pubspec compatibility window), 0056 (consumer build toolchain) and 0057
+(security review before Grace).
