@@ -1,0 +1,20 @@
+# Tags of the Fombok test suite.
+#
+# known_defect marks the acceptance tests of production defects that are
+# already reported to the owner of the code. Each of those tests carries its
+# own `skip: true` and the defect is written above it, so the suite reports
+# them as skipped instead of hiding the whole file. List them with
+# flutter test --tags=known_defect.
+#
+# entrypoint-boundary marks the suites that enforce the two entrypoint
+# promise of decision 0055. They need the Flutter test binding, so they run
+# with flutter test; the default timeout of dart test is shorter than the two
+# real builds they do.
+#
+# locale-golden marks the golden files of the value objects by locale. They
+# are rewritten with
+# flutter test --update-goldens --tags=locale-golden.
+tags:
+  known_defect: {}
+  entrypoint-boundary: {}
+  locale-golden: {}
