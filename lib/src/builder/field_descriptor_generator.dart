@@ -15,6 +15,7 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:fombok/src/annotations/fombok_constraints.dart' as constraints;
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
+import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'fombok_generation_exception.dart';
@@ -28,6 +29,14 @@ const Map<String, List<String>> fombokAnnotationFieldTypes = {
   'FombokPostalCode': ['String'],
   'FombokMoney': ['Money'],
   'FombokDate': ['FombokLocalDate', 'FombokLocalDateTime', 'String'],
+  'FombokSsn': ['String'],
+  'FombokEin': ['String'],
+  'FombokDni': ['String'],
+  'FombokNie': ['String'],
+  'FombokSiren': ['String'],
+  'FombokSiret': ['String'],
+  'FombokJpCorporateNumber': ['String'],
+  'FombokCnUnifiedSocialCreditCode': ['String'],
   'NotNull': ['dynamic'],
   'Size': ['String', 'Iterable'],
   'Email': ['String'],
@@ -91,7 +100,7 @@ class FombokFieldDescriptorOutput {
 
 /// Emits the descriptors of [library].
 class FombokFieldDescriptorGenerator {
-  const FombokFieldDescriptorGenerator();
+  FombokFieldDescriptorGenerator();
 
   static const _bindings = <String, TypeChecker>{
     'FombokCpf': TypeChecker.typeNamed(field_types.FombokCpf),
@@ -101,6 +110,18 @@ class FombokFieldDescriptorGenerator {
     'FombokPostalCode': TypeChecker.typeNamed(field_types.FombokPostalCode),
     'FombokMoney': TypeChecker.typeNamed(field_types.FombokMoney),
     'FombokDate': TypeChecker.typeNamed(field_types.FombokDate),
+    'FombokSsn': TypeChecker.typeNamed(field_types.FombokSsn),
+    'FombokEin': TypeChecker.typeNamed(field_types.FombokEin),
+    'FombokDni': TypeChecker.typeNamed(field_types.FombokDni),
+    'FombokNie': TypeChecker.typeNamed(field_types.FombokNie),
+    'FombokSiren': TypeChecker.typeNamed(field_types.FombokSiren),
+    'FombokSiret': TypeChecker.typeNamed(field_types.FombokSiret),
+    'FombokJpCorporateNumber': TypeChecker.typeNamed(
+      field_types.FombokJpCorporateNumber,
+    ),
+    'FombokCnUnifiedSocialCreditCode': TypeChecker.typeNamed(
+      field_types.FombokCnUnifiedSocialCreditCode,
+    ),
   };
 
   static final TypeChecker _notNull = TypeChecker.typeNamed(constraints.NotNull);
@@ -108,11 +129,14 @@ class FombokFieldDescriptorGenerator {
   static final TypeChecker _email = TypeChecker.typeNamed(constraints.Email);
   static final TypeChecker _pattern = TypeChecker.typeNamed(constraints.Pattern);
 
+  final StringBuffer _topLevelHelpers = StringBuffer();
+
   FombokFieldDescriptorOutput generate(
     LibraryElement library, {
     required String sourcePath,
     required String lowerPrefix,
   }) {
+    _topLevelHelpers.clear();
     final descriptors = <String>[];
     final mapEntries = <String>[];
     for (final element in library.classes) {
@@ -152,6 +176,11 @@ class FombokFieldDescriptorGenerator {
     final buffer = StringBuffer()
       ..write('/// Field descriptors of the annotated fields of this library\n')
       ..write('/// (decision 0035). The input widget reads them by field.\n');
+    if (_topLevelHelpers.isNotEmpty) {
+      buffer
+        ..write(_topLevelHelpers.toString())
+        ..write('\n');
+    }
     for (final descriptor in descriptors) {
       buffer
         ..write(descriptor)
@@ -249,38 +278,126 @@ class FombokFieldDescriptorGenerator {
         : (binding.getField('optional')?.toBoolValue() ?? false);
     final message = binding?.getField('message')?.toStringValue();
 
+    final localeText = kind == 'phone' || kind == 'postalCode'
+        ? (binding?.getField('locale')?.toStringValue() ?? 'pt-BR')
+        : null;
+    if (localeText != null && FombokLocale.tryParse(localeText) == null) {
+      throw FombokGenerationException(
+        '$sourcePath: @$bindingName on $className.$fieldName names the locale '
+        '"$localeText", which is not one of the six locales pt-BR, en, es, '
+        'fr, ja and zh (decision 0030).',
+      );
+    }
+    final currency = kind == 'money'
+        ? (binding?.getField('currency')?.toStringValue() ?? 'BRL')
+        : null;
+    final scale = kind == 'money'
+        ? (binding?.getField('scale')?.toIntValue() ?? 2)
+        : null;
+    if (scale != null && scale < 0) {
+      throw FombokGenerationException(
+        '$sourcePath: @FombokMoney on $className.$fieldName has scale $scale. '
+        'The scale cannot be negative.',
+      );
+    }
+    if (currency != null && currency.trim().isEmpty) {
+      throw FombokGenerationException(
+        '$sourcePath: @FombokMoney on $className.$fieldName has an empty '
+        'currency code.',
+      );
+    }
+    final datePattern = kind == 'date'
+        ? (binding?.getField('pattern')?.toStringValue() ?? 'dd/MM/yyyy')
+        : null;
+    if (datePattern != null &&
+        (!datePattern.contains('yyyy') ||
+            !datePattern.contains('MM') ||
+            !datePattern.contains('dd'))) {
+      throw FombokGenerationException(
+        '$sourcePath: @FombokDate on $className.$fieldName has the pattern '
+        '"$datePattern". Use a pattern with yyyy, MM and dd, for example '
+        'dd/MM/yyyy.',
+      );
+    }
+
+    final nonDefaultLocale =
+        localeText != null && localeText != 'pt-BR';
+    final nonDefaultMoney =
+        currency != null && (currency != 'BRL' || scale != 2);
+    final nonDefaultDate = datePattern != null && datePattern != 'dd/MM/yyyy';
+    final descriptorName = _descriptorName(lowerPrefix, className, fieldName);
+
+    String formatterRef;
+    String parserRef;
+    String outputRef;
+    String validatorRef;
+    if (nonDefaultLocale || nonDefaultMoney || nonDefaultDate) {
+      final inputName = _topLevelName(lowerPrefix, className, fieldName, 'Input');
+      final parseName = _topLevelName(lowerPrefix, className, fieldName, 'Parse');
+      final outputName = _topLevelName(lowerPrefix, className, fieldName, 'Output');
+      final validateName = _topLevelName(
+        lowerPrefix,
+        className,
+        fieldName,
+        'Validate',
+      );
+      final args = <String>[
+        if (nonDefaultLocale) "locale: '${_dartString(localeText)}'",
+        if (nonDefaultMoney) ...<String>[
+          "currency: '${_dartString(currency)}'",
+          'scale: $scale',
+        ],
+        if (nonDefaultDate) "pattern: '${_dartString(datePattern)}'",
+      ].join(', ');
+      final topLevel = StringBuffer()
+        ..write('String $inputName(String raw) =>\n')
+        ..write('    $rule.formatInput(raw, $args);\n\n')
+        ..write('String? $parseName(String raw) =>\n')
+        ..write('    $rule.parse(raw, $args);\n\n')
+        ..write('String $outputName(Object? value) =>\n')
+        ..write('    $rule.formatOutput(value, $args);\n\n')
+        ..write('List<String> $validateName(Object? value) =>\n')
+        ..write('    $rule.validate(value, $args);\n\n');
+      _topLevelHelpers.write(topLevel.toString());
+      formatterRef = inputName;
+      parserRef = parseName;
+      outputRef = outputName;
+      validatorRef = validateName;
+    } else {
+      formatterRef = '$rule.formatInput';
+      parserRef = '$rule.parse';
+      outputRef = '$rule.formatOutput';
+      validatorRef = '$rule.validate';
+    }
+
     final buffer = StringBuffer()
       ..write('/// Descriptor of `$className.$fieldName` (decision 0035).\n')
       ..write(
         'const FombokFieldDescriptor '
-        '${_descriptorName(lowerPrefix, className, fieldName)} =\n'
+        '$descriptorName =\n'
         '    FombokFieldDescriptor(\n',
       )
       ..write("  className: '${_dartString(className)}',\n")
       ..write("  fieldName: '${_dartString(fieldName)}',\n")
       ..write('  type: FombokFieldType.$kind,\n')
       ..write('  optional: $optional,\n')
-      ..write('  inputFormatter: $rule.formatInput,\n')
-      ..write('  parser: $rule.parse,\n')
-      ..write('  outputFormatter: $rule.formatOutput,\n')
-      ..write('  validator: $rule.validate,\n');
+      ..write('  inputFormatter: $formatterRef,\n')
+      ..write('  parser: $parserRef,\n')
+      ..write('  outputFormatter: $outputRef,\n')
+      ..write('  validator: $validatorRef,\n');
     if (message != null) {
       buffer.write("  message: '${_dartString(message)}',\n");
     }
     if (kind == 'money') {
-      final currency = binding?.getField('currency')?.toStringValue() ?? 'BRL';
-      final scale = binding?.getField('scale')?.toIntValue() ?? 2;
       buffer
-        ..write("  currency: '${_dartString(currency)}',\n")
+        ..write("  currency: '${_dartString(currency ?? 'BRL')}',\n")
         ..write('  scale: $scale,\n');
     }
     if (kind == 'date') {
-      final pattern = binding?.getField('pattern')?.toStringValue() ?? 'dd/MM/yyyy';
-      buffer.write("  datePattern: '${_dartString(pattern)}',\n");
+      buffer.write("  datePattern: '${_dartString(datePattern ?? 'dd/MM/yyyy')}',\n");
     }
     if (kind == 'phone' || kind == 'postalCode') {
-      final locale = binding?.getField('locale')?.toStringValue() ?? 'pt-BR';
-      buffer.write("  locale: '${_dartString(locale)}',\n");
+      buffer.write("  locale: '${_dartString(localeText ?? 'pt-BR')}',\n");
     }
     if (constraintList.isEmpty) {
       buffer.write('  constraints: [],\n');
@@ -374,6 +491,14 @@ class FombokFieldDescriptorGenerator {
     'FombokPostalCode' => 'postalCode',
     'FombokMoney' => 'money',
     'FombokDate' => 'date',
+    'FombokSsn' => 'ssn',
+    'FombokEin' => 'ein',
+    'FombokDni' => 'dni',
+    'FombokNie' => 'nie',
+    'FombokSiren' => 'siren',
+    'FombokSiret' => 'siret',
+    'FombokJpCorporateNumber' => 'jpCorporateNumber',
+    'FombokCnUnifiedSocialCreditCode' => 'cnUnifiedSocialCreditCode',
     _ => 'text',
   };
 
@@ -385,8 +510,24 @@ class FombokFieldDescriptorGenerator {
     'postalCode' => 'FombokPostalCodeRule',
     'money' => 'FombokMoneyRule',
     'date' => 'FombokDateRule',
+    'ssn' => 'FombokSsnRule',
+    'ein' => 'FombokEinRule',
+    'dni' => 'FombokDniRule',
+    'nie' => 'FombokNieRule',
+    'siren' => 'FombokSirenRule',
+    'siret' => 'FombokSiretRule',
+    'jpCorporateNumber' => 'FombokJpCorporateNumberRule',
+    'cnUnifiedSocialCreditCode' => 'FombokCnUnifiedSocialCreditCodeRule',
     _ => 'FombokTextRule',
   };
+
+  String _topLevelName(
+    String lowerPrefix,
+    String className,
+    String fieldName,
+    String suffix,
+  ) =>
+      '_$lowerPrefix$className${_upperFirst(fieldName)}$suffix';
 
   String _upperFirst(String value) =>
       value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';

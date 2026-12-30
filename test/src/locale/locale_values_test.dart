@@ -1,9 +1,10 @@
+import 'package:fombok/src/date/fombok_dates.dart';
 import 'package:fombok/src/locale/date_only.dart';
 import 'package:fombok/src/locale/email.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:fombok/src/locale/locale_defaults.dart';
 import 'package:fombok/src/locale/postal_code.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FombokLocale', () {
@@ -86,6 +87,31 @@ void main() {
     });
   });
 
+  group('date type interop and guards', () {
+    test('FombokDateOnly and FombokLocalDate convert both ways', () {
+      final only = FombokDateOnly.fromLocalDate(
+        FombokLocalDate.parse('2026-12-31'),
+      );
+      expect(only, const FombokDateOnly(2026, 12, 31));
+      expect(only.toLocalDate(), FombokLocalDate.parse('2026-12-31'));
+      expect(
+        FombokLocalDate.parse('2026-12-31').toDateOnly(),
+        const FombokDateOnly(2026, 12, 31),
+      );
+    });
+
+    test('an impossible date is rejected by the constructor', () {
+      expect(
+        () => FombokDateOnly(2026, 99, 99),
+        throwsA(isA<AssertionError>()),
+      );
+      expect(
+        () => FombokDateOnly(2026, 2, 30),
+        throwsA(isA<AssertionError>()),
+      );
+    });
+  });
+
   group('locale defaults', () {
     test('currency formats and parses in minor units', () {
       expect(
@@ -105,6 +131,12 @@ void main() {
       expect(FombokLocale.zh.currency.code, 'CNY');
       expect(FombokLocale.ptBr.currency.format(BigInt.from(-50)), r'-R$ 0,50');
       expect(FombokLocale.en.currency.parse('abc'), isNull);
+      expect(FombokLocale.ptBr.currency.parse('12.34'), isNull);
+      expect(FombokLocale.ptBr.currency.parse('1.234,56'), BigInt.from(123456));
+      expect(FombokLocale.en.currency.parse('1,234.56'), BigInt.from(123456));
+      expect(FombokLocale.ptBr.currency.mask('123456'), '1.234,56');
+      expect(FombokLocale.ja.currency.mask('123456'), '123,456');
+      expect(FombokLocale.ptBr.currency.parse('1' * 65), isNull);
     });
 
     test('date patterns', () {

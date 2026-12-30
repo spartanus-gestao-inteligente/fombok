@@ -9,6 +9,7 @@
 
 import 'package:fombok/example/user_client.dart';
 import 'package:fombok/example/user_model.dart';
+import 'package:fombok/fombok.dart';
 import 'package:fombok/src/vendor/dio/dio.dart';
 import 'package:fombok/src/vendor/retrofit/retrofit.dart';
 import 'example__user_model.generated.dart';
@@ -16,7 +17,8 @@ import 'example__user_model.generated.dart';
 // ignore_for_file: unnecessary_brace_in_string_interps,no_leading_underscores_for_local_identifiers,unused_element,unnecessary_string_interpolations,unused_element_parameter,avoid_unused_constructor_parameters,unreachable_from_main,avoid_redundant_argument_values
 
 class UserApiFombokClient implements UserApi {
-  UserApiFombokClient(this._dio, {this.baseUrl, this.errorLogger});
+  UserApiFombokClient({this.baseUrl, Dio? dio, this.errorLogger})
+    : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl ?? ''));
 
   final Dio _dio;
 
@@ -73,6 +75,36 @@ class UserApiFombokClient implements UserApi {
       _value = _result.data!
           .map((dynamic i) => UserMapper.fromMap(i as Map<String, dynamic>))
           .toList();
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<FombokPage<User>> fetchUserPage(int page) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'page': page};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<FombokPage<User>>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/users',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late FombokPage<User> _value;
+    try {
+      _value = FombokPage<User>.fromJson(
+        _result.data!,
+        (json) => UserMapper.fromMap(json as Map<String, dynamic>),
+      );
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

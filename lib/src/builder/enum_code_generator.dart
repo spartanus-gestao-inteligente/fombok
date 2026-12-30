@@ -116,7 +116,37 @@ String fombokEnumCodecCode(
     ..write('}\n\n')
     ..write('extension ${codecName}Extension on $enumName {\n')
     ..write('  /// The wire string of this member.\n')
-    ..write('  String? get fombokWireName => $codecName.toWire(this);\n')
+    ..write('  String? get fombokWireName => $codecName.toWire(this);\n\n');
+  buffer
+    ..write('  /// Switches exhaustively over every member, including\n')
+    ..write('  /// $fombokUnknownMemberName, which receives the preserved raw string.\n')
+    ..write('  R when<R>({\n');
+  for (final constant in constants) {
+    if (constant == fombokUnknownMemberName) {
+      buffer.write('    required R Function(String? raw) $constant,\n');
+    } else {
+      buffer.write('    required R Function() $constant,\n');
+    }
+  }
+  buffer
+    ..write('  }) {\n')
+    ..write('    switch (this) {\n');
+  for (final constant in constants) {
+    if (constant == fombokUnknownMemberName) {
+      buffer.write(
+        '      case $enumName.$constant:\n'
+        '        return $constant($codecName.ensureInitialized().unknownRaw);\n',
+      );
+    } else {
+      buffer.write(
+        '      case $enumName.$constant:\n'
+        '        return $constant();\n',
+      );
+    }
+  }
+  buffer
+    ..write('    }\n')
+    ..write('  }\n')
     ..write('}\n');
   return buffer.toString();
 }

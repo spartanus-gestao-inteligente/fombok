@@ -1,6 +1,6 @@
 import 'package:fombok/src/enum/fombok_enum_mapper.dart';
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 enum Sample { first, secondValue, fombokUnknown }
 

@@ -86,5 +86,15 @@ class Cnpj {
     return DocumentUtils.applyMask(buffer.toString(), _maskTemplate);
   }
 
+  @override
+  bool operator ==(Object other) =>
+      other is Cnpj && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
+
   String get formatted => format(value);
 }

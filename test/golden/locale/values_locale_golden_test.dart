@@ -586,14 +586,16 @@ void main() {
         (1, 1, 1, 'valid, lowest year'),
       ];
       for (final (year, month, day, expected) in samples) {
-        final date = FombokDateOnly(year, month, day);
-        rows.add(
-          goldenRow(
-            '$year-$month-$day',
-            expected,
-            'isValid=${date.isValid} iso=$date',
-          ),
-        );
+        String actual;
+        try {
+          final date = FombokDateOnly(year, month, day);
+          actual = 'isValid=${date.isValid} iso=$date';
+        } on AssertionError {
+          actual = 'rejected, not a valid calendar date';
+        } on ArgumentError {
+          actual = 'rejected, not a valid calendar date';
+        }
+        rows.add(goldenRow('$year-$month-$day', expected, actual));
       }
       expectMatchesGolden(
         'date_calendar',

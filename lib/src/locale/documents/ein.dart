@@ -57,5 +57,15 @@ class Ein {
     return DocumentUtils.applyMask(clipped, '00-0000000');
   }
 
+  @override
+  bool operator ==(Object other) =>
+      other is Ein && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
+
   String get formatted => format(value);
 }

@@ -37,6 +37,11 @@ class Siret {
     if (!RegExp(r'^\d{14}$').hasMatch(digits)) {
       return false;
     }
+    // The first nine digits are the SIREN and must satisfy the SIREN Luhn
+    // check on their own (decision 0030).
+    if (!Siren.luhnValid(digits.substring(0, 9))) {
+      return false;
+    }
     if (digits.startsWith(_laPosteSiren)) {
       return true;
     }
@@ -58,6 +63,16 @@ class Siret {
     final clipped = digits.length > 14 ? digits.substring(0, 14) : digits;
     return DocumentUtils.applyMask(clipped, '000 000 000 00000');
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Siret && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
 
   String get formatted => format(value);
 }

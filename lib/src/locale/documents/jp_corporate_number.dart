@@ -49,7 +49,7 @@ class JpCorporateNumber {
   /// publishes it without separators; the invoice form prefixes `T`.
   static String format(String input) {
     final digits = DocumentUtils.digitsOnly(input);
-    return digits.length == 13 ? digits : digits;
+    return digits;
   }
 
   /// Formats the digits typed so far, capped at thirteen digits.
@@ -57,6 +57,16 @@ class JpCorporateNumber {
     final digits = DocumentUtils.digitsOnly(input);
     return digits.length > 13 ? digits.substring(0, 13) : digits;
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is JpCorporateNumber && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
 
   String get formatted => format(value);
 }

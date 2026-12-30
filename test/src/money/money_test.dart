@@ -1,5 +1,5 @@
 import 'package:fombok/fombok.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Money', () {
@@ -86,10 +86,34 @@ void main() {
       expect(() => hugeScale.compareTo(one), throwsArgumentError);
     });
 
+    test('rejects a negative scale', () {
+      expect(
+        () => Money(minorUnits: BigInt.one, scale: -1, currency: 'BRL'),
+        throwsA(isA<AssertionError>()),
+      );
+      expect(() => Money.zero(scale: -1), throwsArgumentError);
+      expect(
+        () => Money.fromUnits(BigInt.one, scale: -1),
+        throwsA(isA<AssertionError>()),
+      );
+    });
+
     test('zero keeps the default scale', () {
       final zero = Money.zero();
       expect(zero.isZero, isTrue);
       expect(zero.toWireString(), '0.00');
+    });
+  });
+
+  group('FombokMoneyHook', () {
+    test('decodes with the currency declared on the field', () {
+      const hook = FombokMoneyHook(currency: 'USD');
+      final value = hook.beforeDecode('12.50');
+      expect(value, isA<Money>());
+      final money = value! as Money;
+      expect(money.currency, 'USD');
+      expect(money.minorUnits, BigInt.from(1250));
+      expect(hook.beforeDecode(null), isNull);
     });
   });
 

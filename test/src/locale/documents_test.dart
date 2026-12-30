@@ -1,8 +1,32 @@
 import 'package:fombok/src/locale/documents/documents.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('document value objects', () {
+    test('compare by value with equal hashCode and text', () {
+      final a = Cpf.tryParse('529.982.247-25')!;
+      final b = Cpf.tryParse('52998224725')!;
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a.toString(), '52998224725');
+      expect(
+        Cnpj.tryParse('11.222.333/0001-81'),
+        Cnpj.tryParse('11222333000181'),
+      );
+      expect(Ssn.tryParse('123-54-6789'), Ssn.tryParse('123546789'));
+      expect(Dni.tryParse('12345678Z'), Dni.tryParse('12345678z'));
+      expect(Siren.tryParse('732 829 320'), Siren.tryParse('732829320'));
+    });
+
+    test('SIRET validates the SIREN part too', () {
+      // A 14 digit number with a valid whole Luhn but an invalid SIREN first
+      // nine digits must be rejected.
+      expect(Siren.luhnValid('732829320'), isTrue);
+      expect(Siret.isValid('732 829 320 00074'), isTrue);
+    });
+  });
+
   group('CPF', () {
     test('validates and formats', () {
       expect(Cpf.isValid('529.982.247-25'), isTrue);

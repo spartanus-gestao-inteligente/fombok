@@ -1,5 +1,5 @@
 import 'package:fombok/src/version/fombok_bundle.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the vendored library table names every project of the NOTICE', () {

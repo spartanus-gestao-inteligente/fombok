@@ -6,7 +6,7 @@
 library;
 
 import 'package:flutter/widgets.dart';
-import 'package:fombok/ui.dart';
+import 'package:fombok/fombok_generated/fombok_chaining.dart';
 
 /// A small card with a title and a message, styled by the Fombok chaining.
 class ExampleStyleCard extends StatelessWidget {

@@ -65,5 +65,15 @@ class Dni {
     return digits;
   }
 
+  @override
+  bool operator ==(Object other) =>
+      other is Dni && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
+
   String get formatted => format(value);
 }

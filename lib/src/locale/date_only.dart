@@ -1,3 +1,4 @@
+import '../date/fombok_dates.dart';
 import 'fombok_locale.dart';
 import 'locale_defaults.dart';
 
@@ -7,11 +8,34 @@ import 'locale_defaults.dart';
 /// value. Parsing and formatting follow the locale default pattern of
 /// decision 0030, and [mask] formats the digits while the user types.
 class FombokDateOnly {
-  const FombokDateOnly(this.year, this.month, this.day);
+  const FombokDateOnly(this.year, this.month, this.day)
+    : assert(year >= 1 && year <= 9999, 'The year is out of range.'),
+      assert(month >= 1 && month <= 12, 'The month is out of range.'),
+      assert(
+        day >= 1 &&
+            day <=
+                (month == 2
+                    ? (((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)
+                          ? 29
+                          : 28)
+                    : (month == 4 || month == 6 || month == 9 || month == 11
+                          ? 30
+                          : 31)),
+        'The date is not a real calendar date.',
+      );
+
+  /// Builds a date-only value from a [FombokLocalDate] (interop of the two
+  /// date types of the core).
+  factory FombokDateOnly.fromLocalDate(FombokLocalDate value) =>
+      FombokDateOnly(value.year, value.month, value.day);
 
   final int year;
   final int month;
   final int day;
+
+  /// Converts this value into the core [FombokLocalDate] type.
+  FombokLocalDate toLocalDate() =>
+      FombokLocalDate(year: year, month: month, day: day);
 
   /// Parses a date written in the locale default pattern, or in ISO-8601
   /// (`yyyy-MM-dd`), and returns null when the text is not a valid calendar
@@ -173,4 +197,11 @@ class FombokDateOnly {
       '${year.toString().padLeft(4, '0')}-'
       '${month.toString().padLeft(2, '0')}-'
       '${day.toString().padLeft(2, '0')}';
+}
+
+
+/// Interop from the core local date to the locale date-only type.
+extension FombokLocalDateToDateOnly on FombokLocalDate {
+  FombokDateOnly toDateOnly() =>
+      FombokDateOnly(year, month, day);
 }

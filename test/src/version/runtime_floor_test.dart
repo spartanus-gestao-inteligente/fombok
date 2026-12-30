@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:fombok/fombok.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 /// The runtime floor of decisions 0054, 0020 and 0036.
 ///

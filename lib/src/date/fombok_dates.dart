@@ -58,7 +58,20 @@ class FombokLocalDate implements Comparable<FombokLocalDate> {
     required this.year,
     required this.month,
     required this.day,
-  });
+  }) : assert(year >= 1 && year <= 9999, 'The year is out of range.'),
+       assert(month >= 1 && month <= 12, 'The month is out of range.'),
+       assert(
+         day >= 1 &&
+             day <=
+                 (month == 2
+                     ? (((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)
+                           ? 29
+                           : 28)
+                     : (month == 4 || month == 6 || month == 9 || month == 11
+                           ? 30
+                           : 31)),
+         'The date is not a real calendar date.',
+       );
 
   /// Reads `yyyy-MM-dd`. Any offset or time part is rejected: a date only
   /// value stays date only.
@@ -124,7 +137,27 @@ class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
     this.minute = 0,
     this.second = 0,
     this.microsecond = 0,
-  });
+  }) : assert(year >= 1 && year <= 9999, 'The year is out of range.'),
+       assert(month >= 1 && month <= 12, 'The month is out of range.'),
+       assert(
+         day >= 1 &&
+             day <=
+                 (month == 2
+                     ? (((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)
+                           ? 29
+                           : 28)
+                     : (month == 4 || month == 6 || month == 9 || month == 11
+                           ? 30
+                           : 31)),
+         'The date is not a real calendar date.',
+       ),
+       assert(hour >= 0 && hour <= 23, 'The hour is out of range.'),
+       assert(minute >= 0 && minute <= 59, 'The minute is out of range.'),
+       assert(second >= 0 && second <= 59, 'The second is out of range.'),
+       assert(
+         microsecond >= 0 && microsecond <= 999999,
+         'The microsecond is out of range.',
+       );
 
   /// Reads `yyyy-MM-ddTHH:mm[:ss[.ffffff]]`, also accepting a space between
   /// date and time. A trailing `Z` or offset is rejected with a message that
@@ -291,6 +324,9 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
     final sign = text.startsWith('-') ? -1 : 1;
     final hours = int.parse(text.substring(1, 3));
     final minutes = int.parse(text.substring(4, 6));
+    if (hours > 18 || minutes > 59 || (hours == 18 && minutes > 0)) {
+      throw FormatException('The offset "$text" is not a valid ISO-8601 offset.');
+    }
     return Duration(hours: sign * hours, minutes: sign * minutes);
   }
 

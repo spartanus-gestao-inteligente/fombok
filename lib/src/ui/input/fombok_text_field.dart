@@ -39,6 +39,8 @@ class FombokFieldInputFormatter extends TextInputFormatter {
 
   final FombokFieldDescriptor descriptor;
 
+  static final RegExp _significant = RegExp(r'[0-9A-Za-z]');
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
@@ -48,9 +50,33 @@ class FombokFieldInputFormatter extends TextInputFormatter {
     if (masked == newValue.text) {
       return newValue;
     }
+    final rawOffset = newValue.selection.baseOffset;
+    final clamped = rawOffset < 0
+        ? 0
+        : rawOffset > newValue.text.length
+        ? newValue.text.length
+        : rawOffset;
+    final significantLeft = _significant
+        .allMatches(newValue.text.substring(0, clamped))
+        .length;
+    var newOffset = masked.length;
+    if (significantLeft == 0) {
+      newOffset = 0;
+    } else {
+      var seen = 0;
+      for (var i = 0; i < masked.length; i++) {
+        if (_significant.hasMatch(masked[i])) {
+          seen++;
+          if (seen == significantLeft) {
+            newOffset = i + 1;
+            break;
+          }
+        }
+      }
+    }
     return TextEditingValue(
       text: masked,
-      selection: TextSelection.collapsed(offset: masked.length),
+      selection: TextSelection.collapsed(offset: newOffset),
     );
   }
 }
@@ -62,9 +88,17 @@ TextInputType fombokKeyboardTypeFor(FombokFieldDescriptor descriptor) {
     FombokFieldType.phone => TextInputType.phone,
     FombokFieldType.money ||
     FombokFieldType.cpf ||
+    FombokFieldType.date ||
+    FombokFieldType.ssn ||
+    FombokFieldType.ein ||
+    FombokFieldType.siren ||
+    FombokFieldType.siret ||
+    FombokFieldType.jpCorporateNumber => TextInputType.number,
     FombokFieldType.cnpj ||
     FombokFieldType.postalCode ||
-    FombokFieldType.date => TextInputType.number,
+    FombokFieldType.dni ||
+    FombokFieldType.nie ||
+    FombokFieldType.cnUnifiedSocialCreditCode ||
     FombokFieldType.text => TextInputType.text,
   };
 }
@@ -115,8 +149,12 @@ class FombokTextField extends StatefulWidget {
 }
 
 class _FombokTextFieldState extends State<FombokTextField> {
-  late final TextEditingController _controller;
-  late final bool _ownsController;
+  late TextEditingController _controller;
+  late bool _ownsController;
+
+  String _initialTextFor(FombokTextField field) => field.initialValue == null
+      ? ''
+      : field.descriptor.format(field.initialValue);
 
   @override
   void initState() {
@@ -124,11 +162,38 @@ class _FombokTextFieldState extends State<FombokTextField> {
     _ownsController = widget.controller == null;
     _controller =
         widget.controller ??
-        TextEditingController(
-          text: widget.initialValue == null
-              ? ''
-              : widget.descriptor.format(widget.initialValue),
+        TextEditingController(text: _initialTextFor(widget));
+  }
+
+  @override
+  void didUpdateWidget(FombokTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      if (_ownsController) {
+        _controller.dispose();
+      }
+      _ownsController = widget.controller == null;
+      _controller =
+          widget.controller ??
+          TextEditingController(text: _initialTextFor(widget));
+      return;
+    }
+    final initialChanged =
+        widget.initialValue != oldWidget.initialValue ||
+        (widget.initialValue != null &&
+            widget.descriptor != oldWidget.descriptor);
+    if (_ownsController && initialChanged) {
+      final text = _initialTextFor(widget);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _controller.text == text) {
+          return;
+        }
+        _controller.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
         );
+      });
+    }
   }
 
   @override
@@ -149,7 +214,32 @@ class _FombokTextFieldState extends State<FombokTextField> {
     if (violations.isEmpty) {
       return null;
     }
+    for (final violation in violations) {
+      final constraintMessage = _constraintMessageFor(violation);
+      if (constraintMessage != null) {
+        return constraintMessage;
+      }
+    }
     return widget.descriptor.message ?? violations.first;
+  }
+
+  String? _constraintMessageFor(String violation) {
+    final kind = switch (violation) {
+      'notNull' => FombokConstraintKind.notNull,
+      'size' => FombokConstraintKind.size,
+      'email' => FombokConstraintKind.email,
+      'pattern' => FombokConstraintKind.pattern,
+      _ => null,
+    };
+    if (kind == null) {
+      return null;
+    }
+    for (final constraint in widget.descriptor.constraints) {
+      if (constraint.kind == kind && constraint.message != null) {
+        return constraint.message;
+      }
+    }
+    return null;
   }
 
   void _handleChanged(String raw) {

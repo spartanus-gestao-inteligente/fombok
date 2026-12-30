@@ -179,8 +179,9 @@ void main() {
       expect(robot.shownText, 'Ada Lovelace, 1815');
     });
 
-    testWidgets('an edit in the middle keeps the mask and moves the caret to '
-        'the end', (tester) async {
+    testWidgets('an edit in the middle keeps the mask and the caret position', (
+      tester,
+    ) async {
       robot = FombokTextFieldRobot(tester);
       await robot.pump(descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'));
 
@@ -200,7 +201,7 @@ void main() {
       await tester.pump();
 
       expect(robot.shownText, '123.445.678-90');
-      expect(controller.selection.baseOffset, robot.shownText.length);
+      expect(controller.selection.baseOffset, 5);
     });
 
     testWidgets('the input formatter formats a value and leaves an unchanged '
@@ -476,6 +477,24 @@ void main() {
       expect(find.text('cpf.format'), findsNothing);
     });
 
+    testWidgets('the custom message of a constraint replaces the violation '
+        'code on screen', (tester) async {
+      robot = FombokTextFieldRobot(tester);
+      await robot.pump(
+        descriptorFor(
+          FombokFieldType.text,
+          fieldName: 'nickname',
+          constraints: const [
+            FombokConstraint.notNull(message: 'validation.name.required'),
+          ],
+        ),
+      );
+
+      expect(await robot.validateForm(), isFalse);
+      expect(robot.showsError('validation.name.required'), isTrue);
+      expect(find.text('notNull'), findsNothing);
+    });
+
     testWidgets('the constraints of the descriptor are applied, here size on '
         'a plain text field', (tester) async {
       robot = FombokTextFieldRobot(tester);
@@ -705,13 +724,11 @@ void main() {
   });
 
   group('keyboard', () {
-    testWidgets('CPF, CNPJ, CEP, money and date ask for the number keyboard', (
+    testWidgets('CPF, money and date ask for the number keyboard', (
       tester,
     ) async {
       for (final type in [
         FombokFieldType.cpf,
-        FombokFieldType.cnpj,
-        FombokFieldType.postalCode,
         FombokFieldType.money,
         FombokFieldType.date,
       ]) {
@@ -724,6 +741,20 @@ void main() {
           const TextInputType.numberWithOptions(),
           reason: type.name,
         );
+      }
+    });
+
+    testWidgets('CNPJ and postal code ask for the text keyboard', (
+      tester,
+    ) async {
+      for (final type in [
+        FombokFieldType.cnpj,
+        FombokFieldType.postalCode,
+      ]) {
+        robot = FombokTextFieldRobot(tester);
+        await robot.pump(descriptorFor(type, fieldName: type.name));
+
+        expect(robot.keyboardType, TextInputType.text, reason: type.name);
       }
     });
 
@@ -747,12 +778,20 @@ void main() {
       final expected = <FombokFieldType, TextInputType>{
         FombokFieldType.text: TextInputType.text,
         FombokFieldType.cpf: TextInputType.number,
-        FombokFieldType.cnpj: TextInputType.number,
+        FombokFieldType.cnpj: TextInputType.text,
         FombokFieldType.phone: TextInputType.phone,
         FombokFieldType.email: TextInputType.emailAddress,
-        FombokFieldType.postalCode: TextInputType.number,
+        FombokFieldType.postalCode: TextInputType.text,
         FombokFieldType.money: TextInputType.number,
         FombokFieldType.date: TextInputType.number,
+        FombokFieldType.ssn: TextInputType.number,
+        FombokFieldType.ein: TextInputType.number,
+        FombokFieldType.dni: TextInputType.text,
+        FombokFieldType.nie: TextInputType.text,
+        FombokFieldType.siren: TextInputType.number,
+        FombokFieldType.siret: TextInputType.number,
+        FombokFieldType.jpCorporateNumber: TextInputType.number,
+        FombokFieldType.cnUnifiedSocialCreditCode: TextInputType.text,
       };
       expect(expected.keys.toSet(), FombokFieldType.values.toSet());
       for (final entry in expected.entries) {
@@ -856,6 +895,36 @@ void main() {
       await robot.saveForm();
 
       expect(robot.saved, ['']);
+    });
+  });
+
+  group('didUpdateWidget', () {
+    testWidgets('switching descriptors updates the mask and validation', (
+      tester,
+    ) async {
+      final robot = FombokTextFieldRobot(tester);
+      await robot.pump(descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'));
+      await robot.type('52998224725');
+      expect(robot.shownText, validCpf);
+
+      await robot.pump(descriptorFor(FombokFieldType.cnpj, fieldName: 'cnpj'));
+      expect(robot.keyboardType, TextInputType.text);
+      await robot.type('12ABC34501DE35');
+      expect(robot.shownText, validAlphanumericCnpj);
+    });
+
+    testWidgets('a new external controller is adopted without error', (
+      tester,
+    ) async {
+      final robot = FombokTextFieldRobot(tester);
+      await robot.pump(descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'));
+      final external = TextEditingController(text: '123');
+      addTearDown(external.dispose);
+      await robot.pump(
+        descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'),
+        controller: external,
+      );
+      expect(robot.textController, same(external));
     });
   });
 

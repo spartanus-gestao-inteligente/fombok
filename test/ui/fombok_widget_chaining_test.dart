@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fombok/fombok_generated/fombok_chaining.dart';
 import 'package:fombok/ui.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) {

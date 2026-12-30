@@ -98,9 +98,10 @@ abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
   /// member, exactly or after normalisation, also returns [unknown] with the
   /// raw string preserved.
   T decodeWire(Object? value) {
-    // Each decoded payload starts a fresh scope: a raw string preserved for a
-    // previous payload never leaks into this one.
-    resetUnknownRaw();
+    // The preserved raw survives known values decoded after an unknown one in
+    // the same payload (a list or a page), so the unknown member still
+    // writes back the string it received. A new unknown replaces it and
+    // resetUnknownRaw clears it explicitly.
     if (value == null) {
       _remember(null);
       return unknown;

@@ -1,6 +1,6 @@
 import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:fombok/src/locale/phone/fombok_phone_number.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FombokPhone', () {

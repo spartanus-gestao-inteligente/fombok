@@ -1,0 +1,9 @@
+{
+  "id": "o-1",
+  "status": "pendingPayment",
+  "standing": "active",
+  "cpf": "52998224725",
+  "total": "199.90",
+  "createdAt": "2026-12-29",
+  "contactEmail": "ada@example.com"
+}

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fombok/fombok.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FombokLocalDateTime', () {
@@ -113,9 +113,17 @@ void main() {
       expect(value.toIso8601String(), '2026-12-29T17:30:15Z');
     });
 
-    test('rejects a value without an offset', () {
+    test('rejects a value without an offset or with an impossible offset', () {
       expect(
         () => FombokOffsetDateTime.parse('2026-12-29T14:30:15'),
+        throwsFormatException,
+      );
+      expect(
+        () => FombokOffsetDateTime.parse('2026-12-29T14:30:15+99:99'),
+        throwsFormatException,
+      );
+      expect(
+        () => FombokOffsetDateTime.parse('2026-12-29T14:30:15+18:01'),
         throwsFormatException,
       );
     });

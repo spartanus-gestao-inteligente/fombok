@@ -1,7 +1,7 @@
 import 'package:fombok/src/builder/enum_code_generator.dart';
 import 'package:fombok/src/builder/field_descriptor_generator.dart';
 import 'package:fombok/src/builder/generated_identifier_prefix.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('fombokEnumWireName', () {

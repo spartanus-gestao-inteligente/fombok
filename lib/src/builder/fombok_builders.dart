@@ -65,6 +65,7 @@ const String fombokDatesImport = 'package:fombok/src/date/fombok_dates.dart';
 
 /// Dart imports of the vendored bits a generated client needs.
 const List<String> fombokClientImports = [
+  'package:fombok/fombok.dart',
   'package:fombok/src/vendor/dio/dio.dart',
   'package:fombok/src/vendor/retrofit/retrofit.dart',
 ];
@@ -130,13 +131,21 @@ class FombokSourceBuilder implements Builder {
     final String body;
     final runtimeImports = <String>[];
     if (isClient) {
-      body = await const FombokClientCodeGenerator().generate(
-        library: library,
-        sourcePath: entry.path,
-        buildStep: buildStep,
-        mappableTypes: mappableTypes,
-      );
-      runtimeImports.addAll(fombokClientImports);
+      if (!config.generate.client) {
+        // Decision 0052: the consumer keeps its own dio and disables the
+        // client generator. The file still has a declared output, so an empty
+        // generated library is written instead of an implementation.
+        body = '// The client generator is off (generate.client: false in '
+            'fombok.yaml).\n';
+      } else {
+        body = await const FombokClientCodeGenerator().generate(
+          library: library,
+          sourcePath: entry.path,
+          buildStep: buildStep,
+          mappableTypes: mappableTypes,
+        );
+        runtimeImports.addAll(fombokClientImports);
+      }
     } else {
       final generation = await const FombokModelCodeGenerator().generate(
         library: library,
@@ -144,6 +153,7 @@ class FombokSourceBuilder implements Builder {
         caseStyle: entry.caseStyle,
         buildStep: buildStep,
         override: entry.override,
+        serializers: entry.serializers,
       );
       body = generation.code;
       runtimeImports.add(fombokMapperImport);

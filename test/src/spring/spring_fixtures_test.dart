@@ -24,7 +24,10 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fombok/example/order_model.dart';
+import 'package:fombok/fombok.dart';
+import 'package:fombok/fombok_generated/fombok_registry.dart';
 
 import '../../support/project_paths.dart';
 
@@ -170,7 +173,7 @@ void main() {
         final payload = _payload(name);
         expect(
           payload['content'],
-          isA<List>(),
+          isA<List<dynamic>>(),
           reason: 'The page "$name" must carry content.',
         );
         expect(payload['totalElements'], isA<int>());
@@ -179,12 +182,12 @@ void main() {
         expect(payload['size'], isA<int>());
         expect(
           payload['pageable'],
-          isA<Map>(),
+          isA<Map<String, dynamic>>(),
           reason:
               'Spring Data writes pageable, which Fombok ignores as a '
               'pass-through field (decision 0042).',
         );
-        expect(payload['sort'], isA<Map>());
+        expect(payload['sort'], isA<Map<String, dynamic>>());
       }
     });
 
@@ -216,7 +219,7 @@ void main() {
           reason: 'A value the back end added after the client was generated.',
         );
         expect(
-          (orders.last)['standing'],
+          (orders.last as Map<String, dynamic>)['standing'],
           'blocked',
           reason: 'The lower case wire value of an enum.',
         );
@@ -227,5 +230,41 @@ void main() {
         );
       },
     );
+  });
+
+  group('the Quarkus payload differs in enum formatting and parses', () {
+    test('reads the camel case enum of a Quarkus payload', () {
+      final payload = Map<String, dynamic>.from(
+        jsonDecode(
+          readProjectFile('$springFixtureFolder/../quarkus/order_payment_status.json'),
+        ) as Map,
+      );
+      final order = OrderMapper.fromMap(payload);
+      expect(order.id, 'o-1');
+      expect(
+        order.status,
+        PaymentStatus.pendingPayment,
+        reason:
+            'Decision 0022: the Quarkus payload writes pendingPayment while '
+            'Spring writes PENDING_PAYMENT; the tolerant read must parse both.',
+      );
+      expect(order.standing, CustomerStanding.active);
+      expect(order.total, Money.parse('199.90'));
+    });
+
+    test('reads the lower case enum of a Quarkus customer payload', () {
+      final payload = Map<String, dynamic>.from(
+        jsonDecode(
+          readProjectFile('$springFixtureFolder/../quarkus/customer_response.json'),
+        ) as Map,
+      );
+      final codec =
+          ExampleOrderModelCustomerStandingFombokCodec.ensureInitialized();
+      expect(codec.decodeWire(payload['standing']), CustomerStanding.active);
+      expect(
+        Map<String, dynamic>.from(payload['address'] as Map)['city'],
+        'Votuporanga',
+      );
+    });
   });
 }

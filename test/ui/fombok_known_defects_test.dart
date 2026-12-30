@@ -1,7 +1,7 @@
 /// Acceptance tests of the UI defects reported by the front-end test suite on
 /// 2026-12-30 (decision 0051). Every test was written skipped with the defect
-/// documented above it, file and line, and was unskipped when the owner of the
-/// code (Jessica, front-end) corrected the defect. They are never removed.
+/// documented above it, file and line, and was unskipped when the defect was
+/// corrected. They are never removed.
 ///
 /// The group carries the tag `known_defect`, see `dart_test.yaml`, so
 /// `flutter test --tags=known_defect` lists them.
@@ -11,6 +11,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fombok/src/ui/chaining/fombok_chaining_generator.dart';
+import 'package:fombok/fombok_generated/fombok_chaining.dart';
 import 'package:fombok/ui.dart';
 
 import '../support/fombok_text_field_robot.dart';

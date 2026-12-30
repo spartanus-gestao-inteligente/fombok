@@ -56,35 +56,65 @@ class FombokCurrencyInfo {
     return symbolBefore ? '$sign$symbol $number' : '$sign$number $symbol';
   }
 
+  /// Longest text accepted by [parse], so a hostile input never feeds an
+  /// unbounded integer.
+  static const int maxParseLength = 64;
+
+  /// Formats digits as the user types with the mask of this currency. The
+  /// digits fill the minor units from the right.
+  String mask(String input) {
+    final digits = input.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      return '';
+    }
+    final clipped = digits.length > 18 ? digits.substring(0, 18) : digits;
+    if (minorUnits == 0) {
+      return _group(clipped);
+    }
+    final padded = clipped.length <= minorUnits
+        ? clipped.padLeft(minorUnits + 1, '0')
+        : clipped;
+    final whole = padded.substring(0, padded.length - minorUnits);
+    final fraction = padded.substring(padded.length - minorUnits);
+    return '${_group(whole)}$decimalSeparator$fraction';
+  }
+
   /// Parses a formatted amount back into minor units, or null when the text
   /// is not a valid amount for this locale.
   BigInt? parse(String input) {
+    if (input.length > maxParseLength) {
+      return null;
+    }
     var text = input.trim();
     if (text.isEmpty) {
       return null;
     }
     // The symbol is decoration for the parse, not an error.
-    text = text.replaceAll(symbol, '').replaceAll(' ', '').trim();
+    text = text.replaceAll(symbol, '').trim();
     if (text.isEmpty) {
       return null;
     }
     var negative = false;
     if (text.startsWith('-')) {
       negative = true;
-      text = text.substring(1);
+      text = text.substring(1).trim();
     }
-    // Group separators are removed, the decimal separator is the last dot.
-    text = text.replaceAll(groupSeparator, '');
+    if (text.isEmpty) {
+      return null;
+    }
     final parts = text.split(decimalSeparator);
     if (parts.length > 2) {
       return null;
     }
     final whole = parts[0];
     final fraction = parts.length == 2 ? parts[1] : '';
-    if (whole.isNotEmpty && !RegExp(r'^\d+$').hasMatch(whole)) {
+    if (whole.isNotEmpty && !_validGrouped(whole)) {
       return null;
     }
     if (fraction.isNotEmpty && !RegExp(r'^\d+$').hasMatch(fraction)) {
+      return null;
+    }
+    if (whole.isEmpty && fraction.isEmpty) {
       return null;
     }
     if (minorUnits == 0 && fraction.isNotEmpty) {
@@ -94,12 +124,31 @@ class FombokCurrencyInfo {
       return null;
     }
     final paddedFraction = fraction.padRight(minorUnits, '0');
-    final combined = '${whole.isEmpty ? '0' : whole}$paddedFraction';
+    final plainWhole = groupSeparator.isEmpty || !whole.contains(groupSeparator)
+        ? whole
+        : whole.replaceAll(groupSeparator, '');
+    if (plainWhole.isNotEmpty && !RegExp(r'^\d+$').hasMatch(plainWhole)) {
+      return null;
+    }
+    final combined = '${plainWhole.isEmpty ? '0' : plainWhole}$paddedFraction';
+    if (combined.length > maxParseLength) {
+      return null;
+    }
     final value = BigInt.tryParse(combined);
     if (value == null) {
       return null;
     }
     return negative ? -value : value;
+  }
+
+  /// Whether [text] is a plain digit run or a correctly grouped number with
+  /// the group separator of this locale (groups of three from the right).
+  bool _validGrouped(String text) {
+    if (groupSeparator.isEmpty || !text.contains(groupSeparator)) {
+      return RegExp(r'^\d+$').hasMatch(text);
+    }
+    final escaped = RegExp.escape(groupSeparator);
+    return RegExp(r'^\d{1,3}(?:' + escaped + r'\d{3})+$').hasMatch(text);
   }
 
   String _group(String digits) {

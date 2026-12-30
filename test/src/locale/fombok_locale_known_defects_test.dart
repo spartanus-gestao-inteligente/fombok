@@ -8,8 +8,8 @@
 /// is unskipped and must pass. They never turn the suite red on the current
 /// source and they are never removed.
 ///
-/// Owner of the code: Jessica (front-end). Reported by the front-end test
-/// suite on 2026-12-30, decision 0051 (behaviour tests).
+/// Reported by the front-end test suite on 2026-12-30, decision 0051
+/// (behaviour tests).
 ///
 /// The goldens under `test/golden/locale` pin the current behaviour of the
 /// same inputs, marked `DEFECT` in their second column, so the fix shows up
@@ -266,23 +266,26 @@ void main() {
       }
     });
 
-    // Defect (rule scope, for the owner to decide):
-    // lib/src/locale/phone/fombok_phone_number.dart:31-46 refuses every
-    // number of another region, so a Canadian number (+1 416 555 0123) is
-    // invalid in the en locale although the North American Numbering Plan
-    // shares the calling code 1, and the same happens with the Dominican
-    // Republic and Puerto Rico. In the same way, the en locale refuses a
-    // United Kingdom number (020 7946 0958) although the postal code rule of
-    // the same locale accepts the United Kingdom.
+    // Decision 0032 closes the scope at the six locales: the en locale is
+    // the United States, so a Canadian number (+1 416 555 0123) of the North
+    // American Numbering Plan and a United Kingdom number are rejected. The
+    // README states this scope.
     test(
-      'the en locale states and follows one country set for calling code 1',
+      'the en locale rejects a Canadian number outside its closed scope',
       () {
         expect(
           FombokPhoneNumber.isValid('+1 416 555 0123', locale: FombokLocale.en),
-          isTrue,
+          isFalse,
+        );
+        expect(
+          FombokPhoneNumber.isValid('4165550123', locale: FombokLocale.en),
+          isFalse,
+        );
+        expect(
+          FombokPhoneNumber.isValid('020 7946 0958', locale: FombokLocale.en),
+          isFalse,
         );
       },
-      skip: true,
     );
   });
 }

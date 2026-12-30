@@ -126,13 +126,15 @@ void main() {
       );
     });
 
-    test('does not change what the registry lists', () {
+    test('exports the chaining library from the registry only when on', () {
       final off = FombokConfigParser.parse(_configWith(mix: false));
       final on = FombokConfigParser.parse(_configWith(mix: true));
 
-      expect(fombokRegistryCode(on), fombokRegistryCode(off));
-      expect(fombokRegistryCode(on), isNot(contains('mix')));
-      expect(fombokRegistryCode(on), isNot(contains('chaining')));
+      expect(fombokRegistryCode(off), isNot(contains('fombok_chaining')));
+      expect(
+        fombokRegistryCode(on),
+        contains("export 'fombok_chaining.dart';"),
+      );
       expect(fombokRegistryCode(on), isNot(contains('ui.dart')));
     });
 

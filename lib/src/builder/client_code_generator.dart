@@ -66,21 +66,42 @@ class FombokClientCodeGenerator {
       final generator = RetrofitGenerator(
         RetrofitOptions(className: '${client.name}FombokClient'),
       );
-      output.add(
-        generator.generateForAnnotatedElement(
-          client,
-          ConstantReader(annotation),
-          buildStep,
-        ),
+      final className = '${client.name}FombokClient';
+      var generated = generator.generateForAnnotatedElement(
+        client,
+        ConstantReader(annotation),
+        buildStep,
       );
+      generated = _internalDioConstructor(generated, className);
+      output.add(generated);
     }
     return _routeModelDecodingToMapper(output.join('\n\n'), mappableTypes);
+  }
+
+  /// Replaces the Retrofit positional-dio constructor by one that creates the
+  /// vendored Dio internally when the caller does not pass one, so a consumer
+  /// never imports a vendor path (decision 0052).
+  String _internalDioConstructor(String code, String className) {
+    final pattern = RegExp(
+      r'\b' +
+          RegExp.escape(className) +
+          r'\(this\._dio, \{this\.baseUrl, this\.errorLogger\}\);',
+    );
+    if (!pattern.hasMatch(code)) {
+      return code;
+    }
+    return code.replaceFirst(
+      pattern,
+      '$className({this.baseUrl, Dio? dio, this.errorLogger})\n'
+      '      : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl ?? \'\'));',
+    );
   }
 
   /// Retrofit calls `Model.fromJson` with a decoded map, the json_serializable
   /// shape. Fombok maps a model without touching its class (decision 0019), so
   /// the generated mapper is the one that knows how to decode it, and the map
-  /// enters through `ModelMapper.fromMap`.
+  /// enters through `ModelMapper.fromMap`. The inner mapper of a generic
+  /// wrapper such as `FombokPage<User>` is routed the same way.
   String _routeModelDecodingToMapper(String code, Set<String> mappableTypes) {
     var result = code;
     for (final type in mappableTypes) {

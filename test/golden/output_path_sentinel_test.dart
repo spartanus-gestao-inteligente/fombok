@@ -24,7 +24,7 @@ import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_parser.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
 import 'package:fombok/src/naming/fombok_generated_names.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/project_paths.dart';
 
@@ -83,7 +83,9 @@ List<String> generatedLibrariesOutside(String rootPath) {
     if (!relative.endsWith('.generated.dart')) {
       continue;
     }
-    if (relative.startsWith('.dart_tool/') || relative.startsWith('build/')) {
+    if (relative.startsWith('.dart_tool/') ||
+        relative.startsWith('build/') ||
+        relative.startsWith('example/')) {
       continue;
     }
     if (!relative.startsWith('$expectedOutputFolder/')) {
@@ -134,10 +136,16 @@ void main() {
       );
       expect(
         extensions['^$fombokConfigFileName'],
-        <String>[expectedRegistryOutput],
+        contains(expectedRegistryOutput),
         reason:
             'Decision 0051: this sentinel breaks on purpose when the '
             'buildExtensions output folder changes.',
+      );
+      expect(
+        extensions['^$fombokConfigFileName']!.every(
+          (output) => output.startsWith('$expectedOutputFolder/'),
+        ),
+        isTrue,
       );
       expect(outputPathViolations(extensions), isEmpty);
     });

@@ -99,11 +99,14 @@ class ClassMapperFieldElement extends MapperFieldElement {
   late final String key = () {
     String? key;
     if (param case var p?) {
-      key = p.key ?? parent.caseStyle.transform(p.name);
+      key = p.key ??
+          parent.annotation.fieldOverrides[p.name] ??
+          parent.caseStyle.transform(p.name);
     }
     key ??=
         _keyFor(field) ??
         _keyFor(field?.getter) ??
+        parent.annotation.fieldOverrides[name] ??
         parent.caseStyle.transform(name);
     if (key != name) {
       return ", key: r'$key'";
@@ -147,7 +150,8 @@ class ClassMapperFieldElement extends MapperFieldElement {
     var hook =
         (await param?.getHook()) ??
         (await hookFor(field)) ??
-        (await hookFor(field?.getter));
+        (await hookFor(field?.getter)) ??
+        parent.annotation.fieldHooks[name];
     return hook != null ? ', hook: $hook' : '';
   }();
 }

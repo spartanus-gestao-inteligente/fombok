@@ -15,7 +15,7 @@ import 'dart:convert';
 import 'package:fombok/example/order_model.dart';
 import 'package:fombok/fombok.dart';
 import 'package:fombok/fombok_generated/fombok_registry.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/project_paths.dart';
 
@@ -103,8 +103,8 @@ void main() {
 
     test('pageable and sort are pass through fields, never decoded', () {
       final payload = springPayload('order_page.json');
-      expect(payload['pageable'], isA<Map>());
-      expect(payload['sort'], isA<Map>());
+      expect(payload['pageable'], isA<Map<String, dynamic>>());
+      expect(payload['sort'], isA<Map<String, dynamic>>());
       expect(payload['numberOfElements'], 2);
       expect(payload['first'], isTrue);
       expect(payload['last'], isFalse);
@@ -266,7 +266,7 @@ void main() {
       expect(payload['birthday'], '1815-12-10');
       expect(payload['lastAccessAt'], '2026-12-29T14:30:15');
       expect(payload['nickname'], isNull);
-      expect(payload['address'], isA<Map>());
+      expect(payload['address'], isA<Map<String, dynamic>>());
 
       expect(CustomerStanding.values, contains(CustomerStanding.active));
       expect(

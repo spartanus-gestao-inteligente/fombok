@@ -27,25 +27,19 @@ class UserMapper extends ClassMapperBase<User> {
   final String id = 'User';
 
   static String _$id(User v) => v.id;
-  static const Field<User, String> _f$id = Field('id', _$id, key: r'ID');
+  static const Field<User, String> _f$id = Field('id', _$id);
   static String _$name(User v) => v.name;
-  static const Field<User, String> _f$name = Field(
-    'name',
-    _$name,
-    key: r'NAME',
-  );
+  static const Field<User, String> _f$name = Field('name', _$name);
   static String? _$email(User v) => v.email;
   static const Field<User, String> _f$email = Field(
     'email',
     _$email,
-    key: r'EMAIL',
     opt: true,
   );
   static bool _$active(User v) => v.active;
   static const Field<User, bool> _f$active = Field(
     'active',
     _$active,
-    key: r'ACTIVE',
     opt: true,
     def: true,
   );
@@ -142,6 +136,6 @@ void fombokExampleUserModelEnsureCodecsInitialized() {
     return;
   }
   _fombokExampleUserModelCodecsReady = true;
-  fombokRegisterRuntimeMappers();
+  fombokRegisterRuntimeMappers(money: false, date: false);
 }
 

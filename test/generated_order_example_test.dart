@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:fombok/example/order_model.dart';
 import 'package:fombok/fombok.dart';
 import 'package:fombok/fombok_generated/fombok_registry.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _springOrder() {
   final text = File(

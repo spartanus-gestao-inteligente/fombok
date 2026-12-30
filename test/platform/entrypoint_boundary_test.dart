@@ -3,9 +3,11 @@
 /// - `package:fombok/fombok.dart` is the pure Dart core and imports no
 ///   Flutter library, so a Dart only tool or a data only section keeps
 ///   working;
-/// - `package:fombok/ui.dart` is the Flutter surface and carries Mix, the
-///   chaining helpers (0027) and the input widgets that consume the field
-///   descriptor (0035).
+/// - `package:fombok/ui.dart` is the Flutter surface and carries Mix and the
+///   input widgets that consume the field descriptor (0035). The chaining
+///   helpers (0027) are generated per project when `generate.mix` is true and
+///   exported by the generated registry, so ui.dart never defines a second
+///   extension with the same names.
 ///
 /// The first part of this file is a static walk over the real import graph of
 /// the two libraries, starting from the two entrypoint files, so the promise
@@ -14,14 +16,14 @@
 /// from the point of view of a consumer.
 ///
 /// Run with `flutter test test/platform/entrypoint_boundary_test.dart` or
-/// `dart test test/platform/entrypoint_boundary_test.dart`.
+/// `flutter test test/platform/entrypoint_boundary_test.dart`.
 @Tags(['entrypoint-boundary'])
 library;
 
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const String packageName = 'fombok';
 
@@ -36,6 +38,7 @@ const String uiEntrypoint = 'lib/ui.dart';
 const List<String> pureVendors = [
   'lib/src/vendor/dart_mappable/',
   'lib/src/vendor/phone_numbers_parser/',
+  'lib/src/vendor/retrofit/http.dart',
 ];
 
 /// Vendor folders the core entrypoint must never reach: they are the Flutter
@@ -323,9 +326,7 @@ void main() {
   });
 
   group('the UI entrypoint carries the Flutter surface (0055)', () {
-    test(
-      'lib/ui.dart imports Flutter widgets through the chaining helpers',
-      () {
+    test('lib/ui.dart imports Flutter widgets through its surface', () {
         expect(
           uiEdges.any((edge) => edge.uri.startsWith('package:flutter/')),
           isTrue,
@@ -339,23 +340,21 @@ void main() {
       },
     );
 
-    test(
-      'lib/ui.dart exports the chaining helpers, the input widget and Mix',
-      () {
-        final exported = _directivesOf(uiEntrypoint)
-            .where((uri) => _isExport(uiEntrypoint, uri))
-            .toList();
+    test('lib/ui.dart exports the input widget and Mix without a static '
+        'chaining extension', () {
+      final exported = _directivesOf(uiEntrypoint)
+          .where((uri) => _isExport(uiEntrypoint, uri))
+          .toList();
 
-        expect(
-          exported,
-          containsAll([
-            'src/ui/chaining/fombok_chaining.dart',
-            'src/ui/input/fombok_text_field.dart',
-            'src/vendor/mix/mix.dart',
-          ]),
-        );
-      },
-    );
+      expect(
+        exported,
+        containsAll([
+          'src/ui/input/fombok_text_field.dart',
+          'src/vendor/mix/mix.dart',
+        ]),
+      );
+      expect(exported, isNot(contains('src/ui/chaining/fombok_chaining.dart')));
+    });
 
     test('every file reachable from lib/ui.dart stays inside lib/', () {
       for (final edge in uiEdges) {
@@ -373,7 +372,6 @@ void main() {
         containsAll([
           'lib/src/field/fombok_field_descriptor.dart',
           'lib/src/ui/input/fombok_text_field.dart',
-          'lib/src/ui/chaining/fombok_chaining.dart',
         ]),
       );
     });

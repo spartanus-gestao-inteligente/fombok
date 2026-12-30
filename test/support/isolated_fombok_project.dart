@@ -106,13 +106,14 @@ class IsolatedFombokProject {
   final String _originalConfig;
   bool _dependenciesResolved = false;
 
-  /// Copies the package into a fresh folder under `/tmp/opencode/fombok_tests`.
+  /// Copies the package into a fresh temporary folder.
   static Future<IsolatedFombokProject> create({
     String label = 'project',
   }) async {
-    final stamp = DateTime.now().microsecondsSinceEpoch;
     final safeLabel = label.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-    final root = p.join('/tmp/opencode/fombok_tests', '${safeLabel}_$stamp');
+    final root = (await Directory.systemTemp.createTemp(
+      'fombok_${safeLabel}_',
+    )).path;
     await Directory(root).create(recursive: true);
     _copyTree(Directory(projectRoot.path), root, '');
     final configFile = File(p.join(root, 'fombok.yaml'));

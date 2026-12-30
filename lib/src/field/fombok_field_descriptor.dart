@@ -23,6 +23,14 @@ enum FombokFieldType {
   postalCode,
   money,
   date,
+  ssn,
+  ein,
+  dni,
+  nie,
+  siren,
+  siret,
+  jpCorporateNumber,
+  cnUnifiedSocialCreditCode,
 }
 
 /// Formats the text as the user types, keeping the mask of the type.

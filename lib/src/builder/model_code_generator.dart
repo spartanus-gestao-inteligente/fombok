@@ -10,6 +10,9 @@ library;
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
+import 'package:fombok/src/annotations/fombok_field_types.dart'
+    show FombokMoney;
+import 'package:source_gen/source_gen.dart';
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart'
     show CaseStyle;
@@ -74,6 +77,7 @@ class FombokModelCodeGenerator {
     required FombokCaseStyle caseStyle,
     required BuildStep buildStep,
     Map<String, String> override = const {},
+    List<String> serializers = const [],
   }) async {
     // The vendored dart_mappable builder reads resolved AST nodes through this
     // global resolver, as its own builder does.
@@ -99,12 +103,32 @@ class FombokModelCodeGenerator {
     final options = MappableOptions(caseStyle: _caseStyleFor(caseStyle));
     final group = MapperElementGroup(library, options);
 
+    final fieldHooks = <String, String>{};
+    for (final element in classes) {
+      _ensureMappable(element, sourcePath);
+      for (final field in element.fields) {
+        final name = field.name ?? '';
+        if (field.isPrivate || field.isStatic || name.isEmpty) {
+          continue;
+        }
+        final money = _moneyCurrencyOf(field);
+        if (money != null && money != 'BRL') {
+          fieldHooks[name] =
+              "const FombokMoneyHook(currency: '${_escapeDart(money)}')";
+        }
+      }
+    }
     for (final element in classes) {
       _ensureMappable(element, sourcePath);
       final constructor = await ConstructorMapperElement.fromClass(element);
       // Decision 0018: generation is authorised by fombok.yaml, never by an
-      // annotation, so the annotation is empty by design.
-      final annotation = MapperAnnotation.empty(element);
+      // annotation, so the annotation is empty by design. The per field
+      // overrides and hooks come from fombok.yaml (decision 0043).
+      final annotation = MapperAnnotation.empty(
+        element,
+        fieldOverrides: override,
+        fieldHooks: fieldHooks,
+      );
       group.targets[element] = TargetClassMapperElement(
         group,
         element,
@@ -130,7 +154,7 @@ class FombokModelCodeGenerator {
     }
 
     final enumOutput = <String>[];
-    if (publicEnums.isNotEmpty) {
+    if (override.isNotEmpty) {
       final members = <String>{
         for (final enumElement in publicEnums)
           for (final field in enumElement.fields)
@@ -139,12 +163,27 @@ class FombokModelCodeGenerator {
       final known = {
         for (final enumElement in publicEnums) enumElement.name ?? '',
       };
+      final fields = <String>{
+        for (final element in classes)
+          for (final field in element.fields)
+            if (!field.isPrivate && !field.isStatic && field.name != null)
+              field.name!,
+      };
       for (final key in override.keys) {
-        if (!members.contains(key) && !known.contains(key)) {
+        if (!members.contains(key) &&
+            !known.contains(key) &&
+            !fields.contains(key)) {
           throw FombokGenerationException(
             '$sourcePath: override names "$key", which is not a member of an '
-            'enum of this file. The override map maps enum member names to '
-            'their wire value (decision 0041). Fix it in fombok.yaml.',
+            'enum or a public field of a class of this file. The override '
+            'map maps enum members or class fields to their wire value '
+            '(decisions 0041 and 0043). Fix it in fombok.yaml.',
+          );
+        }
+        if (override[key]!.trim().isEmpty) {
+          throw FombokGenerationException(
+            '$sourcePath: override of "$key" is empty. Give the wire value '
+            'or remove the entry from fombok.yaml.',
           );
         }
       }
@@ -160,13 +199,16 @@ class FombokModelCodeGenerator {
       );
     }
 
-    final descriptors = const FombokFieldDescriptorGenerator().generate(
+    final descriptors = FombokFieldDescriptorGenerator().generate(
       library,
       sourcePath: sourcePath,
       lowerPrefix: lowerPrefix,
     );
 
     final buffer = StringBuffer();
+    if (serializers.isNotEmpty) {
+      buffer.write('// Spring serializers: ${serializers.join(', ')}.\n');
+    }
     if (classOutput.isNotEmpty) {
       buffer
         ..write(classOutput.join('\n\n'))
@@ -177,6 +219,17 @@ class FombokModelCodeGenerator {
         ..write(enumOutput.join('\n'))
         ..write('\n');
     }
+
+    final usesMoney =
+        _referencesTypes(classes, const {'Money'}) ||
+        serializers.contains('money');
+    final usesDate =
+        _referencesTypes(classes, const {
+          'FombokLocalDate',
+          'FombokLocalDateTime',
+          'FombokOffsetDateTime',
+        }) ||
+        serializers.contains('date');
 
     if (classOutput.isNotEmpty) {
       final enumInits = publicEnums
@@ -192,7 +245,10 @@ class FombokModelCodeGenerator {
         ..write('    return;\n')
         ..write('  }\n')
         ..write('  _fombok${prefix}CodecsReady = true;\n')
-        ..write('  fombokRegisterRuntimeMappers();\n');
+        ..write(
+          '  fombokRegisterRuntimeMappers('
+          'money: $usesMoney, date: $usesDate);\n',
+        );
       if (enumInits.isNotEmpty) {
         buffer.write(enumInits);
       }
@@ -209,7 +265,7 @@ class FombokModelCodeGenerator {
       code: buffer.toString(),
       needsEnumRuntime: publicEnums.isNotEmpty,
       needsFieldRuntime: descriptors.hasDescriptors,
-      needsRuntimeMappers: classOutput.isNotEmpty,
+      needsRuntimeMappers: classOutput.isNotEmpty || serializers.isNotEmpty,
       needsMoneyImport: _referencesTypes(classes, const {'Money'}),
       needsDateImport: _referencesTypes(classes, const {
         'FombokLocalDate',
@@ -259,6 +315,16 @@ class FombokModelCodeGenerator {
       );
     }
   }
+
+  String? _moneyCurrencyOf(FieldElement field) {
+    final annotation = TypeChecker.typeNamed(
+      FombokMoney,
+    ).firstAnnotationOf(field);
+    return annotation?.getField('currency')?.toStringValue();
+  }
+
+  String _escapeDart(String value) =>
+      value.replaceAll(r'\', r'\\').replaceAll("'", r"\'");
 
   CaseStyle? _caseStyleFor(FombokCaseStyle style) => switch (style) {
     FombokCaseStyle.upperSnake => CaseStyle.upperSnakeCase,

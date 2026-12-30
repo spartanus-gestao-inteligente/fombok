@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:fombok/fombok.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FombokPage', () {
@@ -23,7 +23,7 @@ void main() {
       expect(page.total, 2);
       expect(page.data, hasLength(2));
       expect(page.data.first['name'], 'Ada');
-      expect(page.data.last['name'], 'Grace');
+      expect(page.data.last['name'], 'Linus');
     });
 
     test('ignores pageable and sort as pass-through fields', () {
@@ -62,8 +62,8 @@ void main() {
 
     test('an empty page still exposes the list and the total', () {
       final page = FombokPage<String>.fromSpringMap(
-        const {
-          'content': [],
+        const <String, dynamic>{
+          'content': <String>[],
           'totalElements': 0,
           'totalPages': 0,
           'number': 0,

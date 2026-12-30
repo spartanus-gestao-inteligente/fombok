@@ -88,5 +88,15 @@ class CnUnifiedSocialCreditCode {
     return normalised.length > 18 ? normalised.substring(0, 18) : normalised;
   }
 
+  @override
+  bool operator ==(Object other) =>
+      other is CnUnifiedSocialCreditCode && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
+
   String get formatted => format(value);
 }

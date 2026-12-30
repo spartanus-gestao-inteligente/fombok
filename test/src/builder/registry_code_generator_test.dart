@@ -1,6 +1,6 @@
 import 'package:fombok/src/builder/registry_code_generator.dart';
 import 'package:fombok/src/config/fombok_config.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('fombokRegistryCode', () {

@@ -110,3 +110,86 @@ class FombokPostalCode {
   final String? message;
   final bool optional;
 }
+
+/// Binds the field to a United States Social Security Number (SSN).
+///
+/// The Dart field type must be `String` or `String?`.
+class FombokSsn {
+  const FombokSsn({this.message, this.optional = false});
+
+  final String? message;
+  final bool optional;
+}
+
+/// Binds the field to a United States Employer Identification Number (EIN).
+///
+/// The Dart field type must be `String` or `String?`.
+class FombokEin {
+  const FombokEin({this.message, this.optional = false});
+
+  final String? message;
+  final bool optional;
+}
+
+/// Binds the field to a Spanish National Identity Document (DNI).
+///
+/// The Dart field type must be `String` or `String?`.
+class FombokDni {
+  const FombokDni({this.message, this.optional = false});
+
+  final String? message;
+  final bool optional;
+}
+
+/// Binds the field to a Spanish Foreigner Identity Number (NIE).
+///
+/// The Dart field type must be `String` or `String?`.
+class FombokNie {
+  const FombokNie({this.message, this.optional = false});
+
+  final String? message;
+  final bool optional;
+}
+
+/// Binds the field to a French SIREN company identifier.
+///
+/// The Dart field type must be `String` or `String?`.
+class FombokSiren {
+  const FombokSiren({this.message, this.optional = false});
+
+  final String? message;
+  final bool optional;
+}
+
+/// Binds the field to a French SIRET establishment identifier.
+///
+/// The Dart field type must be `String` or `String?`.
+class FombokSiret {
+  const FombokSiret({this.message, this.optional = false});
+
+  final String? message;
+  final bool optional;
+}
+
+/// Binds the field to a Japanese corporate number (13 digits).
+///
+/// The Dart field type must be `String` or `String?`.
+class FombokJpCorporateNumber {
+  const FombokJpCorporateNumber({this.message, this.optional = false});
+
+  final String? message;
+  final bool optional;
+}
+
+/// Binds the field to a Chinese unified social credit code (18 characters).
+///
+/// The Dart field type must be `String` or `String?`.
+class FombokCnUnifiedSocialCreditCode {
+  const FombokCnUnifiedSocialCreditCode({
+    this.message,
+    this.optional = false,
+  });
+
+  final String? message;
+  final bool optional;
+}

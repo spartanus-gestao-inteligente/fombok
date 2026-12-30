@@ -16,6 +16,7 @@ import 'package:fombok/src/money/money.dart';
 import 'package:fombok/src/runtime/fombok_runtime_mappers.dart';
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
 
+// Spring serializers: money, date, page.
 class OrderMapper extends ClassMapperBase<Order> {
   OrderMapper._();
 
@@ -214,6 +215,26 @@ extension ExampleOrderModelCustomerStandingFombokCodecExtension
   /// The wire string of this member.
   String? get fombokWireName =>
       ExampleOrderModelCustomerStandingFombokCodec.toWire(this);
+
+  /// Switches exhaustively over every member, including
+  /// fombokUnknown, which receives the preserved raw string.
+  R when<R>({
+    required R Function() active,
+    required R Function() blocked,
+    required R Function(String? raw) fombokUnknown,
+  }) {
+    switch (this) {
+      case CustomerStanding.active:
+        return active();
+      case CustomerStanding.blocked:
+        return blocked();
+      case CustomerStanding.fombokUnknown:
+        return fombokUnknown(
+          ExampleOrderModelCustomerStandingFombokCodec.ensureInitialized()
+              .unknownRaw,
+        );
+    }
+  }
 }
 
 /// Codec of enum PaymentStatus (decision 0041): UPPER_SNAKE wire
@@ -255,6 +276,29 @@ extension ExampleOrderModelPaymentStatusFombokCodecExtension on PaymentStatus {
   /// The wire string of this member.
   String? get fombokWireName =>
       ExampleOrderModelPaymentStatusFombokCodec.toWire(this);
+
+  /// Switches exhaustively over every member, including
+  /// fombokUnknown, which receives the preserved raw string.
+  R when<R>({
+    required R Function() pendingPayment,
+    required R Function() paid,
+    required R Function() failed,
+    required R Function(String? raw) fombokUnknown,
+  }) {
+    switch (this) {
+      case PaymentStatus.pendingPayment:
+        return pendingPayment();
+      case PaymentStatus.paid:
+        return paid();
+      case PaymentStatus.failed:
+        return failed();
+      case PaymentStatus.fombokUnknown:
+        return fombokUnknown(
+          ExampleOrderModelPaymentStatusFombokCodec.ensureInitialized()
+              .unknownRaw,
+        );
+    }
+  }
 }
 
 bool _fombokExampleOrderModelCodecsReady = false;
@@ -267,7 +311,7 @@ void fombokExampleOrderModelEnsureCodecsInitialized() {
     return;
   }
   _fombokExampleOrderModelCodecsReady = true;
-  fombokRegisterRuntimeMappers();
+  fombokRegisterRuntimeMappers(money: true, date: true);
   ExampleOrderModelCustomerStandingFombokCodec.ensureInitialized();
   ExampleOrderModelPaymentStatusFombokCodec.ensureInitialized();
 }

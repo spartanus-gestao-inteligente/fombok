@@ -1,5 +1,5 @@
 import 'package:fombok/fombok.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FombokCpfRule', () {
@@ -53,8 +53,8 @@ void main() {
   });
 
   group('FombokPhoneRule', () {
-    test('masks a mobile number as the user types', () {
-      expect(FombokPhoneRule.formatInput('11'), '(11');
+    test('masks a mobile number as the user types with AsYouType', () {
+      expect(FombokPhoneRule.formatInput('11'), '(11)');
       expect(FombokPhoneRule.formatInput('119'), '(11) 9');
       expect(FombokPhoneRule.formatInput('1198765'), '(11) 98765');
       expect(FombokPhoneRule.formatInput('11987654321'), '(11) 98765-4321');
@@ -164,6 +164,89 @@ void main() {
       expect(FombokDateRule.validate('29/02/2026'), ['date.invalid']);
       expect(FombokDateRule.validate(FombokLocalDate.parse('2026-12-29')),
           isEmpty);
+    });
+  });
+
+  group('locale and attribute parameters (0035)', () {
+    test('phone uses the locale of the annotation', () {
+      expect(
+        FombokPhoneRule.formatInput('4155552671', locale: 'en'),
+        '(415) 555-2671',
+      );
+      expect(FombokPhoneRule.validate('4155552671', locale: 'en'), isEmpty);
+      expect(FombokPhoneRule.parse('4155552671', locale: 'en'), '4155552671');
+    });
+
+    test('postal code uses the locale of the annotation', () {
+      expect(
+        FombokPostalCodeRule.formatInput('SW1A1AA', locale: 'en'),
+        'SW1A 1AA',
+      );
+      expect(FombokPostalCodeRule.validate('01310-100', locale: 'pt-BR'), isEmpty);
+      expect(FombokPostalCodeRule.parse('94107', locale: 'en'), '94107');
+    });
+
+    test('money uses the currency and scale of the annotation', () {
+      expect(
+        FombokMoneyRule.formatInput('123456', currency: 'USD', scale: 2),
+        '1,234.56',
+      );
+      expect(
+        FombokMoneyRule.parse('1,234.56', currency: 'USD', scale: 2),
+        '1234.56',
+      );
+      expect(
+        FombokMoneyRule.formatInput('1234', currency: 'JPY', scale: 0),
+        '1,234',
+      );
+      expect(
+        FombokMoneyRule.formatOutput('1234.56', currency: 'USD', scale: 2),
+        '1,234.56',
+      );
+    });
+
+    test('date uses the pattern of the annotation', () {
+      expect(
+        FombokDateRule.formatInput('12292026', pattern: 'MM/dd/yyyy'),
+        '12/29/2026',
+      );
+      expect(
+        FombokDateRule.parse('12/29/2026', pattern: 'MM/dd/yyyy'),
+        '2026-12-29',
+      );
+      expect(
+        FombokDateRule.formatOutput('2026-12-29', pattern: 'yyyy-MM-dd'),
+        '2026-12-29',
+      );
+    });
+
+    test('documents of the six locales have their own rules', () {
+      expect(FombokSsnRule.validate('123-54-6789'), isEmpty);
+      expect(FombokSsnRule.formatInput('123546789'), '123-54-6789');
+      expect(FombokEinRule.validate('12-3456789'), isEmpty);
+      expect(FombokDniRule.validate('12345678Z'), isEmpty);
+      expect(FombokNieRule.validate('X1234567L'), isEmpty);
+      expect(FombokSirenRule.validate('732 829 320'), isEmpty);
+      expect(FombokSiretRule.validate('732 829 320 00074'), isEmpty);
+      expect(FombokJpCorporateNumberRule.validate('1180301018771'), isEmpty);
+      expect(
+        FombokCnUnifiedSocialCreditCodeRule.validate('91350100M000100Y43'),
+        isEmpty,
+      );
+      expect(FombokSsnRule.validate('123-54-678'), ['ssn.format']);
+      expect(FombokEinRule.validate('00-1234567'), ['ein.invalid']);
+      expect(FombokDniRule.validate('12345678A'), ['dni.invalid']);
+      expect(FombokNieRule.validate('X1234567A'), ['nie.invalid']);
+      expect(FombokSirenRule.validate('732 829 321'), ['siren.invalid']);
+      expect(FombokSiretRule.validate('732 829 320 00075'), ['siret.invalid']);
+      expect(
+        FombokJpCorporateNumberRule.validate('8010401089914'),
+        ['jpCorporateNumber.invalid'],
+      );
+      expect(
+        FombokCnUnifiedSocialCreditCodeRule.validate('91350100M000100Y44'),
+        ['cnUnifiedSocialCreditCode.invalid'],
+      );
     });
   });
 }

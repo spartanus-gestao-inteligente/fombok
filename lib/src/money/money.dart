@@ -17,14 +17,14 @@ class Money implements Comparable<Money> {
     required this.minorUnits,
     required this.scale,
     required this.currency,
-  });
+  }) : assert(scale >= 0, 'Money scale must not be negative.');
 
   /// Builds an amount from its minor units with the default scale of two.
   const Money.fromUnits(
     this.minorUnits, {
     this.currency = defaultCurrency,
     this.scale = defaultScale,
-  });
+  }) : assert(scale >= 0, 'Money scale must not be negative.');
 
   /// The default currency code of the pt-BR locale (decision 0030).
   static const String defaultCurrency = 'BRL';
@@ -91,8 +91,15 @@ class Money implements Comparable<Money> {
   }
 
   /// Zero in [currency] with the default scale.
-  factory Money.zero({String currency = defaultCurrency, int scale = defaultScale}) =>
-      Money(minorUnits: BigInt.zero, scale: scale, currency: currency);
+  factory Money.zero({
+    String currency = defaultCurrency,
+    int scale = defaultScale,
+  }) {
+    if (scale < 0) {
+      throw ArgumentError.value(scale, 'scale', 'Money scale must not be negative.');
+    }
+    return Money(minorUnits: BigInt.zero, scale: scale, currency: currency);
+  }
 
   /// Writes the amount in plain decimal notation, without an exponent.
   String toWireString() {
@@ -229,4 +236,35 @@ class FombokMoneyMapper extends SimpleMapper<Money> {
 
   @override
   Object? encode(Money self) => self.toWireString();
+}
+
+
+/// Field hook that decodes and encodes a [Money] with the currency declared by
+/// `@FombokMoney(currency: ...)` instead of the global default (decision 0042).
+class FombokMoneyHook extends MappingHook {
+  const FombokMoneyHook({required this.currency});
+
+  final String currency;
+
+  @override
+  Object? beforeDecode(Object? value) {
+    if (value == null || value is Money) {
+      return value;
+    }
+    if (value is String) {
+      return Money.parse(value, currency: currency);
+    }
+    if (value is int) {
+      return Money(
+        minorUnits: BigInt.from(value),
+        scale: 0,
+        currency: currency,
+      );
+    }
+    throw FormatException(
+      'Money over the wire must be a decimal string such as "1234.56", '
+      'received ${value.runtimeType}. A double is never accepted because it '
+      'loses cents.',
+    );
+  }
 }

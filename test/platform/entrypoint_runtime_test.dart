@@ -20,13 +20,12 @@ library;
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 /// Absolute path of the Fombok package under test.
 String get _packageRoot => Directory.current.path;
 
 /// Where the temporary consumer packages are created.
-const String _sandboxParent = '/tmp/opencode/fombok_entrypoint_boundary';
 
 class _RunResult {
   const _RunResult(this.exitCode, this.output);
@@ -118,11 +117,13 @@ import 'package:fombok/fombok.dart';
 import 'package:fombok/ui.dart';
 
 void main() {
-  final Widget styled = const SizedBox(width: 10, height: 10)
-      .padding(8)
-      .center()
-      .backgroundColor(const Color(0xFF4E1020))
-      .borderRadius(6);
+  final Widget styled = Box(
+    style: BoxStyler()
+        .padding(EdgeInsetsGeometryMix.all(8))
+        .color(const Color(0xFF4E1020))
+        .borderRadius(BorderRadiusMix.circular(6)),
+    child: const SizedBox(width: 10, height: 10),
+  );
   final field = FombokTextField(
     descriptor: const FombokFieldDescriptor(
       className: 'Order',
@@ -146,11 +147,10 @@ import 'package:flutter/widgets.dart';
 import 'package:fombok/ui.dart';
 
 void main() {
-  final Widget styled = const SizedBox(width: 10, height: 10)
-      .padding(8)
-      .center()
-      .backgroundColor(const Color(0xFF4E1020))
-      .borderRadius(6);
+  final Widget styled = Box(
+    style: BoxStyler().padding(EdgeInsetsGeometryMix.all(8)),
+    child: const SizedBox(width: 10, height: 10),
+  );
   final field = FombokTextField(
     descriptor: const FombokFieldDescriptor(
       className: 'Order',
@@ -171,9 +171,9 @@ void main() {
   late Directory sandbox;
 
   setUpAll(() {
-    sandbox = Directory(
-      '$_sandboxParent/${DateTime.now().microsecondsSinceEpoch}',
-    )..createSync(recursive: true);
+    sandbox = Directory.systemTemp.createTempSync(
+      'fombok_entrypoint_boundary_',
+    );
   });
 
   tearDownAll(() {
@@ -416,8 +416,8 @@ void main() {
       expect(run.output, contains('dart:ui'));
     });
 
-    test('the chaining, the input widget, the field descriptor, its type and '
-        'the rules are reachable from ui.dart alone', () async {
+    test('the input widget, the field descriptor, its type and the rules are '
+        'reachable from ui.dart alone', () async {
       // Decision 0055 puts the descriptor in the UI entrypoint: a project
       // that imports only package:fombok/ui.dart can build a FombokTextField
       // from a generated descriptor without importing fombok.dart.
@@ -430,7 +430,7 @@ void main() {
       expect(analyze.output, contains('No issues found'));
     });
 
-    test('the chaining helpers and Mix need ui.dart alone', () async {
+    test('Mix needs ui.dart alone', () async {
       final chainingOnly = _createConsumer(
         p.join(sandbox.path, 'chaining_only'),
         {
@@ -439,11 +439,13 @@ import 'package:flutter/widgets.dart';
 import 'package:fombok/ui.dart';
 
 void main() {
-  final Widget styled = const SizedBox(width: 10, height: 10)
-      .padding(8)
-      .center()
-      .backgroundColor(const Color(0xFF4E1020))
-      .borderRadius(6);
+  final Widget styled = Box(
+    style: BoxStyler()
+        .padding(EdgeInsetsGeometryMix.all(8))
+        .color(const Color(0xFF4E1020))
+        .borderRadius(BorderRadiusMix.circular(6)),
+    child: const SizedBox(width: 10, height: 10),
+  );
   print('styled=${styled.runtimeType} box=${Box} styler=${BoxStyler}');
 }
 ''',

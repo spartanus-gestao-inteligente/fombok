@@ -23,6 +23,37 @@ export 'src/locale/locale_defaults.dart';
 export 'src/locale/phone/fombok_phone_number.dart';
 export 'src/locale/postal_code.dart';
 export 'src/money/money.dart';
+// HTTP annotations of the vendored Retrofit (decision 0052). Dio itself is
+// never exported: the generated client creates the vendored Dio internally.
+export 'src/vendor/retrofit/http.dart'
+    show
+        Body,
+        BodyExtra,
+        CacheControl,
+        DELETE,
+        Field,
+        FormUrlEncoded,
+        GET,
+        HEAD,
+        Header,
+        Headers,
+        HttpMethod,
+        Method,
+        MultiPart,
+        NoBody,
+        OPTIONS,
+        Parser,
+        Part,
+        PartMap,
+        PATCH,
+        Path,
+        POST,
+        PreventNullToAbsent,
+        PUT,
+        QUERY,
+        Queries,
+        Query,
+        RestApi;
 export 'src/page/fombok_page.dart';
 export 'src/version/fombok_version_floor_exception.dart'
     show FombokVersionFloorException;

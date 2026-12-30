@@ -17,7 +17,7 @@ import 'package:fombok/fombok_generated/fombok_registry.dart';
 import 'package:fombok/src/enum/fombok_enum_mapper.dart';
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart'
     show MapperContainer;
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 enum _Standing { active, blocked, awaitingDocumentReview, fombokUnknown }
 
@@ -217,14 +217,24 @@ void main() {
       expect(codec.encodeWire(_Standing.fombokUnknown), isNull);
     });
 
-    test('a known value clears the raw string of the previous payload', () {
+    test('a known value after an unknown keeps the preserved raw string', () {
       final codec = _StandingCodec();
       codec.decodeWire('CHARGEBACK_OPEN');
       expect(codec.hasPreservedRaw, isTrue);
       expect(codec.decodeWire('ACTIVE'), _Standing.active);
-      expect(codec.hasPreservedRaw, isFalse);
-      expect(codec.unknownRaw, isNull);
-      expect(codec.encodeWire(_Standing.fombokUnknown), isNull);
+      expect(codec.hasPreservedRaw, isTrue);
+      expect(codec.unknownRaw, 'CHARGEBACK_OPEN');
+      expect(codec.encodeWire(_Standing.fombokUnknown), 'CHARGEBACK_OPEN');
+    });
+
+    test('a list with one unknown then a known value keeps the raw string', () {
+      final codec = _StandingCodec();
+      final decoded = <_Standing>[
+        codec.decodeWire('CHARGEBACK_OPEN'),
+        codec.decodeWire('ACTIVE'),
+      ];
+      expect(decoded, [_Standing.fombokUnknown, _Standing.active]);
+      expect(codec.encodeWire(decoded.first), 'CHARGEBACK_OPEN');
     });
 
     test('a codec told not to remember keeps no raw string', () {

@@ -5,20 +5,24 @@ import 'package:fombok/src/date/fombok_dates.dart';
 import 'package:fombok/src/money/money.dart';
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
 
-bool _fombokRuntimeMappersRegistered = false;
+bool _fombokMoneyMapperRegistered = false;
+bool _fombokDateMappersRegistered = false;
 
 /// Registers the Money and date mappers once, so a model field of type
 /// `Money`, `FombokLocalDate`, `FombokLocalDateTime` or `FombokOffsetDateTime`
 /// reads and writes the Fombok wire form without touching the device zone
-/// (decision 0042).
-void fombokRegisterRuntimeMappers() {
-  if (_fombokRuntimeMappersRegistered) {
-    return;
-  }
-  _fombokRuntimeMappersRegistered = true;
+/// (decision 0042). The flags come from the `serializers` of the entry in
+/// `fombok.yaml` and from the mapped field types.
+void fombokRegisterRuntimeMappers({bool money = true, bool date = true}) {
   final container = MapperContainer.globals;
-  container.use(const FombokMoneyMapper());
-  container.use(const FombokLocalDateMapper());
-  container.use(const FombokLocalDateTimeMapper());
-  container.use(const FombokOffsetDateTimeMapper());
+  if (money && !_fombokMoneyMapperRegistered) {
+    _fombokMoneyMapperRegistered = true;
+    container.use(const FombokMoneyMapper());
+  }
+  if (date && !_fombokDateMappersRegistered) {
+    _fombokDateMappersRegistered = true;
+    container.use(const FombokLocalDateMapper());
+    container.use(const FombokLocalDateTimeMapper());
+    container.use(const FombokOffsetDateTimeMapper());
+  }
 }

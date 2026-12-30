@@ -1,0 +1,17 @@
+{
+  "id": "c-1",
+  "name": "Ada Lovelace",
+  "standing": "active",
+  "document": "52998224725",
+  "creditLimit": "1500.75",
+  "birthday": "1815-12-10",
+  "lastAccessAt": "2026-12-29T14:30:15",
+  "contactEmail": "ada@example.com",
+  "address": {
+    "street": "Rua das Acacias",
+    "number": 12,
+    "city": "Votuporanga",
+    "postalCode": "15500-000"
+  },
+  "nickname": null
+}

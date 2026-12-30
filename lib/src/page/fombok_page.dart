@@ -45,6 +45,14 @@ class FombokPage<T> {
     );
   }
 
+  /// Reads a decoded map with a model decoder, the shape RetrofitGenerator
+  /// emits when it calls `Page<T>.fromJson(map, mapper)` for a generic
+  /// argument factory.
+  factory FombokPage.fromJson(
+    Map<String, dynamic> map,
+    T Function(Object?) decodeItem,
+  ) => FombokPage<T>.fromSpringMap(map, decodeItem);
+
   /// Reads a JSON string of a Spring Data `Page`.
   factory FombokPage.fromSpringJson(
     String json,

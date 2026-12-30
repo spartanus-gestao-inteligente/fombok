@@ -12,16 +12,27 @@ import '../utils.dart';
 import 'field/mapper_field_element.dart';
 
 class MapperAnnotation {
-  const MapperAnnotation.empty(this.element)
-    : node = null,
-      arguments = null,
-      value = null;
-  const MapperAnnotation(this.element, this.node, this.arguments, this.value);
+  MapperAnnotation.empty(
+    this.element, {
+    this.fieldOverrides = const {},
+    this.fieldHooks = const {},
+  }) : node = null,
+       arguments = null,
+       value = null;
+  MapperAnnotation(this.element, this.node, this.arguments, this.value)
+    : fieldOverrides = const {},
+      fieldHooks = const {};
 
   final Element element;
   final AstNode? node;
   final ArgumentList? arguments;
   final DartObject? value;
+
+  /// Per field wire overrides supplied by fombok.yaml (decision 0043).
+  final Map<String, String> fieldOverrides;
+
+  /// Per field mapping hooks supplied by fombok.yaml annotations.
+  final Map<String, String> fieldHooks;
 
   static Future<MapperAnnotation> from<T>(Element element) async {
     var node = await element.getResolvedNode();

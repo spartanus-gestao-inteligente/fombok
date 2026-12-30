@@ -10,10 +10,12 @@
 export 'example__order_model.generated.dart';
 export 'example__user_client.generated.dart';
 export 'example__user_model.generated.dart';
+export 'fombok_chaining.dart';
 
 /// The generated files of this project, in export order.
 const List<String> fombokGeneratedFiles = <String>[
   'example__order_model.generated.dart',
   'example__user_client.generated.dart',
   'example__user_model.generated.dart',
+  'fombok_chaining.dart',
 ];

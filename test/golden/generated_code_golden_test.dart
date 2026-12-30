@@ -21,7 +21,7 @@ library;
 
 import 'dart:io';
 
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/isolated_fombok_project.dart';
 import '../support/project_paths.dart';
@@ -295,7 +295,7 @@ void main() {
         reason: 'Restoring the model must restore the golden text.',
       );
     });
-  }, timeout: goldenTimeout);
+  });
 }
 
 /// The example model with one extra public field, used to prove that the

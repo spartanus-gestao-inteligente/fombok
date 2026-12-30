@@ -31,6 +31,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fombok/fombok_generated/fombok_chaining.dart';
 import 'package:fombok/ui.dart';
 
 import '../support/ui_test_support.dart';
@@ -108,7 +109,7 @@ void main() {
 
     testWidgets('fractional padding lands on fractional edges', (tester) async {
       // Geometry only, on purpose: pixel seams at a fractional device pixel
-      // ratio need DPR 2 and a golden, see meg-lessons-learned.
+      // ratio need DPR 2 and a golden.
       await pumpAtTopLeft(tester, testLeaf.padding(4.5));
 
       expect(_leafRect(tester), const Rect.fromLTWH(4.5, 4.5, 50, 20));

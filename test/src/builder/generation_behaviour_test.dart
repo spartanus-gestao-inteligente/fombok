@@ -17,7 +17,7 @@
 /// checked to carry a message a developer can act on.
 library;
 
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/isolated_fombok_project.dart';
 
@@ -302,7 +302,7 @@ void main() {
       expect(result.output, contains('@FombokCpf'));
       expect(result.output, contains('@FombokCnpj'));
     });
-  }, timeout: generationTestTimeout);
+  });
 
   group('enum codec generation and the override map (0041)', () {
     test(
@@ -327,6 +327,12 @@ void main() {
         expect(code, contains('static OrderState fromWire(Object? value)'));
         expect(code, contains('static String? toWire(OrderState value)'));
         expect(code, contains('fombokWireName'));
+        expect(code, contains('R when<R>({'));
+        expect(
+          code,
+          contains('required R Function(String? raw) fombokUnknown,'),
+        );
+        expect(code, contains('case OrderState.fombokUnknown:'));
       },
     );
 
@@ -458,5 +464,107 @@ void main() {
       );
       expect(result.output, contains('decision 0041'));
     });
+  });
+  _extraTests();
+}
+
+
+const String parametrizedModel = '''
+import 'package:fombok/fombok.dart';
+
+class Contact {
+  Contact({
+    required this.id,
+    this.email,
+    this.total,
+    this.phone,
+    this.postalCode,
+    this.born,
+    this.ssn,
+    this.cnpj,
+  });
+
+  final String id;
+
+  @FombokEmail()
+  final String? email;
+
+  @FombokMoney(currency: 'USD', scale: 2)
+  final Money? total;
+
+  @FombokPhone(locale: 'en', optional: true)
+  final String? phone;
+
+  @FombokPostalCode(locale: 'en', optional: true)
+  final String? postalCode;
+
+  @FombokDate(pattern: 'MM/dd/yyyy', optional: true)
+  final FombokLocalDate? born;
+
+  @FombokSsn(optional: true)
+  final String? ssn;
+
+  @FombokCnpj(optional: true)
+  final String? cnpj;
+}
+''';
+
+void _extraTests() {
+  late IsolatedFombokProject project;
+  setUpAll(() async {
+    project = await IsolatedFombokProject.create(label: 'generation_extra');
+    final baseline = await project.generate();
+    expect(baseline.succeeded, isTrue, reason: baseline.describe);
+  });
+  tearDownAll(() async {
+    await project.dispose();
+  });
+  setUp(() {
+    project.restoreConfig();
+    project.delete('lib/example/contact_model.dart');
+  });
+
+  test('field override, money hook and attribute wrappers are generated', () async {
+    project.write('lib/example/contact_model.dart', parametrizedModel);
+    project.writeConfig(
+      entries: const <IsolatedClassEntry>[
+        IsolatedClassEntry(
+          path: 'lib/example/contact_model.dart',
+          override: <String, String>{'email': 'emailAddress'},
+        ),
+      ],
+    );
+    final result = await project.generate();
+    expect(result.succeeded, isTrue, reason: result.describe);
+    final code = project.generatedText('example__contact_model.generated.dart');
+    expect(code, contains("key: r'emailAddress'"));
+    expect(code, contains("const FombokMoneyHook(currency: 'USD')"));
+    expect(code, contains("locale: 'en'"));
+    expect(code, contains("currency: 'USD'"));
+    expect(code, contains("pattern: 'MM/dd/yyyy'"));
+    expect(code, contains('FombokSsnRule'));
+    expect(code, contains('FombokPostalCodeRule'));
+  }, timeout: generationTestTimeout);
+
+  test('generate.client false writes no client implementation', () async {
+    project.write('fombok.yaml', '''
+version: 1
+classes:
+  - path: lib/example/user_model.dart
+    yes: true
+  - path: lib/example/user_client.dart
+    yes: true
+exclude: []
+generate:
+  folder: lib/fombok_generated
+  mix: false
+  client: false
+generated_files_visible: false
+''');
+    final result = await project.generate();
+    expect(result.succeeded, isTrue, reason: result.describe);
+    final code = project.generatedText('example__user_client.generated.dart');
+    expect(code, isNot(contains('class UserApiFombokClient')));
+    expect(code, contains('generate.client: false'));
   }, timeout: generationTestTimeout);
 }

@@ -14,6 +14,9 @@ import 'generated_file_header.dart';
 String fombokRegistryCode(FombokConfig config) {
   final names = config.enabledPaths.map(FombokGeneratedNames.fileNameFor).toList()
     ..sort();
+  if (config.generate.mix) {
+    names.add('fombok_chaining.dart');
+  }
 
   final buffer = StringBuffer()
     ..write(generatedFileHeader(fombokRegistrySource))
