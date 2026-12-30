@@ -81,8 +81,15 @@ const List<FombokChainingMethod> fombokChainingMethods = [
   ),
   FombokChainingMethod(
     signature: 'Widget center()',
-    documentation: 'Centers this widget inside the available space.',
-    expression: 'BoxStyler().alignment(Alignment.center).call(child: this)',
+    documentation:
+        'Centers this widget in the space it is given and shrinks to the '
+        'child when the constraints are loose.',
+    expression:
+        'BoxStyler()'
+        '.wrap('
+        'WidgetModifierConfig.align('
+        'alignment: Alignment.center, widthFactor: 1, heightFactor: 1))'
+        '.call(child: this)',
   ),
   FombokChainingMethod(
     signature: 'Widget alignment(AlignmentGeometry value)',
@@ -149,7 +156,10 @@ String fombokChainingCode() {
     ..write('    show Alignment, AlignmentGeometry, Clip, Color, Widget;\n')
     ..write('\n')
     ..write("import '$fombokChainingMixImport'\n")
-    ..write('    show BorderRadiusMix, BoxStyler, EdgeInsetsGeometryMix;\n')
+    ..write(
+      '    show BorderRadiusMix, BoxStyler, EdgeInsetsGeometryMix, '
+      'WidgetModifierConfig;\n',
+    )
     ..write('\n')
     ..write('/// Chainable helpers on any widget, backed by Mix.\n')
     ..write('extension FombokWidgetChaining on Widget {\n');

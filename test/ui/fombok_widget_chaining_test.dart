@@ -62,12 +62,15 @@ void main() {
       );
     });
 
-    testWidgets('center aligns the child with the Mix box alignment', (
-      tester,
-    ) async {
+    testWidgets('center wraps the child in a Mix Align modifier with unit '
+        'factors', (tester) async {
       await _pump(tester, const Text('Centered').center());
 
-      expect(_outerContainer(tester).alignment, Alignment.center);
+      final align = tester.widget<Align>(find.byType(Align).last);
+      expect(align.alignment, Alignment.center);
+      expect(align.widthFactor, 1);
+      expect(align.heightFactor, 1);
+      expect(_outerContainer(tester).alignment, isNull);
     });
 
     testWidgets('alignment passes the given alignment to the Mix box', (

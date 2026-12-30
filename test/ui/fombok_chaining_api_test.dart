@@ -208,7 +208,14 @@ void main() {
       );
 
       final centred = await render(leaf.center());
-      expect(centred.alignment, Alignment.center);
+      // center wraps the box in a Mix Align modifier with unit factors, so
+      // the box sizes to its child under loose constraints and fills the
+      // parent under tight ones; the box itself sets no alignment.
+      expect(centred.alignment, isNull);
+      final align = tester.widget<Align>(find.byType(Align).last);
+      expect(align.alignment, Alignment.center);
+      expect(align.widthFactor, 1);
+      expect(align.heightFactor, 1);
       expect(centred.padding, isNull);
       expect(centred.margin, isNull);
 
@@ -290,7 +297,11 @@ void main() {
         code,
         contains(
           "import 'package:fombok/src/vendor/mix/mix.dart'\n"
-          '    show BorderRadiusMix, BoxStyler, EdgeInsetsGeometryMix;\n',
+          '    show\n'
+          '        BorderRadiusMix,\n'
+          '        BoxStyler,\n'
+          '        EdgeInsetsGeometryMix,\n'
+          '        WidgetModifierConfig;\n',
         ),
       );
       expect(

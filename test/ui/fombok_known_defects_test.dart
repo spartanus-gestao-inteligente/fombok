@@ -90,7 +90,6 @@ void main() {
           lessThan(testViewSize.width),
         );
       },
-      skip: true,
     );
 
     // Defect: consequence of the center() defect. The documentation of
@@ -109,7 +108,6 @@ void main() {
 
         expect(mixBoxRects(tester).outermost.size, const Size(50, 20));
       },
-      skip: true,
     );
 
     // Defect: lib/src/ui/chaining/fombok_chaining.dart:61 and :64 declare

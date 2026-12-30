@@ -14,7 +14,11 @@ import 'package:flutter/widgets.dart'
     show Alignment, AlignmentGeometry, Clip, Color, Widget;
 
 import 'package:fombok/src/vendor/mix/mix.dart'
-    show BorderRadiusMix, BoxStyler, EdgeInsetsGeometryMix;
+    show
+        BorderRadiusMix,
+        BoxStyler,
+        EdgeInsetsGeometryMix,
+        WidgetModifierConfig;
 
 /// Chainable helpers on any widget, backed by Mix.
 extension FombokWidgetChaining on Widget {
@@ -46,8 +50,16 @@ extension FombokWidgetChaining on Widget {
       .margin(EdgeInsetsGeometryMix.vertical(value))
       .call(child: this);
 
-  /// Centers this widget inside the available space.
-  Widget center() => BoxStyler().alignment(Alignment.center).call(child: this);
+  /// Centers this widget in the space it is given and shrinks to the child when the constraints are loose.
+  Widget center() => BoxStyler()
+      .wrap(
+        WidgetModifierConfig.align(
+          alignment: Alignment.center,
+          widthFactor: 1,
+          heightFactor: 1,
+        ),
+      )
+      .call(child: this);
 
   /// Aligns this widget with [value].
   Widget alignment(AlignmentGeometry value) =>

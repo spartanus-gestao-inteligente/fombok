@@ -9,7 +9,9 @@
 ///
 /// - padding grows the box away from the child on the padded sides;
 /// - margin, as measured, does the same;
-/// - center and alignment fill the whole parent and place the child in it;
+/// - center fills the parent when the constraints are tight and shrinks to its
+///   child when they are loose, then places the child in the middle;
+/// - alignment fills the whole parent and places the child in it;
 /// - backgroundColor and borderRadius paint the box and change no layout;
 /// - width, height and size constrain the box, and so the child when the
 ///   child follows the constraints.
@@ -21,11 +23,10 @@
 /// `Rect.fromLTRB`, with the edges as measured, so they read as what the
 /// renderer reports and never depend on how `Rect.fromLTWH` rounds.
 ///
-/// Deliberately not asserted here, because they are production defects
-/// reported to the owner of the code and a failing test would turn the suite
-/// red on the current source: `.width()` and `.height()` being hidden by the
-/// Flutter getters, `.center()` overflowing a Row, and
-/// `center().backgroundColor(c)` painting the whole parent.
+/// `.width()` and `.height()` are hidden by the Flutter getters `SizedBox.width`
+/// and `SizedBox.height` on a literal `SizedBox`; every layout test below uses
+/// [plainLeaf], which is typed as `Widget`. See `fombok_known_defects_test.dart`
+/// and the README for the documented call.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -240,14 +241,19 @@ void main() {
 
       expect(mixBoxRects(tester).outermost, Offset.zero & testViewSize);
       expect(_leafRect(tester), const Rect.fromLTWH(375, 290, 50, 20));
-      expect(_containers(tester).single.alignment, Alignment.center);
+      expect(_containers(tester).single.alignment, isNull);
+      final align = tester.widget<Align>(find.byType(Align).last);
+      expect(align.alignment, Alignment.center);
+      expect(align.widthFactor, 1);
+      expect(align.heightFactor, 1);
     });
 
-    testWidgets('center is also inside an Align of the parent', (tester) async {
+    testWidgets('center shrinks to the child when the parent gives it loose '
+        'constraints', (tester) async {
       await pumpAtTopLeft(tester, testLeaf.center());
 
-      expect(mixBoxRects(tester).outermost, Offset.zero & testViewSize);
-      expect(_leafRect(tester), const Rect.fromLTWH(375, 290, 50, 20));
+      expect(mixBoxRects(tester).outermost, _baseline);
+      expect(_leafRect(tester), _baseline);
     });
 
     testWidgets('alignment places the child at the given alignment', (
@@ -449,7 +455,11 @@ void main() {
 
       final containers = _containers(tester);
       expect(containers, hasLength(4));
-      expect(containers[0].alignment, Alignment.center);
+      expect(containers[0].alignment, isNull);
+      final align = tester.widget<Align>(find.byType(Align).last);
+      expect(align.alignment, Alignment.center);
+      expect(align.widthFactor, 1);
+      expect(align.heightFactor, 1);
       expect(containers[1].margin, const EdgeInsets.all(4));
       expect(containers[2].decoration, const BoxDecoration(color: _cream));
       expect(containers[3].padding, const EdgeInsets.all(8));
@@ -492,14 +502,16 @@ void main() {
 
     testWidgets('the documented order child.padding.center.backgroundColor '
         'gives a card sized box around the child', (tester) async {
-      // The example widget of the package uses exactly this shape.
+      // The card example of the README uses exactly this shape: center()
+      // shrinks to the padded child, so the background paints the card and
+      // not the whole parent.
       await pumpAtTopLeft(
         tester,
         testLeaf.padding(16).center().backgroundColor(_cream),
       );
 
-      expect(_leafRect(tester), const Rect.fromLTWH(375, 290, 50, 20));
-      expect(mixBoxRects(tester).outermost, Offset.zero & testViewSize);
+      expect(_leafRect(tester), const Rect.fromLTWH(16, 16, 50, 20));
+      expect(mixBoxRects(tester).outermost, const Rect.fromLTWH(0, 0, 82, 52));
       expect(tester.takeException(), isNull);
     });
 
