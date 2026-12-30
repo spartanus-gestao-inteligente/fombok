@@ -30,7 +30,9 @@ class FombokCli {
     StringSink? err,
     FombokQuestion? question,
     FombokToolRunner? runTool,
+    String? flutterVersion,
   }) : projectRoot = projectRoot ?? Directory.current,
+       _flutterVersion = flutterVersion,
        _out = out ?? stdout,
        _err = err ?? stderr,
        _question = question ?? _askOnStdin,
@@ -41,6 +43,9 @@ class FombokCli {
   final StringSink _err;
   final FombokQuestion _question;
   final FombokToolRunner _runTool;
+
+  /// Injectable Flutter version of the floor check (decisions 0054 and 0036).
+  final String? _flutterVersion;
 
   static const String _yellow = '\x1b[33m';
   static const String _reset = '\x1b[0m';
@@ -115,7 +120,7 @@ Usage:
   }
 
   Future<int> _install() async {
-    ensureRuntimeSupported();
+    ensureRuntimeSupported(flutterVersion: _flutterVersion);
     final pubspec = File(p.join(projectRoot.path, 'pubspec.yaml'));
     if (!pubspec.existsSync()) {
       _err.writeln(
@@ -254,7 +259,7 @@ Usage:
   // ------------------------------------------------------------------- start
 
   Future<int> _watch() async {
-    ensureRuntimeSupported();
+    ensureRuntimeSupported(flutterVersion: _flutterVersion);
     final pubspec = File(p.join(projectRoot.path, 'pubspec.yaml'));
     final hasFombok =
         pubspec.existsSync() &&
@@ -328,7 +333,7 @@ Usage:
   // ----------------------------------------------------------------- upgrade
 
   Future<int> _runUpgrade() async {
-    ensureRuntimeSupported();
+    ensureRuntimeSupported(flutterVersion: _flutterVersion);
     final installed = _installedFombokVersion();
     _out.writeln(
       installed == null

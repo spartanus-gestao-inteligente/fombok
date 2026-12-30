@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fombok/fombok.dart';
 import 'package:fombok/src/cli/fombok_cli.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -197,6 +198,26 @@ dependencies:
     ]);
     expect(out.toString(), contains('Installed: fombok 0.1.0'));
     expect(out.toString(), contains('Moved fombok from 0.1.0 to 0.2.0.'));
+  });
+
+  test('a flutter version below the floor stops with the acrostic line', () async {
+    final out = StringBuffer();
+    final err = StringBuffer();
+    final oldCli = FombokCli(
+      projectRoot: project,
+      out: out,
+      err: err,
+      question: (question) async => true,
+      runTool: (command) async {
+        commands.add(command);
+        return 0;
+      },
+      flutterVersion: '3.24.5',
+    );
+    final code = await oldCli.run(['start', '-g']);
+    expect(code, 70);
+    expect(err.toString().trim(), FombokVersions.floorFailure('3.24.5'));
+    expect(commands, isEmpty);
   });
 
   test('start reports a stale generated folder before watching', () async {

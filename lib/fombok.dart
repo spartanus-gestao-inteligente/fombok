@@ -27,6 +27,7 @@ export 'src/page/fombok_page.dart';
 export 'src/version/fombok_version_floor_exception.dart'
     show FombokVersionFloorException;
 export 'src/version/fombok_versions.dart' show FombokVersions;
+export 'src/version/runtime_floor.dart' show ensureRuntimeSupported;
 
 /// Short alias of [FombokPage], matching the Spring Data `Page` name of
 /// decision 0042. A project that also imports Flutter material can hide this

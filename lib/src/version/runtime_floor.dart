@@ -1,20 +1,19 @@
-import 'dart:io' show Platform;
-
 import 'fombok_version_floor_exception.dart';
 import 'fombok_versions.dart';
+import 'flutter_version.dart';
 
-/// Checks the running Dart SDK against the floor before any generation work.
+/// Checks the running Flutter release against the floor before any generation.
 ///
-/// The floor of decision 0054 is a Flutter release; the Dart SDK that ships
-/// with it is the runtime the generator actually uses, so the check compares
-/// the executing Dart version with [FombokVersions.minDart]. On failure the
-/// caller sees the single line of decision 0036 naming the floor and the
-/// version found.
-void ensureRuntimeSupported({String? dartVersion}) {
-  final found = dartVersion == null
-      ? FombokVersions.numberIn(Platform.version)
-      : FombokVersions.numberIn(dartVersion);
-  if (!FombokVersions.atLeast(found, FombokVersions.minDart)) {
+/// The floor of decision 0054 is a Flutter release, and the single line of
+/// decision 0036 names the required and the found Flutter version. [flutterVersion]
+/// is the injectable seam used by the CLI and by tests: when omitted, the
+/// Flutter release of the running SDK is read. On failure the caller sees that
+/// one line and nothing else.
+void ensureRuntimeSupported({String? flutterVersion}) {
+  final found = FombokVersions.numberIn(
+    flutterVersion ?? runningFlutterVersion(),
+  );
+  if (!FombokVersions.atLeast(found, FombokVersions.minFlutter)) {
     throw FombokVersionFloorException(FombokVersions.floorFailure(found));
   }
 }
