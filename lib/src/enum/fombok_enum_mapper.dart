@@ -30,13 +30,23 @@ String fombokNormaliseWireName(String raw) {
   return words.map((word) => word.toUpperCase()).join('_');
 }
 
+/// Case and separator folded key used to match a wire value whatever case
+/// it arrived in, so `aCtIvE`, `AcTiVe` and `ACTIVE` reach the same member
+/// (decision 0041 requires a genuinely case insensitive read).
+String _fombokFoldedWireName(String raw) => raw
+    .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '')
+    .toUpperCase();
+
 /// The tolerant codec base of one generated enum.
 ///
 /// One member of the enum is the unknown sentinel, named `fombokUnknown` by
 /// convention (decision 0041). While an unmatched wire string was received,
 /// the codec remembers it so encoding the sentinel returns the raw string
-/// unchanged. The unknown member is one value per enum, so the most recent raw
-/// string wins; [unknownRaw] exposes it to callers that keep it explicitly.
+/// unchanged. The preserved raw is scoped to the last decoded payload: every
+/// [decodeWire] starts a fresh payload scope, so a known value clears whatever
+/// the previous payload left behind. The unknown member is one value per enum,
+/// so the most recent raw string wins within a scope; [unknownRaw] exposes it
+/// to callers that keep it explicitly.
 abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
   FombokEnumMapper({
     required Map<String, T> members,
@@ -48,6 +58,11 @@ abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
          for (final entry in members.entries)
            if (fombokNormaliseWireName(entry.key).isNotEmpty)
              fombokNormaliseWireName(entry.key): entry.value,
+       }),
+       _folded = Map<String, T>.unmodifiable({
+         for (final entry in members.entries)
+           if (_fombokFoldedWireName(entry.key).isNotEmpty)
+             _fombokFoldedWireName(entry.key): entry.value,
        }),
        _byMember = Map<T, String>.unmodifiable({
          for (final entry in members.entries) entry.value: entry.key,
@@ -63,6 +78,7 @@ abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
   final bool rememberUnknownRaw;
 
   final Map<String, T> _normalised;
+  final Map<String, T> _folded;
   final Map<T, String> _byMember;
 
   bool _hasRaw = false;
@@ -82,6 +98,9 @@ abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
   /// member, exactly or after normalisation, also returns [unknown] with the
   /// raw string preserved.
   T decodeWire(Object? value) {
+    // Each decoded payload starts a fresh scope: a raw string preserved for a
+    // previous payload never leaks into this one.
+    resetUnknownRaw();
     if (value == null) {
       _remember(null);
       return unknown;
@@ -95,6 +114,10 @@ abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
       if (normalised != null) {
         return normalised;
       }
+      final folded = _folded[_fombokFoldedWireName(value)];
+      if (folded != null) {
+        return folded;
+      }
       _remember(value);
       return unknown;
     }
@@ -102,6 +125,10 @@ abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
     final normalised = _normalised[fombokNormaliseWireName(text)];
     if (normalised != null) {
       return normalised;
+    }
+    final folded = _folded[_fombokFoldedWireName(text)];
+    if (folded != null) {
+      return folded;
     }
     _remember(text);
     return unknown;

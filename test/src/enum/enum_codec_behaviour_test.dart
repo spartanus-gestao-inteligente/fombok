@@ -107,31 +107,16 @@ void main() {
       }
     });
 
-    test(
-      'reads a payload whose case is mixed in an unusual way',
-      () {
-        // Defect reported to Jessica, not fixed here: decision 0041 requires a
-        // case insensitive read, but fombokNormaliseWireName inserts a word
-        // boundary at every lower to upper transition before upper casing, so
-        // "aCtIvE" normalises to "A_CT_IVE" and never matches "ACTIVE".
-        // Reproduction: FombokEnumMapper.decodeWire('aCtIvE') returns
-        // fombokUnknown instead of active. See the delivery report.
-        final codec = _StandingCodec();
-        for (final payload in <String>['aCtIvE', 'AcTiVe', 'pAiD']) {
-          expect(
-            codec.decodeWire(payload),
-            isNot(_Standing.fombokUnknown),
-            reason:
-                'A case insensitive read must accept "$payload" '
-                '(decision 0041).',
-          );
-        }
-      },
-      skip:
-          'Defect reported to Jessica: mixed case payloads such as "aCtIvE" '
-          'do not match the member, although decision 0041 requires a case '
-          'insensitive read. Not fixed by the test agent.',
-    );
+    test('reads a payload whose case is mixed in an unusual way', () {
+      // Decision 0041 requires a genuinely case insensitive read, so a mixed
+      // case payload such as aCtIvE has to reach the same member as ACTIVE.
+      final codec = _StandingCodec();
+      expect(codec.decodeWire('aCtIvE'), _Standing.active);
+      expect(codec.decodeWire('AcTiVe'), _Standing.active);
+      final payment =
+          ExampleOrderModelPaymentStatusFombokCodec.ensureInitialized();
+      expect(payment.decodeWire('pAiD'), PaymentStatus.paid);
+    });
 
     test('an override replaces the default transform of that member', () {
       // Decision 0041: the override map replaces the default transform, so the
@@ -227,6 +212,16 @@ void main() {
       final codec = _StandingCodec();
       codec.decodeWire('CHARGEBACK_OPEN');
       codec.resetUnknownRaw();
+      expect(codec.hasPreservedRaw, isFalse);
+      expect(codec.unknownRaw, isNull);
+      expect(codec.encodeWire(_Standing.fombokUnknown), isNull);
+    });
+
+    test('a known value clears the raw string of the previous payload', () {
+      final codec = _StandingCodec();
+      codec.decodeWire('CHARGEBACK_OPEN');
+      expect(codec.hasPreservedRaw, isTrue);
+      expect(codec.decodeWire('ACTIVE'), _Standing.active);
       expect(codec.hasPreservedRaw, isFalse);
       expect(codec.unknownRaw, isNull);
       expect(codec.encodeWire(_Standing.fombokUnknown), isNull);
