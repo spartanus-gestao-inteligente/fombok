@@ -35,7 +35,7 @@ void main() {
       expect(Siret.isValid('356 000 000 00012'), isTrue);
       expect(Siret.isValid('356 000 000 00001'), isTrue);
       expect(Siret.isValid('356 000 000 00048'), isTrue);
-    }, skip: true);
+    });
   });
 
   group('postal code defects (0030)', () {

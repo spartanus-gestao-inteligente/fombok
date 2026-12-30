@@ -411,12 +411,12 @@ void main() {
         ),
         (
           '356 000 000 00012',
-          'DEFECT valid, La Poste establishment, exempt from Luhn by the SIRENE rules',
+          'valid, La Poste establishment, exempt from Luhn by the SIRENE rules',
           _describeSiret,
         ),
         (
           '356 000 000 00001',
-          'DEFECT valid, La Poste establishment, exempt from Luhn',
+          'valid, La Poste establishment, exempt from Luhn',
           _describeSiret,
         ),
         ('732 829 320 00075', 'invalid, Luhn key wrong', _describeSiret),

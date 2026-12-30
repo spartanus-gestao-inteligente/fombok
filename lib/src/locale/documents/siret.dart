@@ -4,7 +4,9 @@ import 'siren.dart';
 /// The French establishment identification number, SIRET.
 ///
 /// Source: INSEE, SIRET definition: the nine digit SIREN followed by the five
-/// digit establishment number, fourteen digits with a Luhn check digit.
+/// digit establishment number, fourteen digits with a Luhn check digit. The
+/// SIRENE rules exempt the establishments of La Poste (SIREN 356 000 000)
+/// from the Luhn check.
 class Siret {
   const Siret._(this.value);
 
@@ -13,7 +15,8 @@ class Siret {
 
   static const String source =
       'INSEE (France), SIRET: SIREN plus five digit establishment number, '
-      'Luhn check digit';
+      'Luhn check digit, La Poste establishments (SIREN 356 000 000) exempt '
+      'from Luhn under the SIRENE rules';
 
   static Siret? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
@@ -26,9 +29,16 @@ class Siret {
   static bool isValid(String input) =>
       isValidDigits(DocumentUtils.digitsOnly(input));
 
+  /// SIREN of La Poste, whose establishments the SIRENE rules exempt from
+  /// the Luhn check.
+  static const String _laPosteSiren = '356000000';
+
   static bool isValidDigits(String digits) {
     if (!RegExp(r'^\d{14}$').hasMatch(digits)) {
       return false;
+    }
+    if (digits.startsWith(_laPosteSiren)) {
+      return true;
     }
     return Siren.luhnValid(digits);
   }
