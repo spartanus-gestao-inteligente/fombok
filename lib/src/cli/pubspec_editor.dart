@@ -152,6 +152,62 @@ class PubspecEditor {
     return PubspecEditResult(editor.content, removed, added);
   }
 
+
+  /// Whether [name] appears in a specific dependency section.
+  bool hasIn(String sectionName, String name) =>
+      packagesIn({sectionName}).contains(name);
+
+  /// Ensures `dev_dependencies` carries [name] with [constraint].
+  ///
+  /// Returns the new content and whether the file changed. A package already
+  /// present in `dev_dependencies` is kept as the developer wrote it; the
+  /// method is idempotent.
+  ({String content, bool changed}) ensureDevDependency(
+    String name,
+    String constraint,
+  ) {
+    if (hasIn('dev_dependencies', name)) {
+      return (content: content, changed: false);
+    }
+    final lines = List<String>.from(_lines);
+    final editor = PubspecEditor._(lines);
+    editor._insertInSection('dev_dependencies', '  $name: $constraint');
+    return (content: editor.content, changed: true);
+  }
+
+  void _insertInSection(String sectionName, String entry) {
+    var sectionLine = -1;
+    for (var i = 0; i < _lines.length; i++) {
+      if (_sectionOf(_lines[i]) == sectionName) {
+        sectionLine = i;
+        break;
+      }
+    }
+    if (sectionLine < 0) {
+      if (_lines.isNotEmpty && _lines.last.isNotEmpty) {
+        _lines.add('');
+      }
+      _lines
+        ..add('$sectionName:')
+        ..add(entry);
+      return;
+    }
+    var insertAt = sectionLine + 1;
+    for (var i = sectionLine + 1; i < _lines.length; i++) {
+      final line = _lines[i];
+      if (_sectionOf(line) != null) {
+        break;
+      }
+      if (line.trim().isEmpty || line.trimLeft().startsWith('#')) {
+        continue;
+      }
+      if (_indentOf(line) > 0) {
+        insertAt = i + 1;
+      }
+    }
+    _lines.insert(insertAt, entry);
+  }
+
   void _insertDependency(String name, String constraint) {
     final entry = '  $name: $constraint';
     var sectionLine = -1;

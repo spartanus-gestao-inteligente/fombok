@@ -1,0 +1,75 @@
+import 'package:fombok/src/cli/build_yaml_merger.dart';
+import 'package:test/test.dart';
+import 'package:yaml/yaml.dart';
+
+void main() {
+  group('FombokBuildYamlMerger', () {
+    test('creates the template when there is no build.yaml', () {
+      final merged = FombokBuildYamlMerger.merge(null);
+      final doc = loadYaml(merged) as Map;
+      final defaults = (doc['targets'] as Map)['\$default'] as Map;
+      expect((defaults['sources'] as List).contains('fombok.yaml'), isTrue);
+      final builders = defaults['builders'] as Map;
+      expect((builders['fombok:fombok_source'] as Map)['enabled'], isTrue);
+      expect((builders['fombok:fombok_registry'] as Map)['enabled'], isTrue);
+      expect(FombokBuildYamlMerger.alreadyMerged(merged), isTrue);
+    });
+
+    test('merges into an existing build.yaml without duplicating', () {
+      const existing = '''
+targets:
+  \$default:
+    sources:
+      - lib/**
+      - test/**
+    builders:
+      json_serializable:
+        enabled: true
+''';
+      final merged = FombokBuildYamlMerger.merge(existing);
+      expect(FombokBuildYamlMerger.alreadyMerged(merged), isTrue);
+      final doc = loadYaml(merged) as Map;
+      final defaults = (doc['targets'] as Map)['\$default'] as Map;
+      expect((defaults['sources'] as List), contains('fombok.yaml'));
+      expect((defaults['sources'] as List), contains('lib/**'));
+      final builders = defaults['builders'] as Map;
+      expect((builders['json_serializable'] as Map)['enabled'], isTrue);
+      expect((builders['fombok:fombok_source'] as Map)['enabled'], isTrue);
+      expect((builders['fombok:fombok_registry'] as Map)['enabled'], isTrue);
+      // Idempotent on the second run.
+      expect(FombokBuildYamlMerger.merge(merged), merged);
+    });
+
+    test('adds the missing builders to an existing builders section', () {
+      const existing = '''
+targets:
+  \$default:
+    sources:
+      - fombok.yaml
+      - lib/**
+    builders:
+      fombok:fombok_source:
+        enabled: false
+''';
+      final merged = FombokBuildYamlMerger.merge(existing);
+      final doc = loadYaml(merged) as Map;
+      final builders =
+          ((doc['targets'] as Map)['\$default'] as Map)['builders'] as Map;
+      expect((builders['fombok:fombok_source'] as Map)['enabled'], isTrue);
+      expect((builders['fombok:fombok_registry'] as Map)['enabled'], isTrue);
+      expect((doc['targets'] as Map)['\$default'] as Map, contains('sources'));
+    });
+
+    test('adds the default target when a build.yaml has other targets', () {
+      const existing = '''
+targets:
+  \$default:
+    builders:
+      some_builder:
+        enabled: true
+''';
+      final merged = FombokBuildYamlMerger.merge(existing);
+      expect(FombokBuildYamlMerger.alreadyMerged(merged), isTrue);
+    });
+  });
+}

@@ -1,0 +1,11 @@
+name: fombok_example
+description: Runnable example of Fombok value objects against a mocked endpoint.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+
+dependencies:
+  fombok:
+    path: ../

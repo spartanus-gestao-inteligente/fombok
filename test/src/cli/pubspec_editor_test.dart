@@ -92,5 +92,18 @@ dependencies:
       expect(edit.content, contains('  provider: ^6.0.0'));
       expect(edit.content, contains('  fombok: ^0.1.0'));
     });
+
+    test('ensureDevDependency adds build_runner once', () {
+      final first = PubspecEditor.parse(
+        _sample,
+      ).ensureDevDependency('build_runner', '^2.17.1');
+      expect(first.changed, isTrue);
+      expect(first.content, contains('  build_runner: ^2.17.1'));
+      final second = PubspecEditor.parse(
+        first.content,
+      ).ensureDevDependency('build_runner', '^2.17.1');
+      expect(second.changed, isFalse);
+      expect(second.content, first.content);
+    });
   });
 }

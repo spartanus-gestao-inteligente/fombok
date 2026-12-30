@@ -14,8 +14,8 @@ import 'phone_as_you_type.dart';
 /// national and the international format, exposes DDI (country calling code)
 /// and the area code (DDD in Brazil) as separate fields, and formats each
 /// digit while the user types.
-class FombokPhone {
-  const FombokPhone._(this._phone, this.locale);
+class FombokPhoneNumber {
+  const FombokPhoneNumber._(this._phone, this.locale);
 
   final PhoneNumber _phone;
 
@@ -28,7 +28,7 @@ class FombokPhone {
 
   /// Parses [input] for [locale], returning null when the number is not valid
   /// for that region.
-  static FombokPhone? tryParse(String input, {required FombokLocale locale}) {
+  static FombokPhoneNumber? tryParse(String input, {required FombokLocale locale}) {
     final isoCode = IsoCode.values.byName(locale.countryCode);
     try {
       final parsed = PhoneNumber.parse(
@@ -39,7 +39,7 @@ class FombokPhone {
       if (parsed.isoCode != isoCode || !parsed.isValid()) {
         return null;
       }
-      return FombokPhone._(parsed, locale);
+      return FombokPhoneNumber._(parsed, locale);
     } on Object {
       return null;
     }
@@ -146,7 +146,7 @@ class FombokPhone {
 
   @override
   bool operator ==(Object other) =>
-      other is FombokPhone &&
+      other is FombokPhoneNumber &&
       other.locale == locale &&
       other.e164 == e164;
 

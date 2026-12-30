@@ -13,8 +13,8 @@ import 'fombok_locale.dart';
 ///   95 and overseas 97x/98x.
 /// - ja: Japan Post, 7 digits written `NNN-NNNN`.
 /// - zh: China Post, 6 digits starting with 1 to 8.
-class FombokPostalCode {
-  const FombokPostalCode._();
+class FombokPostalCodeValue {
+  const FombokPostalCodeValue._();
 
   /// Official source of the rule of [locale].
   static String sourceFor(FombokLocale locale) {

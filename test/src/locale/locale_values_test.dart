@@ -18,51 +18,51 @@ void main() {
 
   group('FombokPostalCode', () {
     test('validates and formats each locale', () {
-      expect(FombokPostalCode.isValid('01310-100', FombokLocale.ptBr), isTrue);
-      expect(FombokPostalCode.format('01310100', FombokLocale.ptBr), '01310-100');
-      expect(FombokPostalCode.mask('01310100', FombokLocale.ptBr), '01310-100');
-      expect(FombokPostalCode.isValid('00000-000', FombokLocale.ptBr), isFalse);
+      expect(FombokPostalCodeValue.isValid('01310-100', FombokLocale.ptBr), isTrue);
+      expect(FombokPostalCodeValue.format('01310100', FombokLocale.ptBr), '01310-100');
+      expect(FombokPostalCodeValue.mask('01310100', FombokLocale.ptBr), '01310-100');
+      expect(FombokPostalCodeValue.isValid('00000-000', FombokLocale.ptBr), isFalse);
 
-      expect(FombokPostalCode.isValid('94107', FombokLocale.en), isTrue);
-      expect(FombokPostalCode.isValid('94107-1234', FombokLocale.en), isTrue);
-      expect(FombokPostalCode.isValid('SW1A 1AA', FombokLocale.en), isTrue);
-      expect(FombokPostalCode.isValid('9410', FombokLocale.en), isFalse);
+      expect(FombokPostalCodeValue.isValid('94107', FombokLocale.en), isTrue);
+      expect(FombokPostalCodeValue.isValid('94107-1234', FombokLocale.en), isTrue);
+      expect(FombokPostalCodeValue.isValid('SW1A 1AA', FombokLocale.en), isTrue);
+      expect(FombokPostalCodeValue.isValid('9410', FombokLocale.en), isFalse);
 
-      expect(FombokPostalCode.isValid('28001', FombokLocale.es), isTrue);
-      expect(FombokPostalCode.isValid('99001', FombokLocale.es), isFalse);
+      expect(FombokPostalCodeValue.isValid('28001', FombokLocale.es), isTrue);
+      expect(FombokPostalCodeValue.isValid('99001', FombokLocale.es), isFalse);
 
-      expect(FombokPostalCode.isValid('75001', FombokLocale.fr), isTrue);
-      expect(FombokPostalCode.isValid('97100', FombokLocale.fr), isTrue);
-      expect(FombokPostalCode.isValid('99001', FombokLocale.fr), isFalse);
+      expect(FombokPostalCodeValue.isValid('75001', FombokLocale.fr), isTrue);
+      expect(FombokPostalCodeValue.isValid('97100', FombokLocale.fr), isTrue);
+      expect(FombokPostalCodeValue.isValid('99001', FombokLocale.fr), isFalse);
 
-      expect(FombokPostalCode.isValid('100-0001', FombokLocale.ja), isTrue);
-      expect(FombokPostalCode.format('1000001', FombokLocale.ja), '100-0001');
-      expect(FombokPostalCode.mask('1000', FombokLocale.ja), '100-0');
-      expect(FombokPostalCode.isValid('100000', FombokLocale.ja), isFalse);
+      expect(FombokPostalCodeValue.isValid('100-0001', FombokLocale.ja), isTrue);
+      expect(FombokPostalCodeValue.format('1000001', FombokLocale.ja), '100-0001');
+      expect(FombokPostalCodeValue.mask('1000', FombokLocale.ja), '100-0');
+      expect(FombokPostalCodeValue.isValid('100000', FombokLocale.ja), isFalse);
 
-      expect(FombokPostalCode.isValid('100000', FombokLocale.zh), isTrue);
-      expect(FombokPostalCode.isValid('010000', FombokLocale.zh), isFalse);
+      expect(FombokPostalCodeValue.isValid('100000', FombokLocale.zh), isTrue);
+      expect(FombokPostalCodeValue.isValid('010000', FombokLocale.zh), isFalse);
     });
 
     test('every locale cites a source', () {
       for (final locale in FombokLocale.values) {
-        expect(FombokPostalCode.sourceFor(locale), isNotEmpty);
+        expect(FombokPostalCodeValue.sourceFor(locale), isNotEmpty);
       }
     });
   });
 
   group('FombokEmail', () {
     test('validates format only', () {
-      expect(FombokEmail.isValid('dev@example.com'), isTrue);
-      expect(FombokEmail.isValid('first.last+tag@sub.example.co.uk'), isTrue);
-      expect(FombokEmail.isValid('no-at-sign.example.com'), isFalse);
-      expect(FombokEmail.isValid('two@@example.com'), isFalse);
-      expect(FombokEmail.isValid('a@b'), isFalse);
-      expect(FombokEmail.isValid('a..b@example.com'), isFalse);
-      expect(FombokEmail.isValid('a@example..com'), isFalse);
-      expect(FombokEmail.isValid('a@-example.com'), isFalse);
-      expect(FombokEmail.isValid('a@example.123'), isFalse);
-      expect(FombokEmail.isValid(''), isFalse);
+      expect(FombokEmailValidator.isValid('dev@example.com'), isTrue);
+      expect(FombokEmailValidator.isValid('first.last+tag@sub.example.co.uk'), isTrue);
+      expect(FombokEmailValidator.isValid('no-at-sign.example.com'), isFalse);
+      expect(FombokEmailValidator.isValid('two@@example.com'), isFalse);
+      expect(FombokEmailValidator.isValid('a@b'), isFalse);
+      expect(FombokEmailValidator.isValid('a..b@example.com'), isFalse);
+      expect(FombokEmailValidator.isValid('a@example..com'), isFalse);
+      expect(FombokEmailValidator.isValid('a@-example.com'), isFalse);
+      expect(FombokEmailValidator.isValid('a@example.123'), isFalse);
+      expect(FombokEmailValidator.isValid(''), isFalse);
     });
   });
 

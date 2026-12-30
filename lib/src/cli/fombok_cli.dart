@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fombok/src/cli/build_yaml_merger.dart';
 import 'package:fombok/src/cli/pubspec_editor.dart';
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
@@ -188,6 +189,39 @@ Usage:
       _out.writeln('$fombokConfigFileName already exists and was kept.');
     }
 
+    // build_runner is the driver of the generation pass (decision 0045), so
+    // the install guarantees it in dev_dependencies without touching the
+    // entries the developer already wrote.
+    final pubspecText = pubspec.readAsStringSync();
+    final withBuildRunner = PubspecEditor.parse(
+      pubspecText,
+    ).ensureDevDependency('build_runner', '^2.17.1');
+    if (withBuildRunner.changed) {
+      pubspec.writeAsStringSync(withBuildRunner.content);
+      _out.writeln('Added build_runner to dev_dependencies.');
+    }
+
+    // build.yaml enables fombok:fombok_source and fombok:fombok_registry on
+    // the default target and lists fombok.yaml among the target sources
+    // (decision 0039). The merge is idempotent.
+    final buildYamlFile = File(p.join(projectRoot.path, 'build.yaml'));
+    final existingBuild = buildYamlFile.existsSync()
+        ? buildYamlFile.readAsStringSync()
+        : null;
+    if (FombokBuildYamlMerger.alreadyMerged(existingBuild)) {
+      _out.writeln('build.yaml already enables the Fombok builders.');
+    } else {
+      buildYamlFile.writeAsStringSync(
+        FombokBuildYamlMerger.merge(existingBuild),
+      );
+      _out.writeln(
+        existingBuild == null
+            ? 'Created build.yaml with the Fombok builders and fombok.yaml '
+                  'in the target sources.'
+            : 'Merged the Fombok builders and fombok.yaml into build.yaml.',
+      );
+    }
+
     _out.writeln('Running dart pub get...');
     final pubGet = await _runTool(['dart', 'pub', 'get']);
     if (pubGet != 0) {
@@ -198,11 +232,6 @@ Usage:
       return pubGet;
     }
 
-    // Phase 1 fills the two gaps of the install: write the project build.yaml
-    // that enables fombok:fombok_source and fombok:fombok_registry with
-    // fombok.yaml in the target sources, and add build_runner as a dev
-    // dependency when it is absent. Until then the project needs both already
-    // in place for the generation pass below to do anything.
     _out.writeln('Running the first generation pass...');
     final build = await _runTool(['dart', 'run', 'build_runner', 'build']);
     if (build != 0) {
@@ -256,9 +285,16 @@ Usage:
       return 66;
     }
 
-    // Phase 1 adds the stale-state notice of decision 0044: when the process
-    // died and the generated folder is older than the last run, say that the
-    // watcher is not running before starting the new one.
+    // Decision 0044: when the process died and the generated folder is older
+    // than the last source change, say that the watcher was not running
+    // before starting the new one.
+    if (_generatedIsStale(config)) {
+      _out.writeln(
+        'The generated folder is older than fombok.yaml or a listed model. '
+        'The watcher was not running, so the generated code is stale; the '
+        'watch below regenerates it now.',
+      );
+    }
     _out.writeln(
       'Starting the watcher. Keep this terminal open; Control C ends it.',
     );
@@ -307,12 +343,83 @@ Usage:
         '  ${library.name} ${library.version} (${library.license})',
       );
     }
-    // Phase 1 completes the upgrade of decision 0045: ask pub.dev for the
-    // newest fombok compatible with the floor of decision 0054, run
-    // `dart pub upgrade fombok` and print the list of libraries that moved.
-    // Until then the command is idempotent and reports no change.
-    _out.writeln('Nothing newer to move. No change.');
+    // Decision 0045: move fombok to the newest compatible version and report
+    // what moved. Idempotent: with nothing newer it reports no change.
+    if (installed == null || !_pubspecHasFombok()) {
+      _out.writeln('Nothing newer to move. No change.');
+      return 0;
+    }
+    _out.writeln('Running dart pub upgrade fombok...');
+    final code = await _runTool(const ['dart', 'pub', 'upgrade', 'fombok']);
+    if (code != 0) {
+      _err.writeln(
+        'dart pub upgrade fombok failed with exit code $code. Nothing was '
+        'changed.',
+      );
+      return code;
+    }
+    final updated = _installedFombokVersion();
+    if (updated != null && updated != installed) {
+      _out.writeln('Moved fombok from $installed to $updated.');
+    } else {
+      _out.writeln('Nothing newer to move. No change.');
+    }
     return 0;
+  }
+
+  bool _pubspecHasFombok() {
+    final pubspec = File(p.join(projectRoot.path, 'pubspec.yaml'));
+    if (!pubspec.existsSync()) {
+      return false;
+    }
+    return PubspecEditor.parse(
+      pubspec.readAsStringSync(),
+    ).allPackages.contains(fombokPackageName);
+  }
+
+  /// Whether the generated folder is missing or older than fombok.yaml or an
+  /// enabled model (decision 0044).
+  bool _generatedIsStale(FombokConfig config) {
+    if (config.enabledPaths.isEmpty) {
+      return false;
+    }
+    final generatedFolder = Directory(
+      p.join(projectRoot.path, config.generate.folder),
+    );
+    if (!generatedFolder.existsSync()) {
+      return true;
+    }
+    DateTime? newestSource;
+    DateTime? newestGenerated;
+    final configFile = FombokConfigFile.fileIn(projectRoot);
+    if (configFile.existsSync()) {
+      newestSource = configFile.lastModifiedSync();
+    }
+    for (final path in config.enabledPaths) {
+      final file = File(p.join(projectRoot.path, path));
+      if (file.existsSync()) {
+        final modified = file.lastModifiedSync();
+        if (newestSource == null || modified.isAfter(newestSource)) {
+          newestSource = modified;
+        }
+      }
+    }
+    for (final entity in generatedFolder.listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) {
+        continue;
+      }
+      final modified = entity.lastModifiedSync();
+      if (newestGenerated == null || modified.isAfter(newestGenerated)) {
+        newestGenerated = modified;
+      }
+    }
+    if (newestGenerated == null) {
+      return true;
+    }
+    if (newestSource == null) {
+      return false;
+    }
+    return newestGenerated.isBefore(newestSource);
   }
 
   String? _installedFombokVersion() {

@@ -134,4 +134,102 @@ void main() {
     expect(out.toString(), contains('Nothing newer to move. No change.'));
     expect(commands, isEmpty);
   });
+
+  test('start -g adds build_runner and a merged build.yaml, idempotently', () async {
+    final out = StringBuffer();
+    await cli(out: out, err: StringBuffer()).run(['start', '-g']);
+    final pubspec = File(p.join(project.path, 'pubspec.yaml')).readAsStringSync();
+    expect(pubspec, contains('dev_dependencies:'));
+    expect(pubspec, contains('  build_runner: ^2.17.1'));
+    final buildYaml = File(p.join(project.path, 'build.yaml'));
+    expect(buildYaml.existsSync(), isTrue);
+    final content = buildYaml.readAsStringSync();
+    expect(content, contains('fombok:fombok_source'));
+    expect(content, contains('fombok:fombok_registry'));
+    expect(content, contains('- fombok.yaml'));
+
+    final second = StringBuffer();
+    await cli(out: second, err: StringBuffer()).run(['start', '-g']);
+    expect(
+      File(p.join(project.path, 'pubspec.yaml')).readAsStringSync(),
+      pubspec,
+    );
+    expect(
+      File(p.join(project.path, 'build.yaml')).readAsStringSync(),
+      content,
+    );
+    expect(second.toString(), contains('already enables the Fombok builders'));
+  });
+
+  test('upgrade moves fombok and reports the new version', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^0.1.0
+''');
+    final toolDir = Directory(p.join(project.path, '.dart_tool', 'fake_fombok'));
+    toolDir.createSync(recursive: true);
+    final fakePubspec = File(p.join(toolDir.path, 'pubspec.yaml'));
+    fakePubspec.writeAsStringSync('name: fombok\nversion: 0.1.0\n');
+    File(p.join(project.path, '.dart_tool', 'package_config.json'))
+        .writeAsStringSync(
+      '{"configVersion":2,"packages":[{"name":"fombok",'
+      '"rootUri":"fake_fombok","packageUri":"lib/"}]}',
+    );
+    final out = StringBuffer();
+    final upgradeCli = FombokCli(
+      projectRoot: project,
+      out: out,
+      err: StringBuffer(),
+      question: (question) async => true,
+      runTool: (command) async {
+        commands.add(command);
+        fakePubspec.writeAsStringSync('name: fombok\nversion: 0.2.0\n');
+        return 0;
+      },
+    );
+    final code = await upgradeCli.run(['upgrade']);
+    expect(code, 0);
+    expect(commands, [
+      ['dart', 'pub', 'upgrade', 'fombok'],
+    ]);
+    expect(out.toString(), contains('Installed: fombok 0.1.0'));
+    expect(out.toString(), contains('Moved fombok from 0.1.0 to 0.2.0.'));
+  });
+
+  test('start reports a stale generated folder before watching', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^0.1.0
+''');
+    final model = File(p.join(project.path, 'lib', 'user_model.dart'));
+    model.parent.createSync(recursive: true);
+    model.writeAsStringSync('class UserModel {}\n');
+    File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
+version: 1
+classes:
+  - path: lib/user_model.dart
+    yes: true
+exclude: []
+generate:
+  folder: lib/fombok_generated
+  mix: false
+generated_files_visible: false
+''');
+    final out = StringBuffer();
+    final code = await cli(
+      out: out,
+      err: StringBuffer(),
+    ).run(['start']);
+    expect(code, 0);
+    expect(out.toString(), contains('generated code is stale'));
+    expect(commands, [
+      ['dart', 'run', 'build_runner', 'watch'],
+    ]);
+  });
 }

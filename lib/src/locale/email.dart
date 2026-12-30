@@ -4,8 +4,8 @@
 /// at least one dot, no consecutive dots and the standard length limits. No
 /// existence check, no MX lookup and no paid verification; anything beyond
 /// format is out of scope permanently.
-class FombokEmail {
-  const FombokEmail._();
+class FombokEmailValidator {
+  const FombokEmailValidator._();
 
   /// Official rule set cited for the validator: RFC 5321 section 4.5.3.1 for
   /// the local part and domain lengths, RFC 5322 section 3.4.1 for the

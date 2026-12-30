@@ -1,11 +1,11 @@
 import 'package:fombok/src/locale/fombok_locale.dart';
-import 'package:fombok/src/locale/phone/fombok_phone.dart';
+import 'package:fombok/src/locale/phone/fombok_phone_number.dart';
 import 'package:test/test.dart';
 
 void main() {
   group('FombokPhone', () {
     test('parses Brazil, exposes DDI and DDD and both formats', () {
-      final phone = FombokPhone.tryParse(
+      final phone = FombokPhoneNumber.tryParse(
         '(11) 98765-4321',
         locale: FombokLocale.ptBr,
       );
@@ -20,7 +20,7 @@ void main() {
     });
 
     test('parses the other five locales', () {
-      final us = FombokPhone.tryParse(
+      final us = FombokPhoneNumber.tryParse(
         '415-555-2671',
         locale: FombokLocale.en,
       );
@@ -28,11 +28,11 @@ void main() {
       expect(us.areaCode, '415');
       expect(us.national, '(415) 555-2671');
 
-      final es = FombokPhone.tryParse('612 34 56 78', locale: FombokLocale.es);
+      final es = FombokPhoneNumber.tryParse('612 34 56 78', locale: FombokLocale.es);
       expect(es!.countryCallingCode, '34');
       expect(es.national, '612 34 56 78');
 
-      final fr = FombokPhone.tryParse(
+      final fr = FombokPhoneNumber.tryParse(
         '06 11 22 33 44',
         locale: FombokLocale.fr,
       );
@@ -40,14 +40,14 @@ void main() {
       expect(fr.national, '06 11 22 33 44');
       expect(fr.international, '+33 6 11 22 33 44');
 
-      final jp = FombokPhone.tryParse(
+      final jp = FombokPhoneNumber.tryParse(
         '090-1234-5678',
         locale: FombokLocale.ja,
       );
       expect(jp!.countryCallingCode, '81');
       expect(jp.national, '090-1234-5678');
 
-      final zh = FombokPhone.tryParse(
+      final zh = FombokPhoneNumber.tryParse(
         '138 0013 8000',
         locale: FombokLocale.zh,
       );
@@ -57,15 +57,15 @@ void main() {
 
     test('rejects invalid numbers and numbers of another region', () {
       expect(
-        FombokPhone.isValid('119876', locale: FombokLocale.ptBr),
+        FombokPhoneNumber.isValid('119876', locale: FombokLocale.ptBr),
         isFalse,
       );
       expect(
-        FombokPhone.isValid('+55 11 98765-4321', locale: FombokLocale.en),
+        FombokPhoneNumber.isValid('+55 11 98765-4321', locale: FombokLocale.en),
         isFalse,
       );
       expect(
-        FombokPhone.isValid('0000000000', locale: FombokLocale.en),
+        FombokPhoneNumber.isValid('0000000000', locale: FombokLocale.en),
         isFalse,
       );
     });
@@ -77,7 +77,7 @@ void main() {
       for (final digit in typed.split('')) {
         current += digit;
         steps.add(
-          FombokPhone.formatAsYouType(current, locale: FombokLocale.ptBr),
+          FombokPhoneNumber.formatAsYouType(current, locale: FombokLocale.ptBr),
         );
       }
       expect(steps.first, '1');
@@ -93,7 +93,7 @@ void main() {
       for (final digit in typed.split('')) {
         current += digit;
         steps.add(
-          FombokPhone.formatAsYouType(current, locale: FombokLocale.fr),
+          FombokPhoneNumber.formatAsYouType(current, locale: FombokLocale.fr),
         );
       }
       expect(steps.first, '0');
@@ -103,26 +103,26 @@ void main() {
 
     test('formats AsYouType for the United States, Spain, Japan and China', () {
       expect(
-        FombokPhone.formatAsYouType('4155552671', locale: FombokLocale.en),
+        FombokPhoneNumber.formatAsYouType('4155552671', locale: FombokLocale.en),
         '(415) 555-2671',
       );
       expect(
-        FombokPhone.formatAsYouType('612345678', locale: FombokLocale.es),
+        FombokPhoneNumber.formatAsYouType('612345678', locale: FombokLocale.es),
         '612 34 56 78',
       );
       expect(
-        FombokPhone.formatAsYouType('09012345678', locale: FombokLocale.ja),
+        FombokPhoneNumber.formatAsYouType('09012345678', locale: FombokLocale.ja),
         '090-1234-5678',
       );
       expect(
-        FombokPhone.formatAsYouType('13800138000', locale: FombokLocale.zh),
+        FombokPhoneNumber.formatAsYouType('13800138000', locale: FombokLocale.zh),
         '138 0013 8000',
       );
     });
 
     test('formats international input while typing', () {
       expect(
-        FombokPhone.formatAsYouType('+5511987654321', locale: FombokLocale.ptBr),
+        FombokPhoneNumber.formatAsYouType('+5511987654321', locale: FombokLocale.ptBr),
         '+55 11 98765-4321',
       );
     });
