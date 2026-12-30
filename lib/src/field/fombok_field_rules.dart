@@ -75,21 +75,26 @@ FombokLocale _localeOf(String tag) =>
 
 /// CPF rule built on [FombokCpf]: mask `000.000.000-00`, parse to 11 digits.
 abstract final class FombokCpfRule {
+  /// Applies the CPF mask to [raw] while the user types.
   static String formatInput(String raw) => FombokCpf.mask(raw);
 
+  /// Parses [raw] to the 11 digit wire value, or null when incomplete.
   static String? parse(String raw) {
     final digits = _digitsOnly(raw, limit: 11);
     return digits.length == 11 ? digits : null;
   }
 
+  /// Formats a wire value or typed object [value] as `000.000.000-00`.
   static String formatOutput(Object? value) {
     if (value == null) return '';
     final digits = _digitsOnly(value.toString(), limit: 11);
     return digits.length == 11 ? FombokCpf.format(digits) : value.toString();
   }
 
+  /// Whether [raw] is a valid CPF.
   static bool isValid(String raw) => FombokCpf.isValid(raw);
 
+  /// Validates [value], returning `cpf.format`, `cpf.invalid` or an empty list.
   static List<String> validate(Object? value) {
     if (value == null || value.toString().trim().isEmpty) {
       return const [];
@@ -104,21 +109,27 @@ abstract final class FombokCpfRule {
 
 /// CNPJ rule built on [FombokCnpj], numeric and 2026 alphanumeric.
 abstract final class FombokCnpjRule {
+  /// Applies the CNPJ mask to [raw] while the user types.
   static String formatInput(String raw) => FombokCnpj.mask(raw);
 
+  /// Parses [raw] to the 14 character wire value, or null when incomplete.
   static String? parse(String raw) {
     final text = _alnumUpper(raw);
     return text.length == 14 ? text : null;
   }
 
+  /// Formats a wire value or typed object [value] as `AA.AAA.AAA/AAAA-00`.
   static String formatOutput(Object? value) {
     if (value == null) return '';
     final text = _alnumUpper(value.toString());
     return text.length == 14 ? FombokCnpj.format(text) : value.toString();
   }
 
+  /// Whether [raw] is a valid CNPJ, numeric or alphanumeric.
   static bool isValid(String raw) => FombokCnpj.isValid(raw);
 
+  /// Validates [value], returning `cnpj.format`, `cnpj.invalid` or an empty
+  /// list.
   static List<String> validate(Object? value) {
     if (value == null || value.toString().trim().isEmpty) {
       return const [];
@@ -134,9 +145,12 @@ abstract final class FombokCnpjRule {
 /// Phone rule built on [FombokPhoneNumber]: libphonenumber validation and the
 /// AsYouType formatter, parameterized by the locale of `@Phone`.
 abstract final class FombokPhoneRule {
+  /// Formats [raw] as the user types for [locale], default `pt-BR`.
   static String formatInput(String raw, {String locale = 'pt-BR'}) =>
       FombokPhoneNumber.formatAsYouType(raw, locale: _localeOf(locale));
 
+  /// Parses [raw] to its digits when it is a valid phone number for [locale],
+  /// or null otherwise.
   static String? parse(String raw, {String locale = 'pt-BR'}) {
     final loc = _localeOf(locale);
     if (!FombokPhoneNumber.isValid(raw, locale: loc)) {
@@ -145,6 +159,8 @@ abstract final class FombokPhoneRule {
     return _digitsOnly(raw);
   }
 
+  /// Formats [value] in the national format of [locale], or returns the raw
+  /// text when it does not parse.
   static String formatOutput(Object? value, {String locale = 'pt-BR'}) {
     if (value == null) return '';
     final raw = value.toString();
@@ -152,9 +168,12 @@ abstract final class FombokPhoneRule {
     return parsed?.national ?? raw;
   }
 
+  /// Whether [raw] is a valid phone number for [locale].
   static bool isValid(String raw, {String locale = 'pt-BR'}) =>
       FombokPhoneNumber.isValid(raw, locale: _localeOf(locale));
 
+  /// Validates [value] for [locale], returning `phone.format`, `phone.invalid`
+  /// or an empty list.
   static List<String> validate(Object? value, {String locale = 'pt-BR'}) {
     if (value == null || value.toString().trim().isEmpty) {
       return const [];
@@ -170,14 +189,19 @@ abstract final class FombokPhoneRule {
 
 /// Email rule built on [FombokEmailValidator], one global rule (0032).
 abstract final class FombokEmailRule {
+  /// Whether [raw] has a valid email format.
   static bool isValid(String raw) => FombokEmailValidator.isValid(raw);
 
+  /// Leaves [raw] unchanged: an email has no typing mask.
   static String formatInput(String raw) => raw;
 
+  /// Parses [raw] to the trimmed address when valid, or null otherwise.
   static String? parse(String raw) => isValid(raw) ? raw.trim() : null;
 
+  /// Formats [value] as its string form, or an empty string when null.
   static String formatOutput(Object? value) => value?.toString() ?? '';
 
+  /// Validates [value], returning `email.invalid` or an empty list.
   static List<String> validate(Object? value) {
     if (value == null || value.toString().trim().isEmpty) {
       return const [];
@@ -189,9 +213,12 @@ abstract final class FombokEmailRule {
 /// Postal code rule built on [FombokPostalCodeValue], parameterized by the
 /// locale of `@PostalCode`.
 abstract final class FombokPostalCodeRule {
+  /// Formats [raw] as the user types for [locale], default `pt-BR`.
   static String formatInput(String raw, {String locale = 'pt-BR'}) =>
       FombokPostalCodeValue.mask(raw, _localeOf(locale));
 
+  /// Parses [raw] to its canonical wire value when valid for [locale], or
+  /// null when incomplete or invalid.
   static String? parse(String raw, {String locale = 'pt-BR'}) {
     final loc = _localeOf(locale);
     if (!FombokPostalCodeValue.isValid(raw, loc)) {
@@ -200,6 +227,8 @@ abstract final class FombokPostalCodeRule {
     return _postalWire(raw, loc);
   }
 
+  /// Formats [value] in the display form of [locale], or returns the raw text
+  /// when it does not validate.
   static String formatOutput(Object? value, {String locale = 'pt-BR'}) {
     if (value == null) return '';
     final loc = _localeOf(locale);
@@ -209,9 +238,12 @@ abstract final class FombokPostalCodeRule {
         : raw;
   }
 
+  /// Whether [raw] is a valid postal code for [locale].
   static bool isValid(String raw, {String locale = 'pt-BR'}) =>
       FombokPostalCodeValue.isValid(raw, _localeOf(locale));
 
+  /// Validates [value] for [locale], returning `postalCode.format`,
+  /// `postalCode.invalid` or an empty list.
   static List<String> validate(Object? value, {String locale = 'pt-BR'}) {
     if (value == null || value.toString().trim().isEmpty) {
       return const [];
@@ -245,6 +277,10 @@ abstract final class FombokPostalCodeRule {
 /// FombokMoney rule built on [FombokMoney] and [FombokCurrencyInfo], parameterized by the
 /// currency and the scale of `@Money`.
 abstract final class FombokMoneyRule {
+  /// Formats [raw] as the user types for [currency] and [scale], filling the
+  /// digits from the right into the decimal places.
+  ///
+  /// Throws an [ArgumentError] when [scale] is negative.
   static String formatInput(
     String raw, {
     String currency = 'BRL',
@@ -269,6 +305,9 @@ abstract final class FombokMoneyRule {
   }
 
   /// The typed text becomes a plain decimal string, e.g. `1234.56`.
+  ///
+  /// Returns null when [raw] has no digits. Throws an [ArgumentError] when
+  /// [scale] is negative.
   static String? parse(
     String raw, {
     String currency = 'BRL',
@@ -288,6 +327,8 @@ abstract final class FombokMoneyRule {
     return '$whole.$fraction';
   }
 
+  /// Formats [value] with the group and decimal separators of [currency],
+  /// rounded to [scale] digits when the value carries more decimals.
   static String formatOutput(
     Object? value, {
     String currency = 'BRL',
@@ -319,6 +360,8 @@ abstract final class FombokMoneyRule {
     return '$sign$grouped${info.decimalSeparator}$padded';
   }
 
+  /// Validates [value] as an amount of [currency] and [scale], returning
+  /// `money.double`, `money.invalid` or an empty list.
   static List<String> validate(
     Object? value, {
     String currency = 'BRL',
@@ -351,6 +394,8 @@ abstract final class FombokDateRule {
   static String _separator(String pattern) =>
       RegExp(r'[/\-.]').firstMatch(pattern)?.group(0) ?? '/';
 
+  /// Formats [raw] as the user types following [pattern], default
+  /// `dd/MM/yyyy`.
   static String formatInput(String raw, {String pattern = 'dd/MM/yyyy'}) {
     final digits = _digitsOnly(raw);
     final tokens = _tokens(pattern);
@@ -372,6 +417,8 @@ abstract final class FombokDateRule {
     return buffer.toString();
   }
 
+  /// Parses [raw] in [pattern] or ISO-8601 to the ISO wire value
+  /// `yyyy-MM-dd`, or null when it is not a real date.
   static String? parse(String raw, {String pattern = 'dd/MM/yyyy'}) {
     final text = raw.trim();
     if (text.isEmpty) return null;
@@ -405,6 +452,8 @@ abstract final class FombokDateRule {
     }
   }
 
+  /// Formats [value] with [pattern], accepting a core date, a date time or
+  /// an ISO or patterned string.
   static String formatOutput(Object? value, {String pattern = 'dd/MM/yyyy'}) {
     if (value == null) return '';
     final FombokLocalDate? date;
@@ -435,6 +484,8 @@ abstract final class FombokDateRule {
     return parts.join(separator);
   }
 
+  /// Validates [value] as a date in [pattern], returning `date.invalid` or an
+  /// empty list.
   static List<String> validate(Object? value, {String pattern = 'dd/MM/yyyy'}) {
     if (value == null || value.toString().trim().isEmpty) {
       return const [];
@@ -450,12 +501,16 @@ abstract final class FombokDateRule {
 
 /// Plain text rule: no mask, everything accepted.
 abstract final class FombokTextRule {
+  /// Leaves [raw] unchanged: plain text has no mask.
   static String formatInput(String raw) => raw;
 
+  /// Parses [raw] to itself when it has content, or null when blank.
   static String? parse(String raw) => raw.trim().isEmpty ? null : raw;
 
+  /// Formats [value] as its string form, or an empty string when null.
   static String formatOutput(Object? value) => value?.toString() ?? '';
 
+  /// Always returns an empty list: plain text has no type rule.
   static List<String> validate(Object? value) => const [];
 }
 
@@ -515,10 +570,21 @@ final _FombokDocumentRule _ssnRule = _FombokDocumentRule(
 
 /// SSN rule built on [FombokSsn] (United States, structural only).
 abstract final class FombokSsnRule {
+  /// Applies the SSN mask to [raw] while the user types.
   static String formatInput(String raw) => _ssnRule.formatInput(raw);
+
+  /// Parses [raw] to the 9 character wire value, or null when
+  /// incomplete.
   static String? parse(String raw) => _ssnRule.parse(raw);
+
+  /// Formats a wire value or typed object [value] with the SSN mask.
   static String formatOutput(Object? value) => _ssnRule.formatOutput(value);
+
+  /// Whether [raw] is a valid SSN (United States).
   static bool isValid(String raw) => FombokSsn.isValid(raw);
+
+  /// Validates [value], returning `ssn.format`, `ssn.invalid` or an
+  /// empty list.
   static List<String> validate(Object? value) => _ssnRule.validate(value);
 }
 
@@ -533,10 +599,21 @@ final _FombokDocumentRule _einRule = _FombokDocumentRule(
 
 /// EIN rule built on [FombokEin] (United States).
 abstract final class FombokEinRule {
+  /// Applies the EIN mask to [raw] while the user types.
   static String formatInput(String raw) => _einRule.formatInput(raw);
+
+  /// Parses [raw] to the 9 character wire value, or null when
+  /// incomplete.
   static String? parse(String raw) => _einRule.parse(raw);
+
+  /// Formats a wire value or typed object [value] with the EIN mask.
   static String formatOutput(Object? value) => _einRule.formatOutput(value);
+
+  /// Whether [raw] is a valid EIN (United States).
   static bool isValid(String raw) => FombokEin.isValid(raw);
+
+  /// Validates [value], returning `ein.format`, `ein.invalid` or an
+  /// empty list.
   static List<String> validate(Object? value) => _einRule.validate(value);
 }
 
@@ -551,10 +628,21 @@ final _FombokDocumentRule _dniRule = _FombokDocumentRule(
 
 /// DNI rule built on [FombokDni] (Spain).
 abstract final class FombokDniRule {
+  /// Applies the DNI mask to [raw] while the user types.
   static String formatInput(String raw) => _dniRule.formatInput(raw);
+
+  /// Parses [raw] to the 9 character wire value, or null when
+  /// incomplete.
   static String? parse(String raw) => _dniRule.parse(raw);
+
+  /// Formats a wire value or typed object [value] with the DNI mask.
   static String formatOutput(Object? value) => _dniRule.formatOutput(value);
+
+  /// Whether [raw] is a valid DNI (Spain).
   static bool isValid(String raw) => FombokDni.isValid(raw);
+
+  /// Validates [value], returning `dni.format`, `dni.invalid` or an
+  /// empty list.
   static List<String> validate(Object? value) => _dniRule.validate(value);
 }
 
@@ -569,10 +657,21 @@ final _FombokDocumentRule _nieRule = _FombokDocumentRule(
 
 /// NIE rule built on [FombokNie] (Spain).
 abstract final class FombokNieRule {
+  /// Applies the NIE mask to [raw] while the user types.
   static String formatInput(String raw) => _nieRule.formatInput(raw);
+
+  /// Parses [raw] to the 9 character wire value, or null when
+  /// incomplete.
   static String? parse(String raw) => _nieRule.parse(raw);
+
+  /// Formats a wire value or typed object [value] with the NIE mask.
   static String formatOutput(Object? value) => _nieRule.formatOutput(value);
+
+  /// Whether [raw] is a valid NIE (Spain).
   static bool isValid(String raw) => FombokNie.isValid(raw);
+
+  /// Validates [value], returning `nie.format`, `nie.invalid` or an
+  /// empty list.
   static List<String> validate(Object? value) => _nieRule.validate(value);
 }
 
@@ -587,10 +686,21 @@ final _FombokDocumentRule _sirenRule = _FombokDocumentRule(
 
 /// SIREN rule built on [FombokSiren] (France).
 abstract final class FombokSirenRule {
+  /// Applies the SIREN mask to [raw] while the user types.
   static String formatInput(String raw) => _sirenRule.formatInput(raw);
+
+  /// Parses [raw] to the 9 character wire value, or null when
+  /// incomplete.
   static String? parse(String raw) => _sirenRule.parse(raw);
+
+  /// Formats a wire value or typed object [value] with the SIREN mask.
   static String formatOutput(Object? value) => _sirenRule.formatOutput(value);
+
+  /// Whether [raw] is a valid SIREN (France).
   static bool isValid(String raw) => FombokSiren.isValid(raw);
+
+  /// Validates [value], returning `siren.format`, `siren.invalid` or an
+  /// empty list.
   static List<String> validate(Object? value) => _sirenRule.validate(value);
 }
 
@@ -605,10 +715,21 @@ final _FombokDocumentRule _siretRule = _FombokDocumentRule(
 
 /// SIRET rule built on [FombokSiret] (France).
 abstract final class FombokSiretRule {
+  /// Applies the SIRET mask to [raw] while the user types.
   static String formatInput(String raw) => _siretRule.formatInput(raw);
+
+  /// Parses [raw] to the 14 character wire value, or null when
+  /// incomplete.
   static String? parse(String raw) => _siretRule.parse(raw);
+
+  /// Formats a wire value or typed object [value] with the SIRET mask.
   static String formatOutput(Object? value) => _siretRule.formatOutput(value);
+
+  /// Whether [raw] is a valid SIRET (France).
   static bool isValid(String raw) => FombokSiret.isValid(raw);
+
+  /// Validates [value], returning `siret.format`, `siret.invalid` or an
+  /// empty list.
   static List<String> validate(Object? value) => _siretRule.validate(value);
 }
 
@@ -623,10 +744,20 @@ final _FombokDocumentRule _jpRule = _FombokDocumentRule(
 
 /// Japanese corporate number rule built on [FombokJpCorporateNumber].
 abstract final class FombokJpCorporateNumberRule {
+  /// Applies the Japanese corporate number mask to [raw] while the user types.
   static String formatInput(String raw) => _jpRule.formatInput(raw);
+
+  /// Parses [raw] to the 13 digit wire value, or null when incomplete.
   static String? parse(String raw) => _jpRule.parse(raw);
+
+  /// Formats a wire value or typed object [value] as 13 digits.
   static String formatOutput(Object? value) => _jpRule.formatOutput(value);
+
+  /// Whether [raw] is a valid Japanese corporate number.
   static bool isValid(String raw) => FombokJpCorporateNumber.isValid(raw);
+
+  /// Validates [value], returning `jpCorporateNumber.format`,
+  /// `jpCorporateNumber.invalid` or an empty list.
   static List<String> validate(Object? value) => _jpRule.validate(value);
 }
 
@@ -642,9 +773,20 @@ final _FombokDocumentRule _cnRule = _FombokDocumentRule(
 /// Chinese unified social credit code rule built on
 /// [FombokCnUnifiedSocialCreditCode].
 abstract final class FombokCnUnifiedSocialCreditCodeRule {
+  /// Formats [raw] as the user types: uppercase alphanumeric, capped at 18
+  /// characters.
   static String formatInput(String raw) => _cnRule.formatInput(raw);
+
+  /// Parses [raw] to the 18 character wire value, or null when incomplete.
   static String? parse(String raw) => _cnRule.parse(raw);
+
+  /// Formats a wire value or typed object [value] as 18 uppercase characters.
   static String formatOutput(Object? value) => _cnRule.formatOutput(value);
+
+  /// Whether [raw] is a valid Chinese unified social credit code.
   static bool isValid(String raw) => FombokCnUnifiedSocialCreditCode.isValid(raw);
+
+  /// Validates [value], returning `cnUnifiedSocialCreditCode.format`,
+  /// `cnUnifiedSocialCreditCode.invalid` or an empty list.
   static List<String> validate(Object? value) => _cnRule.validate(value);
 }

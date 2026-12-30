@@ -18,9 +18,14 @@ import 'package:fombok/src/version/runtime_floor.dart';
 import 'package:path/path.dart' as p;
 
 /// Runs a tool in the project, for example `dart pub get`.
+///
+/// [command] is the executable followed by its arguments; the future
+/// completes with the exit code of the process.
 typedef FombokToolRunner = Future<int> Function(List<String> command);
 
 /// Asks a yes or no question and answers false on anything but yes.
+///
+/// [question] is the prompt written before reading the answer.
 typedef FombokQuestion = Future<bool> Function(String question);
 
 /// The command line of Fombok (decisions 0016 and 0045):
@@ -28,7 +33,21 @@ typedef FombokQuestion = Future<bool> Function(String question);
 ///     fombok start -g   install: scan, warn, remove, add fombok, template, generate
 ///     fombok start      the watcher, in the foreground, until Control C
 ///     fombok upgrade    move the vendored libraries and report what changed
+///
+/// The CLI reads `pubspec.yaml`, `fombok.yaml` and the project state under
+/// [projectRoot], writes only after explicit confirmation where the install
+/// replaces packages, runs every tool through [FombokToolRunner] (defaulting
+/// to the Dart executable of the running Flutter SDK) and checks the version
+/// floor before any command (decisions 0054 and 0036). It never changes
+/// generation behavior; the builders do.
 class FombokCli {
+  /// Creates the CLI bound to [projectRoot] and the injectable seams.
+  ///
+  /// [projectRoot] defaults to the current directory. [out] and [err] are the
+  /// output sinks (stdout and stderr by default), [question] asks for
+  /// confirmation (stdin by default), [runTool] runs external commands
+  /// ([FombokToolRunner]) and [flutterVersion] and [dartExecutable] inject
+  /// the version and the Dart binary for tests. All seams are optional.
   FombokCli({
     Directory? projectRoot,
     StringSink? out,
@@ -45,7 +64,9 @@ class FombokCli {
        _question = question ?? _askOnStdin,
        _runTool = runTool ?? _startTool;
 
+  /// Root folder of the project the CLI operates on.
   final Directory projectRoot;
+
   final StringSink _out;
   final StringSink _err;
   final FombokQuestion _question;
@@ -60,6 +81,8 @@ class FombokCli {
   static const String _yellow = '\x1b[33m';
   static const String _reset = '\x1b[0m';
 
+  /// Help text printed for `fombok --help` and for a missing or unknown
+  /// command.
   static const String usage = '''
 Fombok, the Flutter data layer in one package.
 
@@ -78,6 +101,14 @@ Usage:
   fombok --help     Show this help.
   fombok --version  Show the version of this build.''';
 
+  /// Runs the command line with [arguments] and returns the process exit
+  /// code.
+  ///
+  /// Arguments are the command (`start`, `start -g`, `upgrade`, `--help`,
+  /// `--version`) followed by its flags. Returns 0 on success, 64 on a bad
+  /// command or option, 65 on a configuration error, 66 on a missing project
+  /// file, 70 on the version floor and the failing tool code when an external
+  /// tool fails.
   Future<int> run(List<String> arguments) async {
     if (arguments.isEmpty) {
       _out.writeln(usage);

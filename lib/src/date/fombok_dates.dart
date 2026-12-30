@@ -53,7 +53,15 @@ String _fractionText(int microsecond) {
 }
 
 /// A date without timezone, for the Spring `LocalDate` contract.
+///
+/// Holds the three calendar components as they arrived. The wire form is
+/// `yyyy-MM-dd` and no operation consults the device timezone unless its name
+/// says so ([toDeviceDateTime]).
 class FombokLocalDate implements Comparable<FombokLocalDate> {
+  /// Creates a date from its calendar components.
+  ///
+  /// [year] must be between 1 and 9999, [month] between 1 and 12 and [day]
+  /// must be a real day of that month. The bounds are checked with asserts.
   const FombokLocalDate({
     required this.year,
     required this.month,
@@ -90,8 +98,13 @@ class FombokLocalDate implements Comparable<FombokLocalDate> {
     return FombokLocalDate(year: year, month: month, day: day);
   }
 
+  /// Calendar year, from 1 to 9999.
   final int year;
+
+  /// Calendar month, from 1 to 12.
   final int month;
+
+  /// Day of the month, from 1 to 31.
   final int day;
 
   /// `yyyy-MM-dd`, the Spring wire form.
@@ -101,6 +114,7 @@ class FombokLocalDate implements Comparable<FombokLocalDate> {
   /// Never used implicitly by the codec.
   DateTime toDeviceDateTime() => DateTime(year, month, day);
 
+  /// Orders by year, then month, then day.
   @override
   int compareTo(FombokLocalDate other) {
     final byYear = year.compareTo(other.year);
@@ -110,6 +124,7 @@ class FombokLocalDate implements Comparable<FombokLocalDate> {
     return day.compareTo(other.day);
   }
 
+  /// Whether [other] is a [FombokLocalDate] with the same components.
   @override
   bool operator ==(Object other) =>
       other is FombokLocalDate &&
@@ -117,9 +132,11 @@ class FombokLocalDate implements Comparable<FombokLocalDate> {
       other.month == month &&
       other.day == day;
 
+  /// Hash of the calendar components.
   @override
   int get hashCode => Object.hash(year, month, day);
 
+  /// Same text as [toIso8601String].
   @override
   String toString() => toIso8601String();
 }
@@ -129,6 +146,9 @@ class FombokLocalDate implements Comparable<FombokLocalDate> {
 /// Holds the calendar components as they arrived. No method consults the
 /// device timezone unless its name says so.
 class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
+  /// Creates a date time from its calendar and wall clock components.
+  ///
+  /// The bounds of each component are checked with asserts.
   const FombokLocalDateTime({
     required this.year,
     required this.month,
@@ -211,12 +231,25 @@ class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
         microsecond: value.microsecond,
       );
 
+  /// Calendar year, from 1 to 9999.
   final int year;
+
+  /// Calendar month, from 1 to 12.
   final int month;
+
+  /// Day of the month, from 1 to 31.
   final int day;
+
+  /// Hour of the day, from 0 to 23.
   final int hour;
+
+  /// Minute of the hour, from 0 to 59.
   final int minute;
+
+  /// Second of the minute, from 0 to 59.
   final int second;
+
+  /// Fractional part of the second, from 0 to 999999.
   final int microsecond;
 
   /// The date part.
@@ -242,6 +275,7 @@ class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
   DateTime toDeviceDateTime() =>
       DateTime(year, month, day, hour, minute, second, 0, microsecond);
 
+  /// Orders by date, then hour, minute, second and microsecond.
   @override
   int compareTo(FombokLocalDateTime other) {
     final byDate = date.compareTo(other.date);
@@ -255,6 +289,7 @@ class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
     return microsecond.compareTo(other.microsecond);
   }
 
+  /// Whether [other] is a [FombokLocalDateTime] with the same components.
   @override
   bool operator ==(Object other) =>
       other is FombokLocalDateTime &&
@@ -266,10 +301,12 @@ class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
       other.second == second &&
       other.microsecond == microsecond;
 
+  /// Hash of the calendar and wall clock components.
   @override
   int get hashCode =>
       Object.hash(year, month, day, hour, minute, second, microsecond);
 
+  /// Same text as [toIso8601String].
   @override
   String toString() => toIso8601String();
 }
@@ -277,6 +314,14 @@ class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
 /// A date and time with an explicit offset, for the Spring `OffsetDateTime`
 /// contract. The offset is preserved in ISO-8601, `Z` staying `Z`.
 class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
+  /// Creates an offset date time from its wall clock, offset and optional
+  /// offset spelling.
+  ///
+  /// [local] is the wall clock without the offset, [offset] is the distance
+  /// from UTC (positive east of Greenwich) and [offsetText] preserves the
+  /// exact spelling of the payload, for example `Z` or `-03:00`. When
+  /// [offsetText] is null, [offsetText] derives the spelling from [offset]
+  /// and writes a zero offset as `Z`.
   const FombokOffsetDateTime({
     required this.local,
     required this.offset,
@@ -359,19 +404,23 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
     local.microsecond,
   ).subtract(offset);
 
+  /// Orders by the instant in UTC, computed from [toUtcDateTime].
   @override
   int compareTo(FombokOffsetDateTime other) =>
       toUtcDateTime().compareTo(other.toUtcDateTime());
 
+  /// Whether [other] has the same wall clock and the same offset.
   @override
   bool operator ==(Object other) =>
       other is FombokOffsetDateTime &&
       other.local == local &&
       other.offset == offset;
 
+  /// Hash of the wall clock and the offset.
   @override
   int get hashCode => Object.hash(local, offset);
 
+  /// Same text as [toIso8601String].
   @override
   String toString() => toIso8601String();
 }
@@ -379,8 +428,11 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
 /// Maps a [FombokLocalDateTime] to its ISO-8601 form without zone.
 class FombokLocalDateTimeMapper
     extends SimpleMapper<FombokLocalDateTime> {
+  /// Creates the mapper for [FombokLocalDateTime].
   const FombokLocalDateTimeMapper();
 
+  /// Reads [value] from an ISO-8601 string without zone, or returns it when
+  /// it is already a [FombokLocalDateTime].
   @override
   FombokLocalDateTime decode(Object value) {
     if (value is FombokLocalDateTime) {
@@ -395,14 +447,18 @@ class FombokLocalDateTimeMapper
     );
   }
 
+  /// Writes [self] in its ISO-8601 form without zone.
   @override
   Object? encode(FombokLocalDateTime self) => self.toIso8601String();
 }
 
 /// Maps a [FombokLocalDate] to `yyyy-MM-dd`.
 class FombokLocalDateMapper extends SimpleMapper<FombokLocalDate> {
+  /// Creates the mapper for [FombokLocalDate].
   const FombokLocalDateMapper();
 
+  /// Reads [value] from a `yyyy-MM-dd` string, or returns it when it is
+  /// already a [FombokLocalDate].
   @override
   FombokLocalDate decode(Object value) {
     if (value is FombokLocalDate) {
@@ -417,14 +473,18 @@ class FombokLocalDateMapper extends SimpleMapper<FombokLocalDate> {
     );
   }
 
+  /// Writes [self] as `yyyy-MM-dd`.
   @override
   Object? encode(FombokLocalDate self) => self.toIso8601String();
 }
 
 /// Maps a [FombokOffsetDateTime] to its ISO-8601 form with the offset kept.
 class FombokOffsetDateTimeMapper extends SimpleMapper<FombokOffsetDateTime> {
+  /// Creates the mapper for [FombokOffsetDateTime].
   const FombokOffsetDateTimeMapper();
 
+  /// Reads [value] from an ISO-8601 string with `Z` or an offset, or returns
+  /// it when it is already a [FombokOffsetDateTime].
   @override
   FombokOffsetDateTime decode(Object value) {
     if (value is FombokOffsetDateTime) {
@@ -439,6 +499,7 @@ class FombokOffsetDateTimeMapper extends SimpleMapper<FombokOffsetDateTime> {
     );
   }
 
+  /// Writes [self] in ISO-8601 with the original offset spelling.
   @override
   Object? encode(FombokOffsetDateTime self) => self.toIso8601String();
 }

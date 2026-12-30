@@ -22,12 +22,16 @@ class FombokPhoneNumber {
   /// The locale whose metadata validates and formats this number.
   final FombokLocale locale;
 
+  /// Official source of the phone metadata and validation rules.
   static const String source =
       'Google libphonenumber PhoneNumberMetadata.xml (Apache 2.0) through the '
       'phone_numbers_parser port pruned to BR, US, ES, FR, JP and CN';
 
   /// Parses [input] for [locale], returning null when the number is not valid
   /// for that region.
+  ///
+  /// The value carries the locale and exposes the national, international and
+  /// E.164 forms plus the country calling code and the area code.
   static FombokPhoneNumber? tryParse(String input, {required FombokLocale locale}) {
     final isoCode = IsoCode.values.byName(locale.countryCode);
     try {
@@ -45,11 +49,12 @@ class FombokPhoneNumber {
     }
   }
 
-  /// Whether [input] is a valid phone number for [locale].
+  /// Whether [input] is a valid phone number for [locale], per the vendored
+  /// libphonenumber metadata.
   static bool isValid(String input, {required FombokLocale locale}) =>
       tryParse(input, locale: locale) != null;
 
-  /// Formats [input] while the user types (AsYouType behavior).
+  /// Formats [input] while the user types for [locale] (AsYouType behavior).
   ///
   /// Partial input is accepted and every digit the user types is kept; only
   /// the formatting is applied.
@@ -154,15 +159,18 @@ class FombokPhoneNumber {
     return lengths;
   }
 
+  /// Whether [other] has the same locale and the same E.164 form.
   @override
   bool operator ==(Object other) =>
       other is FombokPhoneNumber &&
       other.locale == locale &&
       other.e164 == e164;
 
+  /// Hash of the locale and the E.164 form.
   @override
   int get hashCode => Object.hash(locale, e164);
 
+  /// Same text as the [international] format.
   @override
   String toString() => international;
 }

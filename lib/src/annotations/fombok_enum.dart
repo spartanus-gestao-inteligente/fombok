@@ -6,6 +6,11 @@
 /// of decision 0035, the annotation only declares the kind; it never
 /// authorises generation, which stays with `fombok.yaml` and the automatic
 /// discovery of decision 0060.
+///
+/// ```dart
+/// @FombokEnum()
+/// enum OrderStatus { pendingPayment, paid, cancelled }
+/// ```
 library;
 
 /// Declares an enum as managed by Fombok (decision 0065).
@@ -16,5 +21,9 @@ library;
 /// (so the consuming field must be nullable) and the generated `when` keeps a
 /// `fombokUnknown(String? raw)` arm that receives the preserved raw string.
 class FombokEnum {
+  /// Creates the enum marker annotation.
+  ///
+  /// The annotation carries no parameter; write `@FombokEnum()` on an enum
+  /// that is decoded from wire values without the `fombokUnknown` member.
   const FombokEnum();
 }

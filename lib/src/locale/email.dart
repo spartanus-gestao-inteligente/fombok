@@ -4,6 +4,10 @@
 /// at least one dot, no consecutive dots and the standard length limits. No
 /// existence check, no MX lookup and no paid verification; anything beyond
 /// format is out of scope permanently.
+///
+/// ```dart
+/// final ok = FombokEmailValidator.isValid('user@example.com');
+/// ```
 class FombokEmailValidator {
   const FombokEmailValidator._();
 
@@ -23,6 +27,10 @@ class FombokEmailValidator {
       RegExp(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$');
 
   /// Whether [input] has a valid email format.
+  ///
+  /// The text is trimmed before the check; an empty text, a local part over
+  /// 64 characters, a domain over 253 characters, a missing dot in the domain
+  /// or an all-numeric top level domain returns false.
   static bool isValid(String input) {
     final value = input.trim();
     if (value.isEmpty || value.length > 254) {

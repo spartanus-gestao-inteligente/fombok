@@ -17,49 +17,116 @@ import 'package:fombok/src/field/fombok_placeholders.dart';
 enum FombokFieldType {
   /// Plain text with no mask.
   text,
+
+  /// Brazilian individual document (CPF), mask `000.000.000-00`.
   cpf,
+
+  /// Brazilian company registry number (CNPJ), numeric or alphanumeric.
   cnpj,
+
+  /// Phone number with the mask and validation of a locale.
   phone,
+
+  /// Email address, format only, one global rule (decision 0032).
   email,
+
+  /// Postal code with the mask and validation of a locale, CEP by default.
   postalCode,
+
+  /// Monetary amount as a plain decimal string, never a `double`.
   money,
+
+  /// Date or date time with the display mask of a pattern or locale.
   date,
+
+  /// United States Social Security Number (SSN).
   ssn,
+
+  /// United States Employer Identification Number (EIN).
   ein,
+
+  /// Spanish National Identity Document (DNI).
   dni,
+
+  /// Spanish Foreigner Identity Number (NIE).
   nie,
+
+  /// French SIREN company identifier.
   siren,
+
+  /// French SIRET establishment identifier.
   siret,
+
+  /// Japanese corporate number (13 digits).
   jpCorporateNumber,
+
+  /// Chinese unified social credit code (18 characters).
   cnUnifiedSocialCreditCode,
 }
 
 /// Formats the text as the user types, keeping the mask of the type.
+///
+/// [raw] is the text after the edit; the return value is the masked text shown
+/// in the field.
 typedef FombokInputFormatter = String Function(String raw);
 
 /// Converts the typed text to the canonical wire value, or null when the text
 /// is not complete enough to parse.
+///
+/// [raw] is the masked text of the field; the return value is the wire string
+/// or null while the input is incomplete.
 typedef FombokParser = String? Function(String raw);
 
 /// Converts a wire value, or the typed object, to the display text.
+///
+/// [value] is the wire string or the typed object; the return value is the
+/// text shown in the field.
 typedef FombokOutputFormatter = String Function(Object? value);
 
 /// Returns the violation codes of the type rule. Empty means valid.
+///
+/// [value] is the parsed wire value or the typed object.
 typedef FombokValidator = List<String> Function(Object? value);
 
 /// One constraint attached to the field, from the Bean Validation family of
 /// decision 0033. It says what the value must satisfy; the type says what the
 /// value is.
-enum FombokConstraintKind { notNull, size, email, pattern }
+enum FombokConstraintKind {
+  /// The value must not be null or blank.
+  notNull,
+
+  /// The length must be between the bounds.
+  size,
+
+  /// The text must have a valid email format.
+  email,
+
+  /// The text must match a regular expression.
+  pattern,
+}
 
 /// A compiled constraint carried by the descriptor.
+///
+/// The named constructors build one constraint of each kind of
+/// [FombokConstraintKind]; the generator emits them from the constraint
+/// annotations of the model.
 class FombokConstraint {
+  /// Creates a not-null constraint.
+  ///
+  /// [message] is the local message key and [messageBack] hands the message
+  /// to the back end instead (decision 0068; cannot be combined with
+  /// [message]).
   const FombokConstraint.notNull({this.message, this.messageBack = false})
     : kind = FombokConstraintKind.notNull,
       min = 0,
       max = null,
       regexp = null;
 
+  /// Creates a length constraint with [min] and optional [max].
+  ///
+  /// A null [max] means no upper bound. [message] is the local message key
+  /// and [messageBack] hands the message to the back end instead (decision
+  /// 0068; cannot be combined with [message]).
   const FombokConstraint.size({
     this.min = 0,
     this.max,
@@ -68,12 +135,22 @@ class FombokConstraint {
   }) : kind = FombokConstraintKind.size,
        regexp = null;
 
+  /// Creates an email format constraint.
+  ///
+  /// [message] is the local message key and [messageBack] hands the message
+  /// to the back end instead (decision 0068; cannot be combined with
+  /// [message]).
   const FombokConstraint.email({this.message, this.messageBack = false})
     : kind = FombokConstraintKind.email,
       min = 0,
       max = null,
       regexp = null;
 
+  /// Creates a pattern constraint for [regexp].
+  ///
+  /// [message] is the local message key and [messageBack] hands the message
+  /// to the back end instead (decision 0068; cannot be combined with
+  /// [message]).
   const FombokConstraint.pattern(
     this.regexp, {
     this.message,
@@ -82,10 +159,19 @@ class FombokConstraint {
        min = 0,
        max = null;
 
+  /// Which Bean Validation constraint this value represents.
   final FombokConstraintKind kind;
+
+  /// Smallest accepted length for a size constraint; zero otherwise.
   final int min;
+
+  /// Largest accepted length for a size constraint; null means no bound.
   final int? max;
+
+  /// Regular expression of a pattern constraint; null for other kinds.
   final String? regexp;
+
+  /// Optional custom message key of the constraint.
   final String? message;
 
   /// Whether the message of this constraint comes from the back end instead
@@ -93,6 +179,9 @@ class FombokConstraint {
   final bool messageBack;
 
   /// The violation codes this constraint reports for [value].
+  ///
+  /// Returns an empty list when [value] satisfies the constraint; otherwise
+  /// one code of the kind (`notNull`, `size`, `email` or `pattern`).
   List<String> check(Object? value) {
     switch (kind) {
       case FombokConstraintKind.notNull:
@@ -181,7 +270,36 @@ abstract final class _FombokPatternCache {
 }
 
 /// Descriptor of one annotated model field (decision 0035).
+///
+/// The generator emits one const descriptor per annotated field and registers
+/// it in [FombokFieldDescriptorRegistry]; `FombokTextField` resolves it by the
+/// model class and field names. A hand-built descriptor is also accepted, and
+/// [resolvedPlaceholder] derives the type default when [placeholder] is null.
+///
+/// ```dart
+/// const FombokFieldDescriptor(
+///   className: 'UserRequest',
+///   fieldName: 'phone',
+///   type: FombokFieldType.phone,
+///   optional: false,
+///   inputFormatter: FombokPhoneRule.formatInput,
+///   parser: FombokPhoneRule.parse,
+///   outputFormatter: FombokPhoneRule.formatOutput,
+///   validator: FombokPhoneRule.validate,
+///   locale: 'pt-BR',
+/// );
+/// ```
 class FombokFieldDescriptor {
+  /// Creates a descriptor for one field.
+  ///
+  /// [className] and [fieldName] form the registry key, [type] selects the
+  /// mask and rules, [optional] tells whether an empty value is acceptable
+  /// and the formatter, parser and validator callbacks carry the rules.
+  /// [constraints] holds the compiled Bean Validation constraints, [message]
+  /// the binding message key and [messageBack] and [messageBackAll] the
+  /// back-end message opt-in of decision 0068. [currency], [scale],
+  /// [datePattern] and [locale] parameterize the rules, and [placeholder] is
+  /// the generated hint of decision 0070.
   const FombokFieldDescriptor({
     required this.className,
     required this.fieldName,
@@ -278,7 +396,8 @@ class FombokFieldDescriptor {
   ///
   /// Empty list means the value is acceptable. A null or blank value on a
   /// non-optional field reports `required` unless a `notNull` constraint
-  /// already reported it.
+  /// already reported it. The type rule codes come first and duplicates are
+  /// dropped.
   List<String> validate(Object? value) {
     final missing = value == null || (value is String && value.trim().isEmpty);
     final violations = <String>[];
@@ -319,6 +438,7 @@ class FombokFieldDescriptor {
   /// Parses [raw] to the canonical wire value, or null when incomplete.
   String? parse(String raw) => parser(raw);
 
+  /// Short readable form naming the registry key and the field type.
   @override
   String toString() => 'FombokFieldDescriptor($key, ${type.name})';
 }

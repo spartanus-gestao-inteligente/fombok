@@ -15,6 +15,7 @@ class FombokCnpj {
   /// Canonical value: 12 alphanumeric characters plus 2 numeric check digits.
   final String value;
 
+  /// Official source of the CNPJ rule.
   static const String source =
       'Receita Federal do Brasil, Instrucao Normativa RFB 2.229/2024 and the '
       'CNPJ alfanumerico perguntas e respostas';
@@ -23,6 +24,8 @@ class FombokCnpj {
   static const List<int> _firstWeights = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
   static const List<int> _secondWeights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
 
+  /// Parses [input] accepting the formatted or the raw form, or returns null
+  /// when the value is not a valid CNPJ.
   static FombokCnpj? tryParse(String input) {
     final normalised = DocumentUtils.alnumUpper(input);
     if (!isValidNormalised(normalised)) {
@@ -31,9 +34,14 @@ class FombokCnpj {
     return FombokCnpj._(normalised);
   }
 
+  /// Whether [input] is a valid CNPJ.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidNormalised(DocumentUtils.alnumUpper(input));
 
+  /// Whether the already normalised [value] is a valid CNPJ.
   static bool isValidNormalised(String value) {
     if (value.length != 14 || !RegExp(r'^[0-9A-Z]{12}\d{2}$').hasMatch(value)) {
       return false;
@@ -86,15 +94,19 @@ class FombokCnpj {
     return DocumentUtils.applyMask(buffer.toString(), _maskTemplate);
   }
 
+  /// Whether [other] is a FombokCnpj with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokCnpj && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

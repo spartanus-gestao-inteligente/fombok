@@ -11,9 +11,12 @@ class FombokSiren {
   /// Canonical value: nine digits.
   final String value;
 
+  /// Official source of the SIREN rule.
   static const String source =
       'INSEE (France), SIREN: nine digits with a Luhn check digit';
 
+  /// Parses [input] accepting the formatted or the raw form, or returns null
+  /// when the value is not a valid SIREN.
   static FombokSiren? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
@@ -22,9 +25,14 @@ class FombokSiren {
     return FombokSiren._(digits);
   }
 
+  /// Whether [input] is a valid SIREN.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidDigits(DocumentUtils.digitsOnly(input));
 
+  /// Whether the already normalised [digits] is a valid SIREN.
   static bool isValidDigits(String digits) {
     if (!RegExp(r'^\d{9}$').hasMatch(digits)) {
       return false;
@@ -33,6 +41,7 @@ class FombokSiren {
   }
 
   /// Luhn check shared by SIREN and SIRET.
+  /// Whether [digits] pass the Luhn check shared by SIREN and SIRET.
   static bool luhnValid(String digits) {
     if (digits.isEmpty || !RegExp(r'^\d+$').hasMatch(digits)) {
       return false;
@@ -69,15 +78,19 @@ class FombokSiren {
     return DocumentUtils.applyMask(clipped, '000 000 000');
   }
 
+  /// Whether [other] is a FombokSiren with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokSiren && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

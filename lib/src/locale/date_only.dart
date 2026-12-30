@@ -8,6 +8,10 @@ import 'locale_defaults.dart';
 /// value. Parsing and formatting follow the locale default pattern of
 /// decision 0030, and [mask] formats the digits while the user types.
 class FombokDateOnly {
+  /// Creates a date from its calendar components.
+  ///
+  /// [year] must be between 1 and 9999, [month] between 1 and 12 and [day]
+  /// must be a real day of that month; the bounds are checked with asserts.
   const FombokDateOnly(this.year, this.month, this.day)
     : assert(year >= 1 && year <= 9999, 'The year is out of range.'),
       assert(month >= 1 && month <= 12, 'The month is out of range.'),
@@ -29,8 +33,13 @@ class FombokDateOnly {
   factory FombokDateOnly.fromLocalDate(FombokLocalDate value) =>
       FombokDateOnly(value.year, value.month, value.day);
 
+  /// Calendar year, from 1 to 9999.
   final int year;
+
+  /// Calendar month, from 1 to 12.
   final int month;
+
+  /// Day of the month, from 1 to 31.
   final int day;
 
   /// Converts this value into the core [FombokLocalDate] type.
@@ -40,6 +49,10 @@ class FombokDateOnly {
   /// Parses a date written in the locale default pattern, or in ISO-8601
   /// (`yyyy-MM-dd`), and returns null when the text is not a valid calendar
   /// date.
+  ///
+  /// [input] is the text to read and [locale] chooses the pattern of the
+  /// locale; the year must have four digits and the month and day at most
+  /// two.
   static FombokDateOnly? tryParse(String input, FombokLocale locale) {
     final text = input.trim();
     if (text.isEmpty) {
@@ -92,7 +105,7 @@ class FombokDateOnly {
     return _valid(year, month, day);
   }
 
-  /// Formats the date with the locale default pattern.
+  /// Formats the date with the default pattern of [locale].
   String format(FombokLocale locale) {
     final pattern = locale.datePattern;
     final separator = _separatorOf(pattern);
@@ -114,6 +127,9 @@ class FombokDateOnly {
 
   /// Formats the digits typed so far with the locale date mask, one digit at
   /// a time, so a text field can apply it on every change.
+  ///
+  /// [input] is the raw text; non-digits are dropped and [locale] chooses the
+  /// order and separator of the mask.
   static String mask(String input, FombokLocale locale) {
     final digits = input.replaceAll(RegExp(r'\D'), '');
     final pattern = locale.datePattern;
@@ -182,6 +198,7 @@ class FombokDateOnly {
       ? 4
       : 2;
 
+  /// Whether [other] is a [FombokDateOnly] with the same components.
   @override
   bool operator ==(Object other) =>
       other is FombokDateOnly &&
@@ -189,9 +206,11 @@ class FombokDateOnly {
       other.month == month &&
       other.day == day;
 
+  /// Hash of the calendar components.
   @override
   int get hashCode => Object.hash(year, month, day);
 
+  /// ISO-8601 form `yyyy-MM-dd`.
   @override
   String toString() =>
       '${year.toString().padLeft(4, '0')}-'
@@ -202,6 +221,8 @@ class FombokDateOnly {
 
 /// Interop from the core local date to the locale date-only type.
 extension FombokLocalDateToDateOnly on FombokLocalDate {
+  /// Converts this core local date into a [FombokDateOnly] with the same
+  /// components.
   FombokDateOnly toDateOnly() =>
       FombokDateOnly(year, month, day);
 }

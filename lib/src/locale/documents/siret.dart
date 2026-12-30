@@ -13,11 +13,14 @@ class FombokSiret {
   /// Canonical value: fourteen digits.
   final String value;
 
+  /// Official source of the SIRET rule.
   static const String source =
       'INSEE (France), SIRET: SIREN plus five digit establishment number, '
       'Luhn check digit, La Poste establishments (SIREN 356 000 000) exempt '
       'from Luhn under the SIRENE rules';
 
+  /// Parses [input] accepting the formatted or the raw form, or returns null
+  /// when the value is not a valid SIRET.
   static FombokSiret? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
@@ -26,6 +29,10 @@ class FombokSiret {
     return FombokSiret._(digits);
   }
 
+  /// Whether [input] is a valid SIRET.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidDigits(DocumentUtils.digitsOnly(input));
 
@@ -33,6 +40,7 @@ class FombokSiret {
   /// the Luhn check.
   static const String _laPosteSiren = '356000000';
 
+  /// Whether the already normalised [digits] is a valid SIRET.
   static bool isValidDigits(String digits) {
     if (!RegExp(r'^\d{14}$').hasMatch(digits)) {
       return false;
@@ -64,15 +72,19 @@ class FombokSiret {
     return DocumentUtils.applyMask(clipped, '000 000 000 00000');
   }
 
+  /// Whether [other] is a FombokSiret with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokSiret && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

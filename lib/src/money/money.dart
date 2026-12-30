@@ -10,6 +10,11 @@ library;
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
 
 /// An exact decimal amount plus its currency code.
+///
+/// The amount is a scaled integer count of minor units in a [BigInt] plus the
+/// scale and the currency code (decision 0042). No `double` participates
+/// anywhere in the path: `"1234.56"` is 123456 at scale 2, and two decimals
+/// round trip with zero precision loss.
 class FombokMoney implements Comparable<FombokMoney> {
   /// Builds an amount from its scaled integer units: 123456 at scale 2 is
   /// 1234.56. Never goes through a floating point value.
@@ -90,7 +95,9 @@ class FombokMoney implements Comparable<FombokMoney> {
     );
   }
 
-  /// Zero in [currency] with the default scale.
+  /// Zero in [currency] with the default scale and [scale].
+  ///
+  /// Throws an [ArgumentError] when [scale] is negative.
   factory FombokMoney.zero({
     String currency = defaultCurrency,
     int scale = defaultScale,
@@ -102,6 +109,9 @@ class FombokMoney implements Comparable<FombokMoney> {
   }
 
   /// Writes the amount in plain decimal notation, without an exponent.
+  ///
+  /// For example 123456 at scale 2 becomes `"1234.56"`; the exact scale is
+  /// kept, so 0.50 stays `"0.50"`.
   String toWireString() {
     final negative = minorUnits.isNegative;
     var digits = minorUnits.abs().toString();
@@ -171,6 +181,10 @@ class FombokMoney implements Comparable<FombokMoney> {
     return minorUnits * BigInt.from(10).pow(target - scale);
   }
 
+  /// Orders two amounts by value after aligning their scales.
+  ///
+  /// Throws an [ArgumentError] when the currencies differ or a scale exceeds
+  /// [maxScale].
   @override
   int compareTo(FombokMoney other) {
     if (other.currency != currency) {
@@ -182,12 +196,15 @@ class FombokMoney implements Comparable<FombokMoney> {
     return _rescaled(target).compareTo(other._rescaled(target));
   }
 
+  /// Whether [other] is the same amount in the same currency, whatever its
+  /// scale.
   @override
   bool operator ==(Object other) =>
       other is FombokMoney &&
       other.currency == currency &&
       other.compareTo(this) == 0;
 
+  /// Hash of the numeric value (trailing zeros stripped) and the currency.
   @override
   int get hashCode {
     // Strip trailing zeros of the fractional part so 12.50 and 12.5 hash equal.
@@ -201,17 +218,24 @@ class FombokMoney implements Comparable<FombokMoney> {
     return Object.hash(units, digits, currency);
   }
 
+  /// Plain decimal amount followed by the currency code.
   @override
   String toString() => '${toWireString()} $currency';
 }
 
 /// Maps a [FombokMoney] to its plain decimal string and back (decision 0042).
 class FombokMoneyMapper extends SimpleMapper<FombokMoney> {
+  /// Creates the mapper with the [currency] used for payloads that carry
+  /// only the amount.
   const FombokMoneyMapper({this.currency = FombokMoney.defaultCurrency});
 
   /// Currency applied when the payload carries only the amount.
   final String currency;
 
+  /// Reads [value] from a plain decimal string or an integer count of minor
+  /// units.
+  ///
+  /// A `double` is refused with a [FormatException]: a float loses cents.
   @override
   FombokMoney decode(Object value) {
     if (value is FombokMoney) {
@@ -234,6 +258,7 @@ class FombokMoneyMapper extends SimpleMapper<FombokMoney> {
     );
   }
 
+  /// Writes [self] in plain decimal notation.
   @override
   Object? encode(FombokMoney self) => self.toWireString();
 }
@@ -242,10 +267,16 @@ class FombokMoneyMapper extends SimpleMapper<FombokMoney> {
 /// Field hook that decodes and encodes a [FombokMoney] with the currency declared by
 /// `@Money(currency: ...)` instead of the global default (decision 0042).
 class FombokMoneyHook extends MappingHook {
+  /// Creates the hook with the [currency] declared by `@Money(currency: ...)`.
   const FombokMoneyHook({required this.currency});
 
+  /// Currency applied when the payload carries only the amount.
   final String currency;
 
+  /// Reads [value] into a [FombokMoney] in [currency] before the mapper runs.
+  ///
+  /// A null, a [FombokMoney], a plain decimal string and an integer count of
+  /// minor units are accepted; a `double` throws a [FormatException].
   @override
   Object? beforeDecode(Object? value) {
     if (value == null || value is FombokMoney) {

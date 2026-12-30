@@ -10,6 +10,7 @@ class FombokCpf {
   /// Canonical value: 11 digits.
   final String value;
 
+  /// Official source of the CPF rule.
   static const String source =
       'Receita Federal do Brasil, CPF (modulo 11 check digits)';
 
@@ -25,9 +26,14 @@ class FombokCpf {
     return FombokCpf._(digits);
   }
 
+  /// Whether [input] is a valid CPF.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidDigits(DocumentUtils.digitsOnly(input));
 
+  /// Whether the already normalised [digits] is a valid CPF.
   static bool isValidDigits(String digits) {
     if (digits.length != 11 || DocumentUtils.allSameCharacter(digits)) {
       return false;
@@ -66,15 +72,19 @@ class FombokCpf {
     return DocumentUtils.applyMask(clipped, _maskTemplate);
   }
 
+  /// Whether [other] is a FombokCpf with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokCpf && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

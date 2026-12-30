@@ -15,6 +15,13 @@
 ///   the raw string is still preserved for the `when` arm, and a non-nullable
 ///   field that receives the null gets a readable exception instead of an
 ///   opaque casting error.
+///
+/// Both mappers are the runtime contract behind the generated enum codec of
+/// `@FombokEnum` (decisions 0041 and 0065): the generated mapper table lists
+/// the member names (with any `fombok.yaml` override) and the generated
+/// `when` uses [FombokEnumMapper.unknownRaw] or
+/// [FombokOpenEnumMapper.unknownRaw] to hand the preserved raw string to the
+/// `fombokUnknown` arm.
 library;
 
 import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
@@ -49,6 +56,7 @@ String _fombokFoldedWireName(String raw) =>
 /// member receives an unknown wire value in a non-nullable field
 /// (decision 0065).
 class FombokUnknownEnumValueException implements Exception {
+  /// Creates the exception for [raw] received while decoding [enumType].
   const FombokUnknownEnumValueException(this.enumType, this.raw);
 
   /// The enum type that was decoding the value.
@@ -57,6 +65,8 @@ class FombokUnknownEnumValueException implements Exception {
   /// The unmatched wire value.
   final Object? raw;
 
+  /// Readable message naming the enum, the raw value and the two ways to
+  /// accept it.
   @override
   String toString() =>
       "Fombok: unknown wire value '$raw' for enum $enumType. Use a nullable "
@@ -162,6 +172,11 @@ class _FombokEnumCodecState<T extends Enum> {
 /// recent raw string wins within a scope; [unknownRaw] exposes it to callers
 /// that keep it explicitly.
 abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
+  /// Creates the closed codec for [members] with the sentinel [unknown].
+  ///
+  /// [members] maps each exact wire string to its enum member. [unknown] is
+  /// the sentinel member of the enum and [rememberUnknownRaw] keeps the raw
+  /// string of an unmatched value for the round trip of `when`.
   FombokEnumMapper({
     required Map<String, T> members,
     required T unknown,
@@ -218,9 +233,11 @@ abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
   /// Clears the preserved raw string.
   void resetUnknownRaw() => _state.reset();
 
+  /// Reads [value] through [decodeWire], the dart_mappable contract.
   @override
   T decode(Object value) => decodeWire(value);
 
+  /// Writes [self] through [encodeWire], the dart_mappable contract.
   @override
   Object? encode(T self) => encodeWire(self);
 }
@@ -235,6 +252,11 @@ abstract class FombokEnumMapper<T extends Enum> extends SimpleMapper<T> {
 /// the mapper raises [FombokUnknownEnumValueException] with a readable
 /// message instead of an opaque cast error.
 abstract class FombokOpenEnumMapper<T extends Enum> extends MapperBase<T> {
+  /// Creates the open codec for [members] without an unknown sentinel.
+  ///
+  /// [members] maps each exact wire string to its enum member.
+  /// [rememberUnknownRaw] keeps the raw string of an unmatched value for the
+  /// `fombokUnknown` arm of `when`.
   FombokOpenEnumMapper({
     required Map<String, T> members,
     bool rememberUnknownRaw = true,
@@ -319,15 +341,20 @@ abstract class FombokOpenEnumMapper<T extends Enum> extends MapperBase<T> {
     );
   }
 
+  /// Encodes [value] through [encodeWire], the dart_mappable contract.
   @override
   Object? encoder(T value, EncodingContext context) => encodeWire(value);
 
+  /// Compares two members by identity, the dart_mappable contract.
   @override
   bool equals(T value, T other, MappingContext context) => value == other;
 
+  /// Hashes [value] with its own [Enum.hashCode], the dart_mappable
+  /// contract.
   @override
   int hash(T value, MappingContext context) => value.hashCode;
 
+  /// Writes [value] as its [Enum.toString] text, the dart_mappable contract.
   @override
   String stringify(T value, MappingContext context) => value.toString();
 }

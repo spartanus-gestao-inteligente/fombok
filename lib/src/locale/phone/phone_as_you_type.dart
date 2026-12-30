@@ -14,7 +14,10 @@ import '../../vendor/phone_numbers_parser/src/metadata/models/phone_metadata_for
 class FombokPhoneAsYouType {
   const FombokPhoneAsYouType._();
 
-  /// Formats [input] for [isoCode].
+  /// Formats [input] for [isoCode] while the user types.
+  ///
+  /// Full width digits and plus are normalised; any other non-digit is
+  /// dropped. A leading plus is kept for international input.
   static String format(String input, IsoCode isoCode) {
     final metadata = MetadataFinder.findMetadataForIsoCode(isoCode);
     final formats = MetadataFinder.findMetadataFormatsForIsoCode(isoCode);

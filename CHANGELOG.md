@@ -8,6 +8,14 @@ features (decision 0064).
 
 ### Configuration and generation
 
+- Decision 0071: complete English dartdoc on every public symbol exported by
+  `package:fombok/fombok.dart` and `package:fombok/ui.dart`, including the
+  annotations and their parameters, `FombokTextField` and all its parameters
+  with a usage example, validation enums, descriptor and registry, server
+  error channel, page, date, money, locale value objects and validators,
+  enum codecs, versions, exceptions and the public CLI surface. `dart doc`
+  runs with exit code 0 and no documentation edits changed behavior.
+
 - Decision 0070: `FombokTextField` shows the default placeholder (hint) of
   the field type and locale automatically, taken from the generated field
   descriptor (`placeholder` and `resolvedPlaceholder`). An optional

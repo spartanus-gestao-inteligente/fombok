@@ -24,6 +24,11 @@ export 'ssn.dart';
 /// One document rule exposed uniformly, so a form can bind a field to the
 /// document of a locale without a switch (decisions 0030 and 0035).
 class FombokDocumentRule {
+  /// Creates a document rule with its functions and source.
+  ///
+  /// [name] is the short rule name, [isValid] checks the input, [format]
+  /// writes the canonical display form, [mask] formats partial input while
+  /// the user types and [source] cites the official rule.
   const FombokDocumentRule({
     required this.name,
     required this.isValid,
@@ -35,8 +40,13 @@ class FombokDocumentRule {
   /// Rule name, for example `cpf`.
   final String name;
 
+  /// Whether the given `input` is a valid document of this rule.
   final bool Function(String input) isValid;
+
+  /// Formats a valid document `input` in its canonical display form.
   final String Function(String input) format;
+
+  /// Formats partial `input` while the user types.
   final String Function(String input) mask;
 
   /// Official source of the rule.
@@ -48,6 +58,9 @@ class FombokDocuments {
   const FombokDocuments._();
 
   /// Every document rule of [locale], person first, company second.
+  ///
+  /// The list has two rules where the locale has a person and a company
+  /// document, and one rule for Japan and China.
   static List<FombokDocumentRule> forLocale(FombokLocale locale) {
     switch (locale) {
       case FombokLocale.ptBr:

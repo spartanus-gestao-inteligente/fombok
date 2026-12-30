@@ -11,12 +11,14 @@ library;
 import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:fombok/src/locale/locale_defaults.dart';
 
-/// Default placeholder of [type] for an optional [locale], [datePattern],
-/// [currency] and money [scale].
+/// Default placeholder of a field type for an optional locale and rule
+/// parameters (decision 0070).
 ///
 /// [type] is the name of a `FombokFieldType` member (`cpf`, `phone`,
-/// `postalCode`, `date`, `money`, and so on). Plain `text` has no default
-/// placeholder and returns null.
+/// `postalCode`, `date`, `money`, and so on). [locale] selects the regional
+/// mask where the type depends on it, [datePattern] overrides the date mask
+/// of the locale, and [currency] with [scale] shapes the money hint. Plain
+/// `text` has no default placeholder and returns null.
 String? fombokDefaultPlaceholder({
   required String type,
   String? locale,

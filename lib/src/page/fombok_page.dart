@@ -10,7 +10,17 @@ library;
 import 'dart:convert' show jsonDecode;
 
 /// One page of a Spring Data `Page` response.
+///
+/// Reads the five contract fields (`content`, `totalElements`, `totalPages`,
+/// `number` and `size`) and exposes [data] as the plain list and [total] as
+/// the item count, so user code reads the list in one line while the paging
+/// metadata stays available.
 class FombokPage<T> {
+  /// Creates a page from its five contract fields.
+  ///
+  /// [content] is the list of items of this page, [totalElements] the count
+  /// across every page, [totalPages] the number of pages, [number] the
+  /// zero-based page index and [size] the requested page size.
   const FombokPage({
     required this.content,
     required this.totalElements,
@@ -20,8 +30,12 @@ class FombokPage<T> {
   });
 
   /// Reads a decoded Spring Data `Page` map, decoding each item with
-  /// [decodeItem]. `pageable` and `sort` are pass-through fields and are
-  /// ignored here; the envelope keeps only the five contract fields.
+  /// [decodeItem].
+  ///
+  /// [map] is the decoded JSON object. `pageable` and `sort` are pass-through
+  /// fields and are ignored here; the envelope keeps only the five contract
+  /// fields. A missing `totalPages` is computed from [totalElements] and
+  /// [size].
   factory FombokPage.fromSpringMap(
     Map<String, dynamic> map,
     T Function(Object?) decodeItem,
@@ -48,12 +62,17 @@ class FombokPage<T> {
   /// Reads a decoded map with a model decoder, the shape RetrofitGenerator
   /// emits when it calls `Page<T>.fromJson(map, mapper)` for a generic
   /// argument factory.
+  ///
+  /// Same contract as [fromSpringMap].
   factory FombokPage.fromJson(
     Map<String, dynamic> map,
     T Function(Object?) decodeItem,
   ) => FombokPage<T>.fromSpringMap(map, decodeItem);
 
   /// Reads a JSON string of a Spring Data `Page`.
+  ///
+  /// [json] must decode to a JSON object; [decodeItem] decodes each content
+  /// item. Throws a [FormatException] when the payload is not an object.
   factory FombokPage.fromSpringJson(
     String json,
     T Function(Object?) decodeItem,
@@ -118,6 +137,7 @@ class FombokPage<T> {
   /// Number of items in this page.
   int get itemCount => content.length;
 
+  /// Readable summary with the page index, size, item count and totals.
   @override
   String toString() =>
       'FombokPage(number: $number, size: $size, itemCount: $itemCount, '

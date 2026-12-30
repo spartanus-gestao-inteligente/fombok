@@ -17,7 +17,8 @@ import 'fombok_locale.dart';
 class FombokPostalCodeValue {
   const FombokPostalCodeValue._();
 
-  /// Official source of the rule of [locale].
+  /// Official source of the rule of [locale], the citation shown in the
+  /// documentation.
   static String sourceFor(FombokLocale locale) {
     switch (locale) {
       case FombokLocale.ptBr:
@@ -39,6 +40,9 @@ class FombokPostalCodeValue {
   }
 
   /// Whether [input] is a valid postal code for [locale].
+  ///
+  /// Spaces are accepted where the locale allows them; the rule of each
+  /// locale is documented on the class and in [sourceFor].
   static bool isValid(String input, FombokLocale locale) {
     final value = input.trim();
     switch (locale) {
@@ -89,6 +93,9 @@ class FombokPostalCodeValue {
 
   /// Canonical display form of a valid postal code, or the cleaned input when
   /// it does not validate.
+  ///
+  /// [input] is the text and [locale] chooses the mask, for example
+  /// `00000-000` in `pt-BR`.
   static String format(String input, FombokLocale locale) {
     final value = input.trim();
     switch (locale) {
@@ -125,6 +132,9 @@ class FombokPostalCodeValue {
   }
 
   /// Formats the partial input while the user types.
+  ///
+  /// [input] is the raw text and [locale] chooses the progressive mask; every
+  /// character typed is kept and only the separators are applied.
   static String mask(String input, FombokLocale locale) {
     final value = input.trim();
     switch (locale) {

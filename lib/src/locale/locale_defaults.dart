@@ -8,6 +8,12 @@ import 'fombok_locale.dart';
 /// or parses the text. The `Money` type of the data layer carries the same
 /// scaled integer value.
 class FombokCurrencyInfo {
+  /// Creates the currency metadata of one locale.
+  ///
+  /// [code] is the ISO 4217 code, [symbol] the display symbol, [minorUnits]
+  /// the number of decimal places, [decimalSeparator] and [groupSeparator]
+  /// the text separators and [symbolBefore] tells whether the symbol goes
+  /// before the amount.
   const FombokCurrencyInfo({
     required this.code,
     required this.symbol,
@@ -26,7 +32,10 @@ class FombokCurrencyInfo {
   /// Number of decimal places: 2 for most currencies, 0 for the yen.
   final int minorUnits;
 
+  /// Separator between the whole part and the fraction, for example `,`.
   final String decimalSeparator;
+
+  /// Separator between groups of three digits, for example `.`.
   final String groupSeparator;
 
   /// Whether the symbol goes before the amount, as in `R$ 1.234,56`.
@@ -35,7 +44,8 @@ class FombokCurrencyInfo {
   /// Formats an amount written in minor units.
   ///
   /// [minorUnits] is a [BigInt] so no precision is lost, exactly as the money
-  /// contract of decision 0042 requires.
+  /// contract of decision 0042 requires. [withSymbol] includes the currency
+  /// symbol and [withSign] keeps the minus sign of a negative amount.
   String format(BigInt minorUnits, {bool withSymbol = true, bool withSign = true}) {
     final negative = minorUnits.isNegative;
     var digits = minorUnits.abs().toString();
@@ -61,7 +71,8 @@ class FombokCurrencyInfo {
   static const int maxParseLength = 64;
 
   /// Formats digits as the user types with the mask of this currency. The
-  /// digits fill the minor units from the right.
+  /// digits fill the minor units from the right, capped at 18 digits, and the
+  /// symbol is not included.
   String mask(String input) {
     final digits = input.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) {
@@ -81,6 +92,10 @@ class FombokCurrencyInfo {
 
   /// Parses a formatted amount back into minor units, or null when the text
   /// is not a valid amount for this locale.
+  ///
+  /// The currency symbol is ignored when present. More fraction digits than
+  /// [minorUnits], a wrong group shape and input longer than [maxParseLength]
+  /// return null.
   BigInt? parse(String input) {
     if (input.length > maxParseLength) {
       return null;

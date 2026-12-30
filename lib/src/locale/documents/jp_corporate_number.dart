@@ -13,10 +13,13 @@ class FombokJpCorporateNumber {
   /// Canonical value: thirteen digits.
   final String value;
 
+  /// Official source of the Japanese corporate number rule.
   static const String source =
       'National Tax Agency of Japan (NTA), Corporate Number Publication Site, '
       'check digit rule (weighted modulo 9)';
 
+  /// Parses [input] accepting the formatted or the raw form, or returns null
+  /// when the value is not a valid Japanese corporate number.
   static FombokJpCorporateNumber? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
@@ -25,9 +28,14 @@ class FombokJpCorporateNumber {
     return FombokJpCorporateNumber._(digits);
   }
 
+  /// Whether [input] is a valid Japanese corporate number.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidDigits(DocumentUtils.digitsOnly(input));
 
+  /// Whether the already normalised [digits] is a valid Japanese corporate number.
   static bool isValidDigits(String digits) {
     if (!RegExp(r'^\d{13}$').hasMatch(digits)) {
       return false;
@@ -47,6 +55,7 @@ class FombokJpCorporateNumber {
 
   /// Formats a corporate number as thirteen digits. The National Tax Agency
   /// publishes it without separators; the invoice form prefixes `T`.
+  /// Formats a valid Japanese corporate number in the canonical display form.
   static String format(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     return digits;
@@ -58,15 +67,19 @@ class FombokJpCorporateNumber {
     return digits.length > 13 ? digits.substring(0, 13) : digits;
   }
 
+  /// Whether [other] is a FombokJpCorporateNumber with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokJpCorporateNumber && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

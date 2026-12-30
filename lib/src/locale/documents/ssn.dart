@@ -16,6 +16,7 @@ class FombokSsn {
   /// Canonical value: nine digits.
   final String value;
 
+  /// Official source of the SSN rule.
   static const String source =
       'Social Security Administration (SSA), Social Security Number '
       'randomization and invalid SSN exclusions';
@@ -41,6 +42,8 @@ class FombokSsn {
     '987654329',
   };
 
+  /// Parses [input] accepting the formatted or the raw form, or returns null
+  /// when the value is not a valid SSN.
   static FombokSsn? tryParse(String input) {
     final digits = DocumentUtils.digitsOnly(input);
     if (!isValidDigits(digits)) {
@@ -49,9 +52,14 @@ class FombokSsn {
     return FombokSsn._(digits);
   }
 
+  /// Whether [input] is a valid SSN.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidDigits(DocumentUtils.digitsOnly(input));
 
+  /// Whether the already normalised [digits] is a valid SSN.
   static bool isValidDigits(String digits) {
     if (!RegExp(r'^\d{9}$').hasMatch(digits)) {
       return false;
@@ -87,15 +95,19 @@ class FombokSsn {
     return DocumentUtils.applyMask(clipped, '000-00-0000');
   }
 
+  /// Whether [other] is a FombokSsn with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokSsn && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

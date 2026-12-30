@@ -11,12 +11,15 @@ class FombokNie {
   /// Canonical value: prefix plus seven digits plus the control letter.
   final String value;
 
+  /// Official source of the NIE rule.
   static const String source =
       'Ministerio del Interior (Spain), Orden INT/2058/2007, NIE control '
       'letter (modulo 23)';
 
   static const String _letters = 'TRWAGMYFPDXBNJZSQVHLCKE';
 
+  /// Parses [input] accepting the formatted or the raw form, or returns null
+  /// when the value is not a valid NIE.
   static FombokNie? tryParse(String input) {
     final normalised = DocumentUtils.alnumUpper(input);
     if (!isValidNormalised(normalised)) {
@@ -25,9 +28,14 @@ class FombokNie {
     return FombokNie._(normalised);
   }
 
+  /// Whether [input] is a valid NIE.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidNormalised(DocumentUtils.alnumUpper(input));
 
+  /// Whether the already normalised [value] is a valid NIE.
   static bool isValidNormalised(String value) {
     if (!RegExp(r'^[XYZ]\d{7}[A-Z]$').hasMatch(value)) {
       return false;
@@ -81,15 +89,19 @@ class FombokNie {
     return '$prefix$digits';
   }
 
+  /// Whether [other] is a FombokNie with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokNie && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

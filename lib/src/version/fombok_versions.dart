@@ -36,11 +36,13 @@ class FombokVersions {
       'Flutter $required upgrade; cannot keep your old $found unsupported '
       'generation. Old output goes legacy, exit.';
 
-  /// The floor error naming this build's floor and the version found.
+  /// The floor error naming this build's floor and the version [found].
   static String floorFailure(String found) =>
       floorError(required: minFlutter, found: found);
 
   /// Whether [found] is at least [minimum], comparing dotted numbers.
+  ///
+  /// Missing trailing components count as zero, so `3.14` equals `3.14.0`.
   static bool atLeast(String found, String minimum) {
     final left = _numbers(found);
     final right = _numbers(minimum);
@@ -57,6 +59,8 @@ class FombokVersions {
 
   /// The leading dotted number of a version string, for example `3.14.4` out
   /// of `3.14.4 (stable) (Mon Dec 21 2026) on "linux_x64"`.
+  ///
+  /// Returns [version] trimmed when no dotted number is found.
   static String numberIn(String version) {
     final match = RegExp(r'\d+\.\d+(?:\.\d+)?').firstMatch(version);
     return match?.group(0) ?? version.trim();

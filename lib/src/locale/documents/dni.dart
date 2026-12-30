@@ -11,12 +11,15 @@ class FombokDni {
   /// Canonical value: eight digits plus the uppercase control letter.
   final String value;
 
+  /// Official source of the DNI rule.
   static const String source =
       'Ministerio del Interior (Spain), Orden INT/2058/2007, DNI control '
       'letter (modulo 23)';
 
   static const String _letters = 'TRWAGMYFPDXBNJZSQVHLCKE';
 
+  /// Parses [input] accepting the formatted or the raw form, or returns null
+  /// when the value is not a valid DNI.
   static FombokDni? tryParse(String input) {
     final normalised = DocumentUtils.alnumUpper(input);
     if (!isValidNormalised(normalised)) {
@@ -25,9 +28,14 @@ class FombokDni {
     return FombokDni._(normalised);
   }
 
+  /// Whether [input] is a valid DNI.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidNormalised(DocumentUtils.alnumUpper(input));
 
+  /// Whether the already normalised [value] is a valid DNI.
   static bool isValidNormalised(String value) {
     if (!RegExp(r'^\d{8}[A-Z]$').hasMatch(value)) {
       return false;
@@ -65,15 +73,19 @@ class FombokDni {
     return digits;
   }
 
+  /// Whether [other] is a FombokDni with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokDni && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

@@ -38,10 +38,13 @@ abstract final class FombokServerErrors {
     _notify();
   }
 
-  /// Same as [setFrom] for a field that carries more than one message.
+  /// Replaces the back-end messages of [modelKey] with several messages per
+  /// field.
   ///
-  /// Multiple messages of one field are joined with a line break, the shape
-  /// Flutter renders below the input.
+  /// [errorsByField] maps a field name to its messages; multiple messages of
+  /// one field are joined with a line break, the shape Flutter renders below
+  /// the input. Empty messages and field names with a dot are ignored, and
+  /// previous messages of [modelKey] are dropped first.
   static void setMessages(
     String modelKey,
     Map<String, Iterable<String>> errorsByField,
@@ -87,14 +90,16 @@ abstract final class FombokServerErrors {
   static bool hasMessage(String modelKey, String field) =>
       _messages.containsKey('$modelKey.$field');
 
-  /// Removes the message of one field, for example when the user edits it.
+  /// Removes the message of [modelKey] and [field], for example when the user
+  /// edits it. Notifies listeners only when a message was present.
   static void clearField(String modelKey, String field) {
     if (_messages.remove('$modelKey.$field') != null) {
       _notify();
     }
   }
 
-  /// Removes every message of [modelKey].
+  /// Removes every message of [modelKey]. Notifies listeners only when at
+  /// least one message was present.
   static void clearModel(String modelKey) {
     final prefix = '$modelKey.';
     final before = _messages.length;
@@ -104,7 +109,7 @@ abstract final class FombokServerErrors {
     }
   }
 
-  /// Removes every stored message.
+  /// Removes every stored message across every model.
   static void clear() {
     if (_messages.isEmpty) {
       return;

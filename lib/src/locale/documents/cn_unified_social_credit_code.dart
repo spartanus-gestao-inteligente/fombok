@@ -14,6 +14,7 @@ class FombokCnUnifiedSocialCreditCode {
   /// Canonical value: 18 uppercase characters.
   final String value;
 
+  /// Official source of the Chinese unified social credit code rule.
   static const String source =
       'GB 32100-2015, 法人和其他组织统一社会信用代码编码规则 (State '
       'Administration for Market Regulation)';
@@ -39,6 +40,8 @@ class FombokCnUnifiedSocialCreditCode {
     28,
   ];
 
+  /// Parses [input] accepting the formatted or the raw form, or returns null
+  /// when the value is not a valid Chinese unified social credit code.
   static FombokCnUnifiedSocialCreditCode? tryParse(String input) {
     final normalised = DocumentUtils.alnumUpper(input);
     if (!isValidNormalised(normalised)) {
@@ -47,9 +50,14 @@ class FombokCnUnifiedSocialCreditCode {
     return FombokCnUnifiedSocialCreditCode._(normalised);
   }
 
+  /// Whether [input] is a valid Chinese unified social credit code.
+  ///
+  /// The text is normalised before the check, so formatted and raw forms are
+  /// both accepted.
   static bool isValid(String input) =>
       isValidNormalised(DocumentUtils.alnumUpper(input));
 
+  /// Whether the already normalised [value] is a valid Chinese unified social credit code.
   static bool isValidNormalised(String value) {
     if (value.length != 18) {
       return false;
@@ -88,15 +96,19 @@ class FombokCnUnifiedSocialCreditCode {
     return normalised.length > 18 ? normalised.substring(0, 18) : normalised;
   }
 
+  /// Whether [other] is a FombokCnUnifiedSocialCreditCode with the same canonical value.
   @override
   bool operator ==(Object other) =>
       other is FombokCnUnifiedSocialCreditCode && other.value == value;
 
+  /// Hash of the canonical value.
   @override
   int get hashCode => value.hashCode;
 
+  /// Same text as [value].
   @override
   String toString() => value;
 
+  /// The canonical value formatted with the mask of the type.
   String get formatted => format(value);
 }

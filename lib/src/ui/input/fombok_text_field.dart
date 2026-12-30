@@ -22,7 +22,7 @@ import 'package:fombok/src/field/fombok_server_errors.dart';
 
 /// When the validation error of a [FombokTextField] fires (decision 0067).
 enum FombokValidateKey {
-  /// Validates on the form submit, the Flutter default (default).
+  /// Validates on the form submit, the Flutter default.
   submit,
 
   /// Validates when the field loses focus.
@@ -50,6 +50,11 @@ enum FombokTypeError {
 
 /// The value of a [FombokTextField] after an edit.
 class FombokFieldValue {
+  /// Creates the value snapshot delivered to `onChanged`.
+  ///
+  /// [text] is the masked text, [parsed] the canonical wire value (null while
+  /// the text is incomplete) and [violations] the violation codes of the
+  /// current text.
   const FombokFieldValue({
     required this.text,
     required this.parsed,
@@ -71,13 +76,22 @@ class FombokFieldValue {
 }
 
 /// Formats the text as the user types with the mask of the descriptor.
+///
+/// The formatter applies [FombokFieldDescriptor.formatInput] and keeps the
+/// cursor after the same number of significant characters it had before the
+/// edit, so typing in the middle of the field does not jump the cursor.
 class FombokFieldInputFormatter extends TextInputFormatter {
+  /// Creates the formatter backed by [descriptor].
   const FombokFieldInputFormatter(this.descriptor);
 
+  /// Descriptor whose input formatter masks the text.
   final FombokFieldDescriptor descriptor;
 
   static final RegExp _significant = RegExp(r'[0-9A-Za-z]');
 
+  /// Applies the mask of the descriptor to [newValue] and returns the updated
+  /// editing value with the cursor placed after the same significant
+  /// characters.
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
@@ -119,6 +133,10 @@ class FombokFieldInputFormatter extends TextInputFormatter {
 }
 
 /// The keyboard suited to the type of [descriptor].
+///
+/// [descriptor] is the field descriptor; returns the `TextInputType` the
+/// widget uses as `keyboardType`: email for email, phone for phone, number
+/// for money and numeric documents, text for the types that accept letters.
 TextInputType fombokKeyboardTypeFor(FombokFieldDescriptor descriptor) {
   return switch (descriptor.type) {
     FombokFieldType.email => TextInputType.emailAddress,
@@ -148,7 +166,39 @@ TextInputType fombokKeyboardTypeFor(FombokFieldDescriptor descriptor) {
 /// that brings the mask, the parser, the output formatter, the locale and the
 /// validation of the model annotation. The public surface carries no
 /// descriptor and no locale: both come from the model.
+///
+/// The widget has no label of its own (decision 0070): the caller places a
+/// normal Flutter `Text` above the field. The placeholder comes from the
+/// generated descriptor ([FombokFieldDescriptor.resolvedPlaceholder]) unless
+/// [placeholder] overrides it.
+///
+/// ```dart
+/// Column(
+///   crossAxisAlignment: CrossAxisAlignment.start,
+///   children: [
+///     const Text('Phone'),
+///     FombokTextField(
+///       modelKey: 'UserRequest',
+///       field: 'phone',
+///       controller: phoneController,
+///       validateKey: FombokValidateKey.submit,
+///       typeError: FombokTypeError.invalid,
+///     ),
+///   ],
+/// )
+/// ```
 class FombokTextField extends StatefulWidget {
+  /// Creates the field for the model field named by [modelKey] and [field].
+  ///
+  /// [modelKey] and [field] resolve the generated descriptor from
+  /// [FombokFieldDescriptorRegistry]. [controller] is optional; when omitted
+  /// the widget owns its controller and starts from [initialValue] formatted
+  /// with the descriptor. [placeholder] overrides the default hint of the
+  /// descriptor (decision 0070). [validateKey] chooses when validation fires
+  /// and [typeError] what category of error is reported (decision 0067).
+  /// [onChanged] receives a [FombokFieldValue] on every edit and [onSaved] is
+  /// called by the enclosing form with the masked text. [enabled] disables
+  /// the field when false.
   const FombokTextField({
     super.key,
     required this.modelKey,
@@ -174,8 +224,12 @@ class FombokTextField extends StatefulWidget {
   final TextEditingController? controller;
 
   /// Existing value shown formatted with the output formatter of the type.
+  ///
+  /// Only used when the widget owns its controller; an external [controller]
+  /// keeps its own text.
   final Object? initialValue;
 
+  /// Whether the field accepts input and focus. True by default.
   final bool enabled;
 
   /// When the validation error fires (decision 0067).
@@ -192,11 +246,14 @@ class FombokTextField extends StatefulWidget {
 
   /// Called on every edit with the masked text, the parsed value and the
   /// violations of the current text.
+  ///
+  /// Editing the field also clears the stored server message of this field.
   final ValueChanged<FombokFieldValue>? onChanged;
 
   /// Called by the enclosing form on save with the masked text.
   final FormFieldSetter<String>? onSaved;
 
+  /// Creates the state of the field.
   @override
   State<FombokTextField> createState() => _FombokTextFieldState();
 }

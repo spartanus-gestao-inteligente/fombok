@@ -11,7 +11,15 @@ import 'fombok_field_descriptor.dart';
 
 /// Thrown when the input widget asks for a field descriptor that no generated
 /// library registered.
+///
+/// Carries the model and field names requested and the keys currently in the
+/// registry, so the message explains what is missing and how to register the
+/// generated descriptors.
 class FombokFieldDescriptorNotFoundException implements Exception {
+  /// Creates the exception for the missing [modelKey] and [field].
+  ///
+  /// [registeredKeys] is the snapshot of the keys present in the registry at
+  /// the time of the failure, used to build the hint of [message].
   const FombokFieldDescriptorNotFoundException({
     required this.modelKey,
     required this.field,
@@ -27,7 +35,8 @@ class FombokFieldDescriptorNotFoundException implements Exception {
   /// Keys currently present in the registry, used to explain the failure.
   final List<String> registeredKeys;
 
-  /// Readable message naming the model and the field.
+  /// Readable message naming the model and the field and explaining how to
+  /// register the generated descriptors.
   String get message {
     final available = registeredKeys.where(
       (key) => key.startsWith('$modelKey.'),
@@ -45,11 +54,16 @@ class FombokFieldDescriptorNotFoundException implements Exception {
         'the model class and field.';
   }
 
+  /// Prefixes [message] with the exception name.
   @override
   String toString() => 'FombokFieldDescriptorNotFoundException: $message';
 }
 
 /// Registry of the generated [FombokFieldDescriptor]s by `Model.field` key.
+///
+/// The generated `fombok_registry.dart` registers the descriptors through
+/// `fombokRegisterFieldDescriptors()`; `FombokTextField` resolves each field
+/// through [resolve].
 abstract final class FombokFieldDescriptorRegistry {
   static final Map<String, FombokFieldDescriptor> _descriptors =
       <String, FombokFieldDescriptor>{};
@@ -66,6 +80,7 @@ abstract final class FombokFieldDescriptorRegistry {
 
   /// Returns the descriptor of [modelKey] and [field].
   ///
+  /// [modelKey] is the `@FombokModel` class name and [field] the field name.
   /// Throws [FombokFieldDescriptorNotFoundException] naming the model and the
   /// field when the generated code did not register it.
   static FombokFieldDescriptor resolve(String modelKey, String field) {
