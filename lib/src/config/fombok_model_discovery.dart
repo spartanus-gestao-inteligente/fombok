@@ -47,8 +47,7 @@ class FombokProjectConfig {
   /// default entry.
   FombokClassEntry entryFor(String path) {
     final normalised = FombokConfig.normalisePath(path);
-    return config.entryFor(normalised) ??
-        FombokClassEntry(path: normalised);
+    return config.entryFor(normalised) ?? FombokClassEntry(path: normalised);
   }
 }
 
@@ -141,10 +140,17 @@ class FombokModelDiscovery {
     return found;
   }
 
-  /// Whether [source] declares at least one eligible model or API client.
+  /// Whether [source] declares at least one eligible model, public enum or
+  /// API client.
   static bool isEligibleSource(String source) {
     final result = parseString(content: source, throwIfDiagnostics: false);
     for (final declaration in result.unit.declarations) {
+      if (declaration is EnumDeclaration) {
+        if (!declaration.namePart.typeName.lexeme.startsWith('_')) {
+          return true;
+        }
+        continue;
+      }
       if (declaration is! ClassDeclaration) {
         continue;
       }
@@ -233,12 +239,7 @@ class FombokModelDiscovery {
   }
 
   static bool _isUiType(String rawType) {
-    final name = rawType
-        .split('<')
-        .first
-        .split('.')
-        .last
-        .trim();
+    final name = rawType.split('<').first.split('.').last.trim();
     if (name == 'Widget' ||
         name == 'State' ||
         name == 'ChangeNotifier' ||

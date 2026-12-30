@@ -75,7 +75,8 @@ to each consumer by `fombok start -g`.
 ## Generation flow
 
 1. `fombok.yaml` is the single source of truth. Under decision 0060 every
-   eligible model under `lib/` is discovered automatically; `exclude` removes
+   eligible model under `lib/`, including a file that declares a public enum
+   (even an enum-only file), is discovered automatically; `exclude` removes
    files or folders and `classes` only carries optional per file overrides.
 2. `FombokSourceBuilder` reads `fombok.yaml` and discovers the eligible models
    when the build script loads, declares one input and one output per enabled
@@ -110,5 +111,6 @@ editor hiding), 0035 (field descriptors), 0039 (registry), 0040 (vendoring and
 layering), 0041 (enum codec), 0042 (money, date and page), 0052 (Dio conflict
 modes), 0055 (two entrypoints), 0054 and 0059 (runtime floor enforcement
 and pubspec compatibility window), 0056 (consumer build toolchain), 0057
-(security review before Grace) and 0060 (automatic model discovery, exclude
-list and removal of the replaced builders).
+(security review before Grace), 0060 (automatic model discovery, exclude
+list and removal of the replaced builders) and 0061 (source reference cleanup
+on install).

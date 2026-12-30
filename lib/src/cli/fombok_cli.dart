@@ -5,6 +5,7 @@ import 'package:fombok/src/cli/build_yaml_merger.dart';
 import 'package:fombok/src/cli/editor_visibility.dart';
 import 'package:fombok/src/cli/generated_artifact_cleaner.dart';
 import 'package:fombok/src/cli/pubspec_editor.dart';
+import 'package:fombok/src/cli/source_reference_cleaner.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
@@ -143,14 +144,13 @@ Usage:
     final hasFombok = editor.allPackages.contains(fombokPackageName);
 
     if (present.isNotEmpty) {
-      _out
-        ..writeln(
-          '$_yellow'
-          'Fombok replaces ${present.join(', ')}: Fombok ships its own copies '
-          'of dart_mappable, retrofit and dio plus their builders, so they '
-          'cannot stay in the project and will be removed.'
-          '$_reset',
-        );
+      _out..writeln(
+        '$_yellow'
+        'Fombok replaces ${present.join(', ')}: Fombok ships its own copies '
+        'of dart_mappable, retrofit and dio plus their builders, so they '
+        'cannot stay in the project and will be removed.'
+        '$_reset',
+      );
       final offending = _filesImporting(present);
       if (offending.isNotEmpty) {
         _out.writeln(
@@ -196,6 +196,33 @@ Usage:
       } else {
         _out.writeln('No part directive had to be cleaned.');
       }
+      final sourceCleanup = FombokSourceCleaner.clean(
+        projectRoot,
+        removedPackages: present.toSet(),
+      );
+      if (sourceCleanup.cleanedFiles.isNotEmpty) {
+        _out.writeln(
+          'Cleaned source references in '
+          '${sourceCleanup.cleanedFiles.length} file(s):',
+        );
+        for (final entry in sourceCleanup.cleanedFiles.entries) {
+          _out.writeln('  ${entry.key}: ${entry.value.join(', ')}');
+        }
+      } else {
+        _out.writeln(
+          'No source references to the removed libraries needed cleanup.',
+        );
+      }
+      if (sourceCleanup.manualDioFiles.isNotEmpty) {
+        _out.writeln(
+          'Manual migration needed (files that still import package:dio):',
+        );
+        for (final path in sourceCleanup.manualDioFiles) {
+          _out.writeln('  $path');
+        }
+      } else {
+        _out.writeln('No file needs manual migration.');
+      }
     } else if (!hasFombok) {
       final edit = editor.replaceWithFombok(
         names: const [],
@@ -238,9 +265,8 @@ Usage:
     // the install guarantees it in dev_dependencies without touching the
     // entries the developer already wrote.
     final pubspecText = pubspec.readAsStringSync();
-    final withBuildRunner = PubspecEditor.parse(
-      pubspecText,
-    ).ensureDevDependency('build_runner', '^2.17.1');
+    final withBuildRunner = PubspecEditor.parse(pubspecText)
+        .ensureDevDependency('build_runner', '^2.17.1');
     if (withBuildRunner.changed) {
       pubspec.writeAsStringSync(withBuildRunner.content);
       _out.writeln('Added build_runner to dev_dependencies.');
@@ -309,9 +335,8 @@ Usage:
     final pubspec = File(p.join(projectRoot.path, 'pubspec.yaml'));
     final hasFombok =
         pubspec.existsSync() &&
-        PubspecEditor.parse(
-          pubspec.readAsStringSync(),
-        ).allPackages.contains(fombokPackageName);
+        PubspecEditor.parse(pubspec.readAsStringSync()).allPackages
+            .contains(fombokPackageName);
     if (!FombokConfigFile.exists(projectRoot) || !hasFombok) {
       _err.writeln(
         'This project is not installed with Fombok yet. Run '
@@ -365,13 +390,12 @@ Usage:
       }
     }
     for (final conflict in resolved.excludedConflicts) {
-      _out
-        ..writeln(
-          '$_yellow'
-          '$conflict is listed in classes and also in exclude. Exclude wins, '
-          'so the file is not generated.'
-          '$_reset',
-        );
+      _out..writeln(
+        '$_yellow'
+        '$conflict is listed in classes and also in exclude. Exclude wins, '
+        'so the file is not generated.'
+        '$_reset',
+      );
     }
   }
 
@@ -389,9 +413,7 @@ Usage:
     );
     _out.writeln('Vendored libraries in this build:');
     for (final library in fombokVendoredLibraries) {
-      _out.writeln(
-        '  ${library.name} ${library.version} (${library.license})',
-      );
+      _out.writeln('  ${library.name} ${library.version} (${library.license})');
     }
     // Decision 0045: move fombok to the newest compatible version and report
     // what moved. Idempotent: with nothing newer it reports no change.
@@ -431,10 +453,11 @@ Usage:
   /// number when [left] is newer than [right], zero when equal and a negative
   /// number when older.
   static int _compareVersions(String left, String right) {
-    List<int> numbers(String value) => FombokVersions.numberIn(value)
-        .split('.')
-        .map((part) => int.tryParse(part) ?? 0)
-        .toList(growable: false);
+    List<int> numbers(String value) =>
+        FombokVersions.numberIn(value)
+            .split('.')
+            .map((part) => int.tryParse(part) ?? 0)
+            .toList(growable: false);
     final a = numbers(left);
     final b = numbers(right);
     final length = a.length > b.length ? a.length : b.length;
@@ -453,9 +476,8 @@ Usage:
     if (!pubspec.existsSync()) {
       return false;
     }
-    return PubspecEditor.parse(
-      pubspec.readAsStringSync(),
-    ).allPackages.contains(fombokPackageName);
+    return PubspecEditor.parse(pubspec.readAsStringSync()).allPackages
+        .contains(fombokPackageName);
   }
 
   /// Whether the generated folder is missing or older than fombok.yaml or an
@@ -559,10 +581,9 @@ Usage:
         for (final package in packages) {
           if (text.contains("package:$package/")) {
             found.add(
-              p.relative(entity.path, from: projectRoot.path).replaceAll(
-                '\\',
-                '/',
-              ),
+              p
+                  .relative(entity.path, from: projectRoot.path)
+                  .replaceAll('\\', '/'),
             );
             break;
           }

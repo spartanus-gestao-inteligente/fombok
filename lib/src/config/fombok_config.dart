@@ -30,8 +30,8 @@ enum FombokCaseStyle {
 }
 
 /// One optional entry of the `classes` list: per file overrides (decision
-/// 0060). Listing a file here also opts a source that discovery skips, such
-/// as a standalone enum only file, into generation.
+/// 0060). Enum-only files are discovered automatically now, so an entry here
+/// only changes caseStyle, override or serializers for a file.
 class FombokClassEntry {
   const FombokClassEntry({
     required this.path,

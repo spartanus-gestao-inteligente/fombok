@@ -13,9 +13,10 @@ const String fombokConfigTemplate = '''
 # fombok.yaml: Fombok configuration.
 #
 # Fombok generates code automatically for every eligible model under lib/:
-# a public concrete class with a public constructor and public fields, not a
-# Widget, State, ChangeNotifier, mixin or extension, plus every file that
-# declares a public class marked with @RestApi.
+# a public concrete class with a public constructor and public fields, a public
+# enum (including a file that holds only enums), or a file that declares a
+# public class marked with @RestApi. Widgets, States, ChangeNotifiers, mixins,
+# extensions and private declarations are skipped.
 #
 # Generated folders and generated files (*.g.dart, *.freezed.dart,
 # *.generated.dart, *.mocks.dart) are skipped.
@@ -32,8 +33,8 @@ exclude:
   #   - lib/widgets
 
 classes:
-  # Optional per file overrides. An entry also opts a file in explicitly,
-  # for example a file that carries only enums.
+  # Optional per file overrides. Enum files are discovered automatically, so
+  # an entry here is only needed to change caseStyle, override or serializers.
   # Example:
   #   - path: lib/features/user_model.dart
   #     caseStyle: camel       # upperSnake | lowerSnake | camel | asIs

@@ -92,12 +92,17 @@ generated_files_visible: false
 An eligible model is a public, concrete class with a public generative
 constructor and public fields that is not a Widget, State, ChangeNotifier,
 mixin or extension (abstract, sealed and interface classes are skipped). A
+file that declares a public enum is eligible too, including a file that holds
+only enums such as `lib/models/user_status.dart`; its codec (UPPER_SNAKE wire
+value, tolerant read and `fombokUnknown` fallback) is generated automatically
+without a `classes` entry. A file with a class and an enum together generates
+both the mapper and the enum codecs, and a private enum is skipped. A
 file with a public class marked `@RestApi` is an API client and is generated
 too even though the interface is abstract. `exclude` accepts a `.dart` file or
 a folder path, and a folder excludes every file below it; `exclude` wins over
-`classes`, and the CLI reports the conflict instead of generating silently. A
-`classes` entry is optional, acts as per file override and also opts a file in
-explicitly (for example a standalone enum only file). A stale `path` in
+`classes` and the automatic discovery, and the CLI reports the conflict
+instead of generating silently. A `classes` entry is optional and acts as per
+file override (`caseStyle`, `override`, `serializers`). A stale `path` in
 `classes` is a generation error naming the exact file. `caseStyle` applies to
 class fields and defaults to `camel`, the Jackson default; enum wire values
 stay UPPER_SNAKE unless the `override` map replaces one. `override` maps an
@@ -332,8 +337,16 @@ deletes the generated artifacts left by the replaced libraries under `lib/`
 (`*.mapper.dart`, `*.freezed.dart` and the `*.g.dart` of retrofit and
 json_serializable), keeping `lib/fombok_generated` and the `.g.dart` of other
 generators, and cleans the `part` and `part of` directives that pointed to
-them, reporting the count and what was cleaned; refused, it aborts and leaves
-the project byte for byte untouched. A third
+them; it also cleans the sources under `lib/` (decision 0061): removes the
+`package:dart_mappable` imports, the `@MappableClass`, `@MappableEnum` and
+`@MappableValue` annotations and the `with XMappable` mixins (keeping other
+mixins), replaces the `package:retrofit` import with
+`package:fombok/fombok.dart` and removes the `parser: Parser.DartMappable`
+argument of `@RestApi`. Files that still import `package:dio` are not
+rewritten automatically: they are listed at the end as manual migration
+needed, because Fombok does not export Dio. The CLI reports the cleaned
+files, what changed in each, and the manual list; refused, it aborts and
+leaves the project byte for byte untouched. A third
 party package that depends on `dio` cannot be satisfied by removal alone;
 that corner is documented and measured separately.
 

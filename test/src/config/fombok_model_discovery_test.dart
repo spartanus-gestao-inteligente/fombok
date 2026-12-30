@@ -62,12 +62,52 @@ abstract class UserApi {
       );
     });
 
+    test('a file with only a public enum is eligible', () {
+      expect(
+        FombokModelDiscovery.isEligibleSource(
+          'enum Status { active, fombokUnknown }',
+        ),
+        isTrue,
+      );
+      expect(
+        FombokModelDiscovery.isEligibleSource(
+          'enum _Hidden { active, fombokUnknown }',
+        ),
+        isFalse,
+      );
+    });
+
+    test('a file with a class and a public enum is eligible', () {
+      expect(
+        FombokModelDiscovery.isEligibleSource('''
+enum Status { active, fombokUnknown }
+
+class User {
+  User({required this.name});
+  final String name;
+  Status status = Status.active;
+}
+'''),
+        isTrue,
+      );
+      expect(
+        FombokModelDiscovery.isEligibleSource('''
+enum _Hidden { active }
+
+class HiddenByPrivateEnum {
+  HiddenByPrivateEnum({required this.id});
+  final int id;
+}
+'''),
+        isTrue,
+        reason: 'The public class makes the file eligible even with a private enum.',
+      );
+    });
+
     test('widgets, State, ChangeNotifier, mixins and extensions are skipped', () {
       final notModels = <String, String>{
-        'stateless widget':
-            'class CardView extends StatelessWidget { const CardView(); final String title = ""; }',
-        'stateful widget':
-            'class PageView extends StatefulWidget { const PageView(); final int count = 0; }',
+        'stateless widget': 'class CardView extends StatelessWidget { const CardView(); final String title = ""; }',
+        'stateful widget': 'class PageView extends StatefulWidget { const PageView(); final int count = 0; }',
         'State':
             'class _PageState extends State<PageView> { final int count = 0; }',
         'public State':
@@ -75,23 +115,19 @@ abstract class UserApi {
         'ChangeNotifier':
             'class Cart extends ChangeNotifier { final int total = 0; }',
         'mixin': 'mixin Logging { final int level = 0; }',
-        'mixin class':
-            'mixin class Shared { final int field = 0; Shared(); }',
-        'extension': 'extension Formatting on String { int get size => length; }',
-        'abstract class':
-            'abstract class Base { Base(); final int id = 0; }',
+        'mixin class': 'mixin class Shared { final int field = 0; Shared(); }',
+        'extension':
+            'extension Formatting on String { int get size => length; }',
+        'abstract class': 'abstract class Base { Base(); final int id = 0; }',
         'interface class':
             'interface class Contract { Contract(); final int id = 0; }',
-        'sealed class':
-            'sealed class Result { Result(); final int id = 0; }',
+        'sealed class': 'sealed class Result { Result(); final int id = 0; }',
         'private class': 'class _Hidden { _Hidden(); final int id = 0; }',
         'private constructor only':
             'class Hidden { Hidden._(); final int id = 0; }',
-        'factory constructor only':
-            'class FactoryOnly { factory FactoryOnly() => FactoryOnly._(); FactoryOnly._(); final int id = 0; }',
-        'no public field':
-            'class Empty { Empty(); final int _hidden = 0; static const int x = 1; }',
-        'only enum': 'enum Status { active, fombokUnknown }',
+        'factory constructor only': 'class FactoryOnly { factory FactoryOnly() => FactoryOnly._(); FactoryOnly._(); final int id = 0; }',
+        'no public field': 'class Empty { Empty(); final int _hidden = 0; static const int x = 1; }',
+        'private enum': 'enum _Status { active, fombokUnknown }',
         'only exports': "export 'src/other.dart';",
       };
       for (final entry in notModels.entries) {
@@ -117,15 +153,52 @@ class CardView extends StatelessWidget {
       write('lib/fombok_generated/user.generated.dart', _plainModel);
       write('lib/models/user.g.dart', _plainModel);
       write('lib/models/user.freezed.dart', _plainModel);
-      final resolved = FombokModelDiscovery.resolve(
-        root,
-        const FombokConfig(),
-      );
+      final resolved = FombokModelDiscovery.resolve(root, const FombokConfig());
       expect(resolved.enabledPaths, [
         'lib/models/order.dart',
         'lib/models/user.dart',
       ]);
     });
+
+    test(
+      'discovers public enum files automatically and excludes them on request',
+      () {
+        write('lib/models/user.dart', _plainModel);
+        write(
+          'lib/models/status.dart',
+          'enum Status { active, fombokUnknown }',
+        );
+        write('lib/models/role.dart', 'enum Role { admin, fombokUnknown }');
+        write('lib/models/private_status.dart', 'enum _Status { active }');
+        write(
+          'lib/models/mixed.dart',
+          'enum MixedStatus { active, fombokUnknown }\n$_plainModel',
+        );
+        final withoutExclude = FombokModelDiscovery.resolve(
+          root,
+          const FombokConfig(),
+        );
+        expect(withoutExclude.enabledPaths, [
+          'lib/models/mixed.dart',
+          'lib/models/role.dart',
+          'lib/models/status.dart',
+          'lib/models/user.dart',
+        ]);
+        final withExclude = FombokModelDiscovery.resolve(
+          root,
+          FombokConfigParser.parse('''
+version: 1
+exclude:
+  - lib/models/role.dart
+'''),
+        );
+        expect(withExclude.enabledPaths, [
+          'lib/models/mixed.dart',
+          'lib/models/status.dart',
+          'lib/models/user.dart',
+        ]);
+      },
+    );
 
     test('exclude accepts files and folders', () {
       write('lib/models/user.dart', _plainModel);
@@ -142,7 +215,7 @@ exclude:
       expect(resolved.missingEntries, isEmpty);
     });
 
-    test('a classes entry is an override and an explicit opt-in', () {
+    test('a classes entry overrides an auto-discovered enum file', () {
       write('lib/models/user.dart', _plainModel);
       write('lib/models/status.dart', 'enum Status { active, fombokUnknown }');
       final config = FombokConfigParser.parse('''

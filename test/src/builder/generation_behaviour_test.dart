@@ -468,7 +468,6 @@ void main() {
   _extraTests();
 }
 
-
 const String parametrizedModel = '''
 import 'package:fombok/fombok.dart';
 
@@ -522,29 +521,85 @@ void _extraTests() {
   setUp(() {
     project.restoreConfig();
     project.delete('lib/example/contact_model.dart');
+    project.delete('lib/example/status_only.dart');
+    project.delete('lib/example/body_client.dart');
   });
 
-  test('field override, money hook and attribute wrappers are generated', () async {
-    project.write('lib/example/contact_model.dart', parametrizedModel);
-    project.writeConfig(
-      entries: const <IsolatedClassEntry>[
-        IsolatedClassEntry(
-          path: 'lib/example/contact_model.dart',
-          override: <String, String>{'email': 'emailAddress'},
-        ),
-      ],
-    );
-    final result = await project.generate();
-    expect(result.succeeded, isTrue, reason: result.describe);
-    final code = project.generatedText('example__contact_model.generated.dart');
-    expect(code, contains("key: r'emailAddress'"));
-    expect(code, contains("const FombokMoneyHook(currency: 'USD')"));
-    expect(code, contains("locale: 'en'"));
-    expect(code, contains("currency: 'USD'"));
-    expect(code, contains("pattern: 'MM/dd/yyyy'"));
-    expect(code, contains('FombokSsnRule'));
-    expect(code, contains('FombokPostalCodeRule'));
-  }, timeout: generationTestTimeout);
+  test(
+    'field override, money hook and attribute wrappers are generated',
+    () async {
+      project.write('lib/example/contact_model.dart', parametrizedModel);
+      project.writeConfig(
+        entries: const <IsolatedClassEntry>[
+          IsolatedClassEntry(
+            path: 'lib/example/contact_model.dart',
+            override: <String, String>{'email': 'emailAddress'},
+          ),
+        ],
+      );
+      final result = await project.generate();
+      expect(result.succeeded, isTrue, reason: result.describe);
+      final code = project.generatedText(
+        'example__contact_model.generated.dart',
+      );
+      expect(code, contains("key: r'emailAddress'"));
+      expect(code, contains("const FombokMoneyHook(currency: 'USD')"));
+      expect(code, contains("locale: 'en'"));
+      expect(code, contains("currency: 'USD'"));
+      expect(code, contains("pattern: 'MM/dd/yyyy'"));
+      expect(code, contains('FombokSsnRule'));
+      expect(code, contains('FombokPostalCodeRule'));
+    },
+    timeout: generationTestTimeout,
+  );
+
+  test(
+    'an enum-only file is discovered automatically and gets its codec',
+    () async {
+      project.write(
+        'lib/example/status_only.dart',
+        'enum StatusOnly { active, pendingPayment, fombokUnknown }\n',
+      );
+      project.writeConfig(entries: const <IsolatedClassEntry>[]);
+      final result = await project.generate();
+      expect(result.succeeded, isTrue, reason: result.describe);
+      expect(
+        project.hasGenerated('example__status_only.generated.dart'),
+        isTrue,
+        reason:
+            'A file that only declares a public enum must be generated '
+            'without a classes entry (decision 0060).',
+      );
+      final code = project.generatedText('example__status_only.generated.dart');
+      expect(code, contains('class ExampleStatusOnlyStatusOnlyFombokCodec'));
+      expect(code, contains("'PENDING_PAYMENT': StatusOnly.pendingPayment"));
+      expect(code, contains('unknown: StatusOnly.fombokUnknown'));
+    },
+    timeout: generationTestTimeout,
+  );
+
+  test(
+    'a mapped model body is routed through the generated toMap extension',
+    () async {
+      project.write('lib/example/body_client.dart', '''
+import 'package:fombok/fombok.dart';
+
+import 'user_model.dart';
+
+@RestApi()
+abstract class BodyApi {
+  @POST('/users')
+  Future<User> create(@Body() User body);
+}
+''');
+      project.writeConfig(entries: const <IsolatedClassEntry>[]);
+      final result = await project.generate();
+      expect(result.succeeded, isTrue, reason: result.describe);
+      final code = project.generatedText('example__body_client.generated.dart');
+      expect(code, contains('final _data = body.toMap();'));
+    },
+    timeout: generationTestTimeout,
+  );
 
   test('generate.client false writes no client implementation', () async {
     project.write('fombok.yaml', '''

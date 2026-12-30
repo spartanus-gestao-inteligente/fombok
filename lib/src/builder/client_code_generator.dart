@@ -9,6 +9,7 @@ library;
 
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:build/build.dart';
 import 'package:fombok/src/vendor/retrofit/http.dart' as retrofit_http;
 import 'package:fombok/src/vendor/retrofit_generator/src/generator.dart';
@@ -20,7 +21,10 @@ import 'fombok_generation_exception.dart';
 class FombokClientCodeGenerator {
   const FombokClientCodeGenerator();
 
-  static final TypeChecker _restApi = TypeChecker.typeNamed(retrofit_http.RestApi);
+  static final TypeChecker _restApi = TypeChecker.typeNamed(
+    retrofit_http.RestApi,
+  );
+  static final TypeChecker _body = TypeChecker.typeNamed(retrofit_http.Body);
 
   /// Whether [library] declares a public class marked with `@RestApi`.
   ///
@@ -72,9 +76,61 @@ class FombokClientCodeGenerator {
         buildStep,
       );
       generated = _internalDioConstructor(generated, className);
+      generated = _routeBodySerializationToMapper(
+        generated,
+        client,
+        mappableTypes,
+      );
       output.add(generated);
     }
     return _routeModelDecodingToMapper(output.join('\n\n'), mappableTypes);
+  }
+
+  /// Retrofit expects a serialisable model to expose `toJson()`. A Fombok
+  /// model carries no generated method on the class: the generated mapper
+  /// library adds a `toMap()` extension. When the body has no `toJson`, the
+  /// upstream generator leaves the raw object in `_data`, which Dio cannot
+  /// encode. Route the request body of a mapped model through the generated
+  /// `toMap()` extension instead (decision 0061).
+  String _routeBodySerializationToMapper(
+    String code,
+    ClassElement client,
+    Set<String> mappableTypes,
+  ) {
+    final bodyParameters = <String, bool>{};
+    for (final method in client.methods) {
+      if (method.isStatic) {
+        continue;
+      }
+      for (final parameter in method.formalParameters) {
+        if (!_body.hasAnnotationOf(parameter)) {
+          continue;
+        }
+        final type = parameter.type.element;
+        final typeName = type == null ? null : type.name;
+        if (typeName == null || !mappableTypes.contains(typeName)) {
+          continue;
+        }
+        bodyParameters[parameter.name ?? ''] =
+            parameter.type.nullabilitySuffix == NullabilitySuffix.question;
+      }
+    }
+    var result = code;
+    for (final entry in bodyParameters.entries) {
+      if (entry.key.isEmpty) {
+        continue;
+      }
+      final name = RegExp.escape(entry.key);
+      final call = entry.value
+          ? '${entry.key}?.toMap()'
+          : '${entry.key}.toMap()';
+      final pattern = RegExp('(final _data = )$name;');
+      result = result.replaceAllMapped(
+        pattern,
+        (match) => '${match.group(1)}$call;',
+      );
+    }
+    return result;
   }
 
   /// Replaces the Retrofit positional-dio constructor by one that creates the

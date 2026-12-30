@@ -8,7 +8,9 @@ First complete release of Fombok.
 
 - Automatic model discovery (decision 0060): every eligible model under `lib/`
   is generated without a line in `fombok.yaml`, which now only lists what to
-  exclude, optional per file overrides and the generator switches.
+  exclude, optional per file overrides and the generator switches. Files that
+  declare a public enum, including enum-only files, are discovered and get
+  their enum codec automatically; `exclude` still wins.
 - `exclude` accepts files and folders, and `classes` is optional; the old `yes`
   key is accepted for compatibility and ignored.
 - `fombok start -g` also removes `dart_mappable_builder` and
@@ -19,6 +21,14 @@ First complete release of Fombok.
   `lib/fombok_generated` or the `.g.dart` of other generators, and cleans the
   `part` and `part of` directives that pointed to them, reporting how many
   files it removed and what it cleaned.
+- Source reference cleanup on the confirmed replacement (decision 0061): removes
+  the `dart_mappable` imports, annotations and `with XMappable` mixins, swaps
+  the `retrofit` import for `package:fombok/fombok.dart` and drops the
+  `parser: Parser.DartMappable` argument of `@RestApi`; files that still
+  import `package:dio` are reported as manual migration needed.
+- Generated clients route a mapped model request body through the generated
+  `toMap()` extension, so `@Body` works with `@RestApi()` on a model that
+  carries no `toJson()` method of its own.
 
 ### Data layer
 

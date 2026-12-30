@@ -41,7 +41,8 @@ void main() {
 
   setUp(() {
     project = Directory.systemTemp.createTempSync('fombok_cli_test');
-    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync(_projectPubspec);
+    File(p.join(project.path, 'pubspec.yaml'))
+        .writeAsStringSync(_projectPubspec);
     commands = [];
   });
 
@@ -52,7 +53,11 @@ void main() {
   test('start -g refused leaves the project byte for byte untouched', () async {
     final out = StringBuffer();
     final err = StringBuffer();
-    final code = await cli(out: out, err: err, confirm: false).run(['start', '-g']);
+    final code = await cli(
+      out: out,
+      err: err,
+      confirm: false,
+    ).run(['start', '-g']);
 
     expect(code, 1);
     expect(out.toString(), contains('will be removed'));
@@ -64,34 +69,40 @@ void main() {
     expect(commands, isEmpty);
   });
 
-  test('start -g confirmed replaces the three packages and generates', () async {
-    final out = StringBuffer();
-    final err = StringBuffer();
-    final code = await cli(out: out, err: err).run(['start', '-g']);
+  test(
+    'start -g confirmed replaces the three packages and generates',
+    () async {
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final code = await cli(out: out, err: err).run(['start', '-g']);
 
-    expect(code, 0);
-    final pubspec = File(p.join(project.path, 'pubspec.yaml')).readAsStringSync();
-    expect(pubspec, isNot(contains('dart_mappable')));
-    expect(pubspec, isNot(contains('  retrofit:')));
-    expect(pubspec, isNot(contains('  dio:')));
-    expect(pubspec, contains('  fombok: ^1.0.0'));
-    final config = File(p.join(project.path, 'fombok.yaml'));
-    expect(config.existsSync(), isTrue);
-    expect(config.readAsStringSync(), contains('version: 1'));
-    expect(commands, [
-      ['dart', 'pub', 'get'],
-      [
-        'dart',
-        'run',
-        'build_runner',
-        'build',
-        '--delete-conflicting-outputs',
-      ],
-    ]);
-  });
+      expect(code, 0);
+      final pubspec = File(p.join(project.path, 'pubspec.yaml'))
+          .readAsStringSync();
+      expect(pubspec, isNot(contains('dart_mappable')));
+      expect(pubspec, isNot(contains('  retrofit:')));
+      expect(pubspec, isNot(contains('  dio:')));
+      expect(pubspec, contains('  fombok: ^1.0.0'));
+      final config = File(p.join(project.path, 'fombok.yaml'));
+      expect(config.existsSync(), isTrue);
+      expect(config.readAsStringSync(), contains('version: 1'));
+      expect(commands, [
+        ['dart', 'pub', 'get'],
+        [
+          'dart',
+          'run',
+          'build_runner',
+          'build',
+          '--delete-conflicting-outputs',
+        ],
+      ]);
+    },
+  );
 
-  test('start -g removes the two replaced builders and keeps build_runner', () async {
-    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+  test(
+    'start -g removes the two replaced builders and keeps build_runner',
+    () async {
+      File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
 name: legacy_app
 environment:
   sdk: '>=3.13.0 <4.0.0'
@@ -111,13 +122,13 @@ dev_dependencies:
   build_runner: ^2.17.1
   lints: ^6.0.0
 ''');
-    void writeFile(String relative, String content) {
-      final file = File(p.join(project.path, relative));
-      file.parent.createSync(recursive: true);
-      file.writeAsStringSync(content);
-    }
+      void writeFile(String relative, String content) {
+        final file = File(p.join(project.path, relative));
+        file.parent.createSync(recursive: true);
+        file.writeAsStringSync(content);
+      }
 
-    writeFile('lib/models/user.dart', '''
+      writeFile('lib/models/user.dart', '''
 part 'user.g.dart';
 
 class User {
@@ -125,7 +136,7 @@ class User {
   final String id;
 }
 ''');
-    writeFile('lib/models/user.g.dart', '''
+      writeFile('lib/models/user.g.dart', '''
 part of 'user.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
@@ -136,7 +147,7 @@ class _UserClient implements User {
   final String id = '';
 }
 ''');
-    writeFile('lib/models/order.dart', '''
+      writeFile('lib/models/order.dart', '''
 part 'order.mapper.dart';
 
 class Order {
@@ -144,95 +155,238 @@ class Order {
   final String id;
 }
 ''');
-    writeFile('lib/models/order.mapper.dart', '''
+      writeFile('lib/models/order.mapper.dart', '''
 // GENERATED CODE - DO NOT MODIFY BY HAND
 part of 'order.dart';
 
 class OrderMapper extends ClassMapperBase<Order> {}
 ''');
-    writeFile('lib/models/keep.dart', '''
+      writeFile('lib/models/keep.dart', '''
 part 'keep.g.dart';
 
 class Keep {}
 ''');
-    writeFile('lib/models/keep.g.dart', '''
+      writeFile('lib/models/keep.g.dart', '''
 // GENERATED CODE - DO NOT MODIFY BY HAND
 part of 'keep.dart';
 
 class KeepTable {}
 ''');
-    writeFile('lib/models/legacy.freezed.dart', '''
+      writeFile('lib/models/legacy.freezed.dart', '''
 // GENERATED CODE - DO NOT MODIFY BY HAND
 part of 'legacy.dart';
 
 class LegacyFreezed {}
 ''');
-    writeFile('lib/fombok_generated/old.g.dart', '''
+      writeFile('lib/fombok_generated/old.g.dart', '''
 part of 'old.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 _\$OldFromJson(Map<String, dynamic> json) {}
 ''');
 
-    final out = StringBuffer();
-    final code = await cli(out: out, err: StringBuffer()).run(['start', '-g']);
-    expect(code, 0, reason: out.toString());
-    final pubspec = File(p.join(project.path, 'pubspec.yaml')).readAsStringSync();
-    expect(pubspec, isNot(contains('dart_mappable')));
-    expect(pubspec, isNot(contains('retrofit')));
-    expect(pubspec, isNot(contains('  dio:')));
-    expect(pubspec, isNot(contains('dart_mappable_builder')));
-    expect(pubspec, isNot(contains('retrofit_generator')));
-    expect(pubspec, contains('  fombok: ^1.0.0'));
-    expect(pubspec, contains('  build_runner: ^2.17.1'));
-    expect(pubspec, contains('  lints: ^6.0.0'));
-    expect(out.toString(), contains('dart_mappable_builder'));
-    expect(out.toString(), contains('retrofit_generator'));
+      final out = StringBuffer();
+      final code = await cli(
+        out: out,
+        err: StringBuffer(),
+      ).run(['start', '-g']);
+      expect(code, 0, reason: out.toString());
+      final pubspec = File(p.join(project.path, 'pubspec.yaml'))
+          .readAsStringSync();
+      expect(pubspec, isNot(contains('dart_mappable')));
+      expect(pubspec, isNot(contains('retrofit')));
+      expect(pubspec, isNot(contains('  dio:')));
+      expect(pubspec, isNot(contains('dart_mappable_builder')));
+      expect(pubspec, isNot(contains('retrofit_generator')));
+      expect(pubspec, contains('  fombok: ^1.0.0'));
+      expect(pubspec, contains('  build_runner: ^2.17.1'));
+      expect(pubspec, contains('  lints: ^6.0.0'));
+      expect(out.toString(), contains('dart_mappable_builder'));
+      expect(out.toString(), contains('retrofit_generator'));
 
-    expect(File(p.join(project.path, 'lib/models/user.g.dart')).existsSync(), isFalse);
-    expect(
-      File(p.join(project.path, 'lib/models/order.mapper.dart')).existsSync(),
-      isFalse,
-    );
-    expect(
-      File(p.join(project.path, 'lib/models/legacy.freezed.dart')).existsSync(),
-      isFalse,
-    );
-    expect(
-      File(p.join(project.path, 'lib/models/keep.g.dart')).existsSync(),
-      isTrue,
-      reason: 'A .g.dart of another generator must stay.',
-    );
-    expect(
-      File(p.join(project.path, 'lib/fombok_generated/old.g.dart')).existsSync(),
-      isTrue,
-      reason: 'lib/fombok_generated is never touched.',
-    );
-    expect(
-      File(p.join(project.path, 'lib/models/user.dart')).readAsStringSync(),
-      isNot(contains("part 'user.g.dart'")),
-    );
-    expect(
-      File(p.join(project.path, 'lib/models/order.dart')).readAsStringSync(),
-      isNot(contains("part 'order.mapper.dart'")),
-    );
-    expect(
-      File(p.join(project.path, 'lib/models/keep.dart')).readAsStringSync(),
-      contains("part 'keep.g.dart'"),
-    );
-    expect(out.toString(), contains('Removed 3 generated file(s)'));
-    expect(out.toString(), contains('Cleaned part directives from 2 source file(s)'));
-  });
+      expect(
+        File(p.join(project.path, 'lib/models/user.g.dart')).existsSync(),
+        isFalse,
+      );
+      expect(
+        File(p.join(project.path, 'lib/models/order.mapper.dart')).existsSync(),
+        isFalse,
+      );
+      expect(
+        File(p.join(project.path, 'lib/models/legacy.freezed.dart'))
+            .existsSync(),
+        isFalse,
+      );
+      expect(
+        File(p.join(project.path, 'lib/models/keep.g.dart')).existsSync(),
+        isTrue,
+        reason: 'A .g.dart of another generator must stay.',
+      );
+      expect(
+        File(p.join(project.path, 'lib/fombok_generated/old.g.dart'))
+            .existsSync(),
+        isTrue,
+        reason: 'lib/fombok_generated is never touched.',
+      );
+      expect(
+        File(p.join(project.path, 'lib/models/user.dart')).readAsStringSync(),
+        isNot(contains("part 'user.g.dart'")),
+      );
+      expect(
+        File(p.join(project.path, 'lib/models/order.dart')).readAsStringSync(),
+        isNot(contains("part 'order.mapper.dart'")),
+      );
+      expect(
+        File(p.join(project.path, 'lib/models/keep.dart')).readAsStringSync(),
+        contains("part 'keep.g.dart'"),
+      );
+      expect(out.toString(), contains('Removed 3 generated file(s)'));
+      expect(
+        out.toString(),
+        contains('Cleaned part directives from 2 source file(s)'),
+      );
+    },
+  );
+
+  test(
+    'start -g cleans source references and reports Dio for manual migration',
+    () async {
+      void writeFile(String relative, String content) {
+        final file = File(p.join(project.path, relative));
+        file.parent.createSync(recursive: true);
+        file.writeAsStringSync(content);
+      }
+
+      writeFile('lib/models/user.dart', '''
+import 'package:dart_mappable/dart_mappable.dart';
+
+import 'user_role.dart';
+
+/// A user.
+@MappableClass()
+class User with UserMappable {
+  const User({required this.name});
+
+  final String name;
+}
+''');
+      writeFile('lib/models/user_role.dart', '''
+import 'package:dart_mappable/dart_mappable.dart';
+
+/// Role of a user.
+@MappableEnum(caseStyle: CaseStyle.upperSnakeCase)
+enum UserRole { admin, seller, buyer, fombokUnknown }
+''');
+      writeFile('lib/models/order.dart', '''
+import 'package:dart_mappable/dart_mappable.dart';
+
+@MappableClass(
+  caseStyle: CaseStyle.upperSnakeCase,
+  ignoreNull: true,
+)
+class Order with OrderMappable, OtherMixin {
+  const Order();
+}
+''');
+      writeFile('lib/models/legacy.dart', '''
+import 'package:dart_mappable/dart_mappable.dart';
+
+@MappableValue()
+const legacy = 1;
+''');
+      writeFile('lib/api/user_api.dart', '''
+import 'package:dio/dio.dart';
+import 'package:retrofit/retrofit.dart';
+
+import '../models/user.dart';
+
+@RestApi(parser: Parser.DartMappable)
+abstract class UserApi {
+  factory UserApi(Dio dio) = _UserApi;
+
+  @GET('/users')
+  Future<User> getUser();
+}
+''');
+      writeFile('lib/api/address_api.dart', '''
+import 'package:dio/dio.dart';
+import 'package:retrofit/retrofit.dart';
+
+@RestApi(parser: Parser.DartMappable, baseUrl: '')
+abstract class AddressApi {
+  factory AddressApi(Dio dio) = _AddressApi;
+}
+''');
+
+      final out = StringBuffer();
+      final code = await cli(
+        out: out,
+        err: StringBuffer(),
+      ).run(['start', '-g']);
+      expect(code, 0, reason: out.toString());
+
+      final user = File(p.join(project.path, 'lib/models/user.dart'))
+          .readAsStringSync();
+      expect(user, isNot(contains('dart_mappable')));
+      expect(user, isNot(contains('@MappableClass')));
+      expect(user, isNot(contains('UserMappable')));
+      expect(user, contains('class User {'));
+      expect(user, contains("import 'user_role.dart'"));
+
+      final role = File(p.join(project.path, 'lib/models/user_role.dart'))
+          .readAsStringSync();
+      expect(role, isNot(contains('dart_mappable')));
+      expect(role, isNot(contains('@MappableEnum')));
+      expect(
+        role,
+        contains('enum UserRole { admin, seller, buyer, fombokUnknown }'),
+      );
+
+      final order = File(p.join(project.path, 'lib/models/order.dart'))
+          .readAsStringSync();
+      expect(order, isNot(contains('dart_mappable')));
+      expect(order, isNot(contains('@MappableClass')));
+      expect(order, isNot(contains('ignoreNull')));
+      expect(order, contains('class Order with OtherMixin {'));
+
+      final legacy = File(p.join(project.path, 'lib/models/legacy.dart'))
+          .readAsStringSync();
+      expect(legacy, isNot(contains('dart_mappable')));
+      expect(legacy, isNot(contains('@MappableValue')));
+      expect(legacy, contains('const legacy = 1;'));
+
+      final userApi = File(p.join(project.path, 'lib/api/user_api.dart'))
+          .readAsStringSync();
+      expect(userApi, contains("import 'package:fombok/fombok.dart';"));
+      expect(userApi, isNot(contains('package:retrofit')));
+      expect(userApi, contains("import 'package:dio/dio.dart';"));
+      expect(userApi, contains('@RestApi()'));
+      expect(userApi, isNot(contains('Parser.DartMappable')));
+
+      final addressApi = File(p.join(project.path, 'lib/api/address_api.dart'))
+          .readAsStringSync();
+      expect(addressApi, contains("@RestApi(baseUrl: '')"));
+      expect(addressApi, isNot(contains('Parser.DartMappable')));
+      expect(addressApi, contains("import 'package:fombok/fombok.dart';"));
+
+      final output = out.toString();
+      expect(output, contains('Cleaned source references in 6 file(s):'));
+      expect(output, contains('lib/models/user.dart:'));
+      expect(output, contains('removed @MappableClass'));
+      expect(output, contains('removed with UserMappable'));
+      expect(output, contains('Manual migration needed'));
+      expect(output, contains('lib/api/user_api.dart'));
+      expect(output, contains('lib/api/address_api.dart'));
+    },
+  );
 
   test('a second start -g changes nothing structurally', () async {
     final first = StringBuffer();
     await cli(out: first, err: StringBuffer()).run(['start', '-g']);
-    final pubspecAfterFirst = File(
-      p.join(project.path, 'pubspec.yaml'),
-    ).readAsStringSync();
-    final configAfterFirst = File(
-      p.join(project.path, 'fombok.yaml'),
-    ).readAsStringSync();
+    final pubspecAfterFirst = File(p.join(project.path, 'pubspec.yaml'))
+        .readAsStringSync();
+    final configAfterFirst = File(p.join(project.path, 'fombok.yaml'))
+        .readAsStringSync();
     commands.clear();
 
     final out = StringBuffer();
@@ -249,13 +403,7 @@ _\$OldFromJson(Map<String, dynamic> json) {}
     );
     expect(commands, [
       ['dart', 'pub', 'get'],
-      [
-        'dart',
-        'run',
-        'build_runner',
-        'build',
-        '--delete-conflicting-outputs',
-      ],
+      ['dart', 'run', 'build_runner', 'build', '--delete-conflicting-outputs'],
     ]);
   });
 
@@ -284,31 +432,38 @@ _\$OldFromJson(Map<String, dynamic> json) {}
     expect(commands, isEmpty);
   });
 
-  test('start -g adds build_runner and a merged build.yaml, idempotently', () async {
-    final out = StringBuffer();
-    await cli(out: out, err: StringBuffer()).run(['start', '-g']);
-    final pubspec = File(p.join(project.path, 'pubspec.yaml')).readAsStringSync();
-    expect(pubspec, contains('dev_dependencies:'));
-    expect(pubspec, contains('  build_runner: ^2.17.1'));
-    final buildYaml = File(p.join(project.path, 'build.yaml'));
-    expect(buildYaml.existsSync(), isTrue);
-    final content = buildYaml.readAsStringSync();
-    expect(content, contains('fombok:fombok_source'));
-    expect(content, contains('fombok:fombok_registry'));
-    expect(content, contains('- fombok.yaml'));
+  test(
+    'start -g adds build_runner and a merged build.yaml, idempotently',
+    () async {
+      final out = StringBuffer();
+      await cli(out: out, err: StringBuffer()).run(['start', '-g']);
+      final pubspec = File(p.join(project.path, 'pubspec.yaml'))
+          .readAsStringSync();
+      expect(pubspec, contains('dev_dependencies:'));
+      expect(pubspec, contains('  build_runner: ^2.17.1'));
+      final buildYaml = File(p.join(project.path, 'build.yaml'));
+      expect(buildYaml.existsSync(), isTrue);
+      final content = buildYaml.readAsStringSync();
+      expect(content, contains('fombok:fombok_source'));
+      expect(content, contains('fombok:fombok_registry'));
+      expect(content, contains('- fombok.yaml'));
 
-    final second = StringBuffer();
-    await cli(out: second, err: StringBuffer()).run(['start', '-g']);
-    expect(
-      File(p.join(project.path, 'pubspec.yaml')).readAsStringSync(),
-      pubspec,
-    );
-    expect(
-      File(p.join(project.path, 'build.yaml')).readAsStringSync(),
-      content,
-    );
-    expect(second.toString(), contains('already enables the Fombok builders'));
-  });
+      final second = StringBuffer();
+      await cli(out: second, err: StringBuffer()).run(['start', '-g']);
+      expect(
+        File(p.join(project.path, 'pubspec.yaml')).readAsStringSync(),
+        pubspec,
+      );
+      expect(
+        File(p.join(project.path, 'build.yaml')).readAsStringSync(),
+        content,
+      );
+      expect(
+        second.toString(),
+        contains('already enables the Fombok builders'),
+      );
+    },
+  );
 
   test('upgrade moves fombok and reports the new version', () async {
     File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
@@ -318,15 +473,17 @@ environment:
 dependencies:
   fombok: ^1.0.0
 ''');
-    final toolDir = Directory(p.join(project.path, '.dart_tool', 'fake_fombok'));
+    final toolDir = Directory(
+      p.join(project.path, '.dart_tool', 'fake_fombok'),
+    );
     toolDir.createSync(recursive: true);
     final fakePubspec = File(p.join(toolDir.path, 'pubspec.yaml'));
     fakePubspec.writeAsStringSync('name: fombok\nversion: 0.1.0\n');
     File(p.join(project.path, '.dart_tool', 'package_config.json'))
         .writeAsStringSync(
-      '{"configVersion":2,"packages":[{"name":"fombok",'
-      '"rootUri":"fake_fombok","packageUri":"lib/"}]}',
-    );
+          '{"configVersion":2,"packages":[{"name":"fombok",'
+          '"rootUri":"fake_fombok","packageUri":"lib/"}]}',
+        );
     final out = StringBuffer();
     final upgradeCli = FombokCli(
       projectRoot: project,
@@ -349,42 +506,48 @@ dependencies:
     expect(out.toString(), contains('Moved fombok from 0.1.0 to 0.2.0.'));
   });
 
-  test('a flutter version below the floor stops with the acrostic line', () async {
-    final out = StringBuffer();
-    final err = StringBuffer();
-    final oldCli = FombokCli(
-      projectRoot: project,
-      out: out,
-      err: err,
-      question: (question) async => true,
-      runTool: (command) async {
-        commands.add(command);
-        return 0;
-      },
-      flutterVersion: '3.24.5',
-    );
-    final code = await oldCli.run(['start', '-g']);
-    expect(code, 70);
-    expect(err.toString().trim(), FombokVersions.floorFailure('3.24.5'));
-    expect(commands, isEmpty);
-  });
+  test(
+    'a flutter version below the floor stops with the acrostic line',
+    () async {
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final oldCli = FombokCli(
+        projectRoot: project,
+        out: out,
+        err: err,
+        question: (question) async => true,
+        runTool: (command) async {
+          commands.add(command);
+          return 0;
+        },
+        flutterVersion: '3.24.5',
+      );
+      final code = await oldCli.run(['start', '-g']);
+      expect(code, 70);
+      expect(err.toString().trim(), FombokVersions.floorFailure('3.24.5'));
+      expect(commands, isEmpty);
+    },
+  );
 
-  test('a stable release inside the pubspec window is refused at runtime', () async {
-    final out = StringBuffer();
-    final err = StringBuffer();
-    final previousStable = cli(
-      out: out,
-      err: err,
-      flutterVersion: FombokVersions.resolutionMinFlutter,
-    );
-    final code = await previousStable.run(['start', '-g']);
-    expect(code, 70);
-    expect(
-      err.toString().trim(),
-      FombokVersions.floorFailure(FombokVersions.resolutionMinFlutter),
-    );
-    expect(commands, isEmpty);
-  });
+  test(
+    'a stable release inside the pubspec window is refused at runtime',
+    () async {
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final previousStable = cli(
+        out: out,
+        err: err,
+        flutterVersion: FombokVersions.resolutionMinFlutter,
+      );
+      final code = await previousStable.run(['start', '-g']);
+      expect(code, 70);
+      expect(
+        err.toString().trim(),
+        FombokVersions.floorFailure(FombokVersions.resolutionMinFlutter),
+      );
+      expect(commands, isEmpty);
+    },
+  );
 
   test('start reports a stale generated folder before watching', () async {
     File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
@@ -413,10 +576,7 @@ generate:
 generated_files_visible: false
 ''');
     final out = StringBuffer();
-    final code = await cli(
-      out: out,
-      err: StringBuffer(),
-    ).run(['start']);
+    final code = await cli(out: out, err: StringBuffer()).run(['start']);
     expect(code, 0);
     expect(out.toString(), contains('generated code is stale'));
     expect(commands, [
@@ -425,16 +585,17 @@ generated_files_visible: false
   });
 
   test('start -g writes the editor exclusion when visible is false', () async {
-    final code = await cli(out: StringBuffer(), err: StringBuffer()).run([
-      'start',
-      '-g',
-    ]);
+    final code = await cli(
+      out: StringBuffer(),
+      err: StringBuffer(),
+    ).run(['start', '-g']);
     expect(code, 0);
-    final settings = File(
-      p.join(project.path, '.vscode', 'settings.json'),
-    );
+    final settings = File(p.join(project.path, '.vscode', 'settings.json'));
     expect(settings.existsSync(), isTrue);
-    expect(settings.readAsStringSync(), contains('"lib/fombok_generated": true'));
+    expect(
+      settings.readAsStringSync(),
+      contains('"lib/fombok_generated": true'),
+    );
     final iml = File(p.join(project.path, '.idea', 'sample_app.iml'));
     expect(iml.existsSync(), isTrue);
     expect(iml.readAsStringSync(), contains('excludeFolder'));
