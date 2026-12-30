@@ -15,6 +15,13 @@ export 'src/date/fombok_dates.dart';
 export 'src/enum/fombok_enum_mapper.dart';
 export 'src/field/fombok_field_descriptor.dart';
 export 'src/field/fombok_field_rules.dart';
+export 'src/locale/date_only.dart';
+export 'src/locale/documents/documents.dart';
+export 'src/locale/email.dart';
+export 'src/locale/fombok_locale.dart';
+export 'src/locale/locale_defaults.dart';
+export 'src/locale/phone/fombok_phone_number.dart';
+export 'src/locale/postal_code.dart';
 export 'src/money/money.dart';
 export 'src/page/fombok_page.dart';
 export 'src/version/fombok_version_floor_exception.dart'
