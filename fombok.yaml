@@ -12,6 +12,12 @@ classes:
     caseStyle: upperSnake
   - path: lib/example/user_client.dart
     yes: true
+  - path: lib/example/order_model.dart
+    yes: true
+    caseStyle: camel
+    override:
+      pendingPayment: pending_payment
+    serializers: [money, date, page]
 
 exclude: []
 

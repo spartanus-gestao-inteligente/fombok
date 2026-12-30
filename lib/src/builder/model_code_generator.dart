@@ -22,7 +22,43 @@ import 'package:fombok/src/vendor/dart_mappable_builder/src/mapper_group.dart';
 import 'package:fombok/src/vendor/dart_mappable_builder/src/utils.dart'
     as mappable_utils;
 
+import 'enum_code_generator.dart';
+import 'field_descriptor_generator.dart';
 import 'fombok_generation_exception.dart';
+import 'generated_identifier_prefix.dart';
+
+/// The generated body of one model file plus the runtime imports it needs.
+class FombokModelGeneration {
+  const FombokModelGeneration({
+    required this.code,
+    required this.needsEnumRuntime,
+    required this.needsFieldRuntime,
+    required this.needsRuntimeMappers,
+    required this.needsMoneyImport,
+    required this.needsDateImport,
+  });
+
+  /// Generated Dart code, formatted later by the caller.
+  final String code;
+
+  /// Whether the file declares an enum and needs the enum codec runtime.
+  final bool needsEnumRuntime;
+
+  /// Whether the file carries annotated fields and needs the descriptor
+  /// runtime.
+  final bool needsFieldRuntime;
+
+  /// Whether the file maps a class and needs the Money and date mappers.
+  final bool needsRuntimeMappers;
+
+  /// Whether a mapped field references the [Money] type, so the generated
+  /// library imports the money declaration.
+  final bool needsMoneyImport;
+
+  /// Whether a mapped field references one of the local or offset date types,
+  /// so the generated library imports the date declarations.
+  final bool needsDateImport;
+}
 
 /// Generates the mapper code for the classes of one library.
 class FombokModelCodeGenerator {
@@ -30,34 +66,33 @@ class FombokModelCodeGenerator {
 
   /// Returns the body of the generated mapper library for [library], which
   /// lives at [sourcePath] and was authorised with [caseStyle].
-  Future<String> generate({
+  ///
+  /// [override] is the enum escape hatch of fombok.yaml (decision 0041).
+  Future<FombokModelGeneration> generate({
     required LibraryElement library,
     required String sourcePath,
     required FombokCaseStyle caseStyle,
     required BuildStep buildStep,
+    Map<String, String> override = const {},
   }) async {
     // The vendored dart_mappable builder reads resolved AST nodes through this
     // global resolver, as its own builder does.
     mappable_utils.nodeResolver = buildStep.resolver;
 
+    final prefix = fombokIdentifierPrefixFor(sourcePath);
+    final lowerPrefix = fombokLowerIdentifierPrefixFor(sourcePath);
+
     final publicEnums = library.enums
         .where((item) => !(item.name ?? '').startsWith('_'))
         .toList(growable: false);
-    if (publicEnums.isNotEmpty) {
-      throw FombokGenerationException(
-        '$sourcePath: the enum "${publicEnums.first.name}" has no codec in '
-        'this build. The enum codec of decision 0041 arrives in the next '
-        'phase; remove the file from classes or wait for it.',
-      );
-    }
 
     final classes = library.classes
         .where((item) => !(item.name ?? '').startsWith('_'))
         .toList(growable: false);
-    if (classes.isEmpty) {
+    if (classes.isEmpty && publicEnums.isEmpty) {
       throw FombokGenerationException(
-        '$sourcePath lists no public class to map. Remove the file from '
-        'classes in fombok.yaml or add the class.',
+        '$sourcePath lists no public class or enum to map. Remove the file '
+        'from classes in fombok.yaml or add the class.',
       );
     }
 
@@ -79,12 +114,127 @@ class FombokModelCodeGenerator {
       );
     }
 
-    final output = <String>[];
+    final classOutput = <String>[];
     for (final element in classes) {
       final target = group.targets[element]! as TargetClassMapperElement;
-      output.add(await ClassMapperGenerator(target).generate());
+      var mapperCode = await ClassMapperGenerator(target).generate();
+      // The enum codecs and the shared mappers must be registered before the
+      // first class mapper registers itself, because a class field of an enum
+      // or Money type is decoded through the container (decision 0041).
+      mapperCode = mapperCode.replaceAll(
+        'MapperContainer.globals.use(_instance = ',
+        'fombok${prefix}EnsureCodecsInitialized();\n      '
+            'MapperContainer.globals.use(_instance = ',
+      );
+      classOutput.add(mapperCode);
     }
-    return output.join('\n\n');
+
+    final enumOutput = <String>[];
+    if (publicEnums.isNotEmpty) {
+      final members = <String>{
+        for (final enumElement in publicEnums)
+          for (final field in enumElement.fields)
+            if (field.isEnumConstant && field.name != null) field.name!,
+      };
+      final known = {
+        for (final enumElement in publicEnums) enumElement.name ?? '',
+      };
+      for (final key in override.keys) {
+        if (!members.contains(key) && !known.contains(key)) {
+          throw FombokGenerationException(
+            '$sourcePath: override names "$key", which is not a member of an '
+            'enum of this file. The override map maps enum member names to '
+            'their wire value (decision 0041). Fix it in fombok.yaml.',
+          );
+        }
+      }
+    }
+    for (final element in publicEnums) {
+      enumOutput.add(
+        fombokEnumCodecCode(
+          element,
+          sourcePath: sourcePath,
+          override: override,
+          prefix: prefix,
+        ),
+      );
+    }
+
+    final descriptors = const FombokFieldDescriptorGenerator().generate(
+      library,
+      sourcePath: sourcePath,
+      lowerPrefix: lowerPrefix,
+    );
+
+    final buffer = StringBuffer();
+    if (classOutput.isNotEmpty) {
+      buffer
+        ..write(classOutput.join('\n\n'))
+        ..write('\n\n');
+    }
+    if (enumOutput.isNotEmpty) {
+      buffer
+        ..write(enumOutput.join('\n'))
+        ..write('\n');
+    }
+
+    if (classOutput.isNotEmpty) {
+      final enumInits = publicEnums
+          .map((element) => '  ${prefix}${element.name}FombokCodec.ensureInitialized();\n')
+          .join();
+      buffer
+        ..write('bool _fombok${prefix}CodecsReady = false;\n\n')
+        ..write('/// Registers the shared mappers and the enum codecs of this\n')
+        ..write('/// library once, before the first class mapper registers\n')
+        ..write('/// itself (decisions 0041 and 0042).\n')
+        ..write('void fombok${prefix}EnsureCodecsInitialized() {\n')
+        ..write('  if (_fombok${prefix}CodecsReady) {\n')
+        ..write('    return;\n')
+        ..write('  }\n')
+        ..write('  _fombok${prefix}CodecsReady = true;\n')
+        ..write('  fombokRegisterRuntimeMappers();\n');
+      if (enumInits.isNotEmpty) {
+        buffer.write(enumInits);
+      }
+      buffer.write('}\n');
+    }
+
+    if (descriptors.hasDescriptors) {
+      buffer
+        ..write('\n')
+        ..write(descriptors.code);
+    }
+
+    return FombokModelGeneration(
+      code: buffer.toString(),
+      needsEnumRuntime: publicEnums.isNotEmpty,
+      needsFieldRuntime: descriptors.hasDescriptors,
+      needsRuntimeMappers: classOutput.isNotEmpty,
+      needsMoneyImport: _referencesTypes(classes, const {'Money'}),
+      needsDateImport: _referencesTypes(classes, const {
+        'FombokLocalDate',
+        'FombokLocalDateTime',
+        'FombokOffsetDateTime',
+      }),
+    );
+  }
+
+  bool _referencesTypes(List<ClassElement> classes, Set<String> names) {
+    for (final element in classes) {
+      for (final field in element.fields) {
+        if (field.isPrivate || field.isStatic) {
+          continue;
+        }
+        final text = field.type.getDisplayString();
+        for (final name in names) {
+          if (RegExp('(^|[^A-Za-z0-9_])$name([^A-Za-z0-9_]|\$)')
+              .hasMatch(text)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
   }
 
   void _ensureMappable(ClassElement element, String sourcePath) {

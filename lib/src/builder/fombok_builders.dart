@@ -40,6 +40,28 @@ String? _projectPathOf(String package, String uri) {
 const String fombokMapperImport =
     'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
 
+/// Dart import of the enum codec runtime (decision 0041).
+const String fombokEnumRuntimeImport =
+    'package:fombok/src/enum/fombok_enum_mapper.dart';
+
+/// Dart import of the generated field descriptor runtime (decision 0035).
+const String fombokFieldDescriptorImport =
+    'package:fombok/src/field/fombok_field_descriptor.dart';
+
+/// Dart import of the mask, parse and validate rules of the descriptors.
+const String fombokFieldRulesImport =
+    'package:fombok/src/field/fombok_field_rules.dart';
+
+/// Dart import of the Money and date mapper registration (decision 0042).
+const String fombokRuntimeMappersImport =
+    'package:fombok/src/runtime/fombok_runtime_mappers.dart';
+
+/// Dart import of the Money declaration, needed when a mapped field has it.
+const String fombokMoneyImport = 'package:fombok/src/money/money.dart';
+
+/// Dart import of the local and offset date declarations.
+const String fombokDatesImport = 'package:fombok/src/date/fombok_dates.dart';
+
 /// Dart imports of the vendored bits a generated client needs.
 const List<String> fombokClientImports = [
   'package:fombok/src/vendor/dio/dio.dart',
@@ -104,23 +126,43 @@ class FombokSourceBuilder implements Builder {
       }
     }
 
-    final body = isClient
-        ? await const FombokClientCodeGenerator().generate(
-            library: library,
-            sourcePath: entry.path,
-            buildStep: buildStep,
-            mappableTypes: mappableTypes,
-          )
-        : await const FombokModelCodeGenerator().generate(
-            library: library,
-            sourcePath: entry.path,
-            caseStyle: entry.caseStyle,
-            buildStep: buildStep,
-          );
-
-    final runtimeImports = isClient
-        ? fombokClientImports
-        : const [fombokMapperImport];
+    final String body;
+    final runtimeImports = <String>[];
+    if (isClient) {
+      body = await const FombokClientCodeGenerator().generate(
+        library: library,
+        sourcePath: entry.path,
+        buildStep: buildStep,
+        mappableTypes: mappableTypes,
+      );
+      runtimeImports.addAll(fombokClientImports);
+    } else {
+      final generation = await const FombokModelCodeGenerator().generate(
+        library: library,
+        sourcePath: entry.path,
+        caseStyle: entry.caseStyle,
+        buildStep: buildStep,
+        override: entry.override,
+      );
+      body = generation.code;
+      runtimeImports.add(fombokMapperImport);
+      if (generation.needsEnumRuntime) {
+        runtimeImports.add(fombokEnumRuntimeImport);
+      }
+      if (generation.needsFieldRuntime) {
+        runtimeImports.add(fombokFieldDescriptorImport);
+        runtimeImports.add(fombokFieldRulesImport);
+      }
+      if (generation.needsRuntimeMappers) {
+        runtimeImports.add(fombokRuntimeMappersImport);
+      }
+      if (generation.needsMoneyImport) {
+        runtimeImports.add(fombokMoneyImport);
+      }
+      if (generation.needsDateImport) {
+        runtimeImports.add(fombokDatesImport);
+      }
+    }
     final projectImports = projectImportsOf(package, library, entry.path);
 
     // A generated file that uses a model of another generated file (the client
