@@ -132,7 +132,7 @@ in two families that stay separate:
   currency and scale and `@FombokDate(locale: ..., pattern: ...)` takes the
   display locale (default `pt-BR`) and an optional explicit pattern. The wire
   value of a date is always ISO-8601 (`yyyy-MM-dd`), whatever the locale; the
-  mask is only the screen format. The document bindings `@FombokSsn`,
+  mask is only the display format. The document bindings `@FombokSsn`,
   `@FombokEin`, `@FombokDni`, `@FombokNie`, `@FombokSiren`, `@FombokSiret`,
   `@FombokJpCorporateNumber` and `@FombokCnUnifiedSocialCreditCode` are
   exported from `package:fombok/fombok.dart`.
@@ -146,7 +146,7 @@ never replace the server check.
 
 ### Date mask by locale
 
-`@FombokDate(locale: ...)` derives the screen mask from the locale when
+`@FombokDate(locale: ...)` derives the display mask from the locale when
 `pattern` is omitted; an explicit `pattern` overrides it. The six masks are
 the same patterns of the locale value objects (decisions 0030 and 0063):
 
@@ -318,12 +318,12 @@ Widget card = Text('Order ready')
     .borderRadius(12);
 ```
 
-The UI layer shortens the time to write a screen; it does not make the
+The UI layer shortens the time to build the interface; it does not make the
 application run faster or shorten the frame time (decision 0026).
 
 `center()` fills the parent when the constraints are tight and shrinks to its
 child when they are loose, so `padding(16).center().backgroundColor(...)` paints
-a card sized to its content, never the whole screen, and it stays safe inside a
+a card sized to its content, never the whole layout, and it stays safe inside a
 `Row`.
 
 `width()` and `height()` are extension methods on `Widget`, and Flutter declares
@@ -453,22 +453,52 @@ Verified by building the example from the same code: **Android**, **web** and
 **Windows** and **macOS**. The vendored Dio keeps its platform imports behind
 conditional imports, so the web build compiles with no IO code in the bundle.
 
-## Roadmap: an invitation to the community
+## Complete library: corrections and maintenance only
 
-The first release carries the data layer, Mix with generated chaining, the
-value objects by locale, the licence compliance, the documentation and the
-tests. The components that are ready are the ones listed in this README.
+Fombok 1.0.0 is complete and maintained. Contributions are welcome for
+corrections and maintenance, not for new features.
 
-The items below were considered and deliberately left out of the first
-release. They are a suggestion, not a promise: whoever wants one can
-contribute it.
+What it does today:
 
-- Enum to UI
-- Typed assets
-- Typed error
-- Typed routes
-- Forms with Bean Validation field errors
-- Component presets
+- Model mappers generated for every eligible class under `lib/`: `fromMap`
+  and `fromJson`, `toMap` and `toJson`, `copyWith`, and the field metadata,
+  with per class field casing and `override` wire names.
+- Enum codecs generated for public enums, including enum only files:
+  UPPER_SNAKE wire values, tolerant read, `fombokUnknown` fallback preserving
+  the raw string, `when` with the unknown arm, and `fromWire`/`toWire`.
+- HTTP client generated from `@RestApi` for `GET`, `POST`, `PUT`, `DELETE`,
+  `PATCH`, `HEAD`, `OPTIONS` and `QUERY` (RFC 10008), with `@Path`, `@Query`,
+  `@Queries`, `@Body`, `@Header`, `@Headers`, form and multipart parameters,
+  body mapping, response mapping and error handling through the vendored Dio
+  and Retrofit, and with `generate.client` to turn the generator off.
+- Field descriptors generated from the type, mask and constraint annotations
+  (`@FombokCpf`, `@FombokCnpj`, `@FombokPhone`, `@FombokPostalCode`,
+  `@FombokMoney`, `@FombokDate`, `@FombokEmail`, the document bindings,
+  `@NotNull`, `@Size`, `@Email`, `@Pattern`), consumed by `FombokTextField`
+  with the generated mask, parser, output formatter and validator.
+- Mix with generated `FombokWidgetChaining` helpers when `generate.mix` is
+  true.
+- Value objects and validators for the six locales (`pt-BR`, `en`, `es`, `fr`,
+  `ja`, `zh`): documents (CPF, CNPJ numeric and 2026 alphanumeric, SSN, EIN,
+  DNI, NIE, SIREN, SIRET, Japanese corporate number, Chinese unified social
+  credit code), postal codes with masks, phones with AsYouType, email format,
+  currency formatting and parsing, and the locale date patterns.
+- `Money` with scaled `BigInt` units and no `double`; timezone-free dates
+  (`FombokLocalDate`, `FombokLocalDateTime`, `FombokOffsetDateTime`); and the
+  Spring `Page` envelope (`FombokPage<T>`, alias `Page<T>`).
+- CLI: `dart run fombok start -g` (install, replace and remove the three
+  libraries and their builders, clean generated files, part directives and
+  source references, write `fombok.yaml`, `build.yaml` and `build_runner`, and
+  run the first generation pass), `dart run fombok start` (watch and
+  regenerate on save) and `dart run fombok upgrade`.
+- Configuration in `fombok.yaml`: automatic discovery of eligible models,
+  public enum files and `@RestApi` clients, `exclude`, per file `classes`
+  overrides (`caseStyle`, `override`, `serializers`), `generate.folder`,
+  `generate.mix`, `generate.client` and `generated_files_visible`.
+- Generated code in `lib/fombok_generated/`, with one registry
+  (`fombok_registry.dart`) and editor hiding in VS Code and Android Studio.
+- Effective Flutter and Dart version floor enforced at runtime, with
+  resolution on the ten stable releases before the floor.
 
 ## Credits
 

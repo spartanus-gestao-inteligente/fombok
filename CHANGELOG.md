@@ -2,7 +2,9 @@
 
 ## 1.0.0
 
-First complete release of Fombok.
+First complete release of Fombok. The library is complete and maintained:
+contributions are welcome for corrections and maintenance, not for new
+features (decision 0064).
 
 ### Configuration and generation
 
