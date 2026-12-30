@@ -142,13 +142,18 @@ const String fombokChainingMixImport = 'package:fombok/src/vendor/mix/mix.dart';
 /// The Flutter import the chaining helpers need.
 const String fombokChainingFlutterImport = 'package:flutter/widgets.dart';
 
+/// The source file the chaining library is generated from, written in its
+/// header (decision 0034): the helper table of this generator.
+const String fombokChainingSource =
+    'lib/src/ui/chaining/fombok_chaining_generator.dart';
+
 /// The complete source of the chaining library.
 ///
 /// The output is deterministic: the same table always produces the same text,
 /// so the checked in copy and the generated copy are compared as text.
 String fombokChainingCode() {
   final buffer = StringBuffer()
-    ..write(generatedFileHeader(fombokRegistrySource))
+    ..write(generatedFileHeader(fombokChainingSource))
     ..write('// ignore_for_file: implementation_imports\n')
     ..write('//\n')
     ..write('// Fombok chaining over Mix (decisions 0027 and 0055).\n')

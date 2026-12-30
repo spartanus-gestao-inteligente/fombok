@@ -1,14 +1,7 @@
-/// Expected behaviour of the UI layer that the current source does not have.
-///
-/// Every test in this file is skipped on purpose. The defect each one stands
-/// for is written above it, with the file and the line. They are the
-/// acceptance tests of the defect report sent to the owner of the production
-/// code: when a defect is corrected, its test is unskipped and must pass.
-/// They never turn the suite red on the current source and they are never
-/// removed.
-///
-/// Owner of the code: Jessica (front-end). Reported by the front-end test
-/// suite on 2026-12-30, decision 0051 (behaviour tests).
+/// Acceptance tests of the UI defects reported by the front-end test suite on
+/// 2026-12-30 (decision 0051). Every test was written skipped with the defect
+/// documented above it, file and line, and was unskipped when the owner of the
+/// code (Jessica, front-end) corrected the defect. They are never removed.
 ///
 /// The group carries the tag `known_defect`, see `dart_test.yaml`, so
 /// `flutter test --tags=known_defect` lists them.
@@ -137,7 +130,7 @@ void main() {
       final code = fombokChainingCode();
 
       expect(code, startsWith('// GENERATED CODE - DO NOT MODIFY BY HAND\n'));
-      expect(code, contains('// Source: fombok.yaml\n'));
-    }, skip: true);
+      expect(code, contains('// Source: $fombokChainingSource\n'));
+    });
   });
 }

@@ -270,7 +270,7 @@ void main() {
 
     test('carries the generated header of decision 0034', () {
       expect(code, startsWith('// GENERATED CODE - DO NOT MODIFY BY HAND\n'));
-      expect(code, contains('// Source: fombok.yaml\n'));
+      expect(code, contains('// Source: $fombokChainingSource\n'));
       expect(
         code,
         contains(
@@ -393,7 +393,7 @@ void main() {
         checkedIn,
         startsWith('// GENERATED CODE - DO NOT MODIFY BY HAND\n'),
       );
-      expect(checkedIn, contains('// Source: fombok.yaml\n'));
+      expect(checkedIn, contains('// Source: $fombokChainingSource\n'));
       expect(
         checkedIn,
         contains(
