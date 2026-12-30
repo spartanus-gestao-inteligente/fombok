@@ -157,19 +157,14 @@ void main() {
       fieldName: 'cpf',
       type: FombokFieldType.cpf,
       optional: false,
-      inputFormatter: _format,
-      parser: _parse,
-      outputFormatter: _output,
-      validator: _validate,
+      inputFormatter: FombokCpfRule.formatInput,
+      parser: FombokCpfRule.parse,
+      outputFormatter: FombokCpfRule.formatOutput,
+      validator: FombokCpfRule.validate,
     ),
   );
   print('styled=${styled.runtimeType} field=${field.runtimeType}');
 }
-
-String _format(String raw) => raw;
-String? _parse(String raw) => raw;
-String _output(Object? value) => value.toString();
-List<String> _validate(Object? value) => const [];
 ''';
 
 void main() {
@@ -421,21 +416,18 @@ void main() {
       expect(run.output, contains('dart:ui'));
     });
 
-    test('the chaining and the input widget are reachable from ui.dart alone, '
-        'the field descriptor is not', () async {
-      // Recorded as a fact and reported to the owner of the code: a project
-      // that imports only package:fombok/ui.dart gets the chaining helpers,
-      // Mix and the FombokTextField class, but it cannot construct the field
-      // descriptor, the field type or the type rules, because those are
-      // exported by package:fombok/fombok.dart only.
+    test('the chaining, the input widget, the field descriptor, its type and '
+        'the rules are reachable from ui.dart alone', () async {
+      // Decision 0055 puts the descriptor in the UI entrypoint: a project
+      // that imports only package:fombok/ui.dart can build a FombokTextField
+      // from a generated descriptor without importing fombok.dart.
       final analyze = await _run('dart', [
         'analyze',
         'bin/ui_only.dart',
       ], workingDirectory: consumer.path);
 
-      expect(analyze.exitCode, isNot(0), reason: analyze.output);
-      expect(analyze.output, contains("'FombokFieldDescriptor' isn't a class"));
-      expect(analyze.output, contains("Undefined name 'FombokFieldType'"));
+      expect(analyze.exitCode, 0, reason: analyze.output);
+      expect(analyze.output, contains('No issues found'));
     });
 
     test('the chaining helpers and Mix need ui.dart alone', () async {
