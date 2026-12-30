@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Generate, analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      # lib/fombok_generated is never committed (decision 0039), so a clean
+      # clone has no generated code until this step runs. The tests that import
+      # the generated library and the golden suite need it before flutter test.
+      - name: Generate the Fombok code
+        run: dart run build_runner build
+
+      - name: Analyze
+        run: flutter analyze
+
+      # flutter test, not dart test: the UI suites under test/ui need the
+      # Flutter test binding.
+      - name: Test
+        run: flutter test
