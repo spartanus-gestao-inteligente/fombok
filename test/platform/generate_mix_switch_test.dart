@@ -13,10 +13,10 @@
 /// generator do with the switch. The second group runs the real
 /// `build_runner` in an isolated copy of the package twice, once with the
 /// switch on and once off, and compares the two generated trees. It is the
-/// acceptance test of the switch reaching the build, and it is skipped today,
-/// with the defect written above it, because the switch is parsed and never
-/// read by a builder. Owner of the code: Jessica (front-end).
-@Tags(['entrypoint-boundary', 'known_defect'])
+/// acceptance test of the switch reaching the build: with the switch on the
+/// registry builder writes the chaining library of the project next to the
+/// registry.
+@Tags(['entrypoint-boundary'])
 library;
 
 import 'dart:io';
@@ -248,7 +248,6 @@ void main() {
         );
       },
       timeout: timeout,
-      skip: true,
     );
   });
 }

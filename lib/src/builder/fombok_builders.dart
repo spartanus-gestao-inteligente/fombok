@@ -15,6 +15,7 @@ import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_parser.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
 import 'package:fombok/src/naming/fombok_generated_names.dart';
+import 'package:fombok/src/ui/chaining/fombok_chaining_generator.dart';
 import 'package:fombok/src/version/runtime_floor.dart';
 import 'package:path/path.dart' as p;
 
@@ -203,15 +204,27 @@ class FombokSourceBuilder implements Builder {
   }
 }
 
-/// Generates `fombok_registry.dart`, the single import point of 0039.
+/// Generated file name of the chaining library over Mix (decision 0027).
+const String fombokChainingFileName = 'fombok_chaining.dart';
+
+/// Generates `fombok_registry.dart`, the single import point of 0039, and,
+/// when `generate.mix` is true, the chaining library of the project
+/// (decisions 0027 and 0055).
 class FombokRegistryBuilder implements Builder {
-  FombokRegistryBuilder(this.folder);
+  FombokRegistryBuilder(this.folder, {this.mix = false});
 
   final String folder;
 
+  /// Whether `generate.mix` is on in `fombok.yaml`. When it is off the
+  /// chaining library is not declared as an output and never written.
+  final bool mix;
+
   @override
   Map<String, List<String>> get buildExtensions => {
-    '^$fombokConfigFileName': ['$folder/$fombokRegistryFileName'],
+    '^$fombokConfigFileName': [
+      '$folder/$fombokRegistryFileName',
+      if (mix) '$folder/$fombokChainingFileName',
+    ],
   };
 
   @override
@@ -249,8 +262,18 @@ class FombokRegistryBuilder implements Builder {
       }
     }
 
-    final output = buildStep.allowedOutputs.first;
-    await buildStep.writeAsString(output, fombokRegistryCode(config));
+    final outputs = buildStep.allowedOutputs.toList();
+    final registryOutput = outputs.firstWhere(
+      (output) => output.path.endsWith(fombokRegistryFileName),
+    );
+    await buildStep.writeAsString(registryOutput, fombokRegistryCode(config));
+    if (mix) {
+      final chainingOutput = outputs.firstWhere(
+        (output) => output.path.endsWith(fombokChainingFileName),
+      );
+      final chaining = fombokChainingLibrary(mixEnabled: config.generate.mix);
+      await buildStep.writeAsString(chainingOutput, chaining ?? '');
+    }
   }
 }
 
@@ -288,5 +311,6 @@ Builder fombokRegistryBuilderFromProject() {
   final config = readProjectConfig();
   return FombokRegistryBuilder(
     config?.generate.folder ?? FombokGenerateSection.defaultFolder,
+    mix: config?.generate.mix ?? false,
   );
 }
