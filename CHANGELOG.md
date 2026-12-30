@@ -1,0 +1,53 @@
+# Changelog
+
+## 1.0.0
+
+First complete release of Fombok.
+
+### Data layer
+
+- One meta-package for the Flutter data layer: annotations, mapper, Retrofit
+  client and Dio vendored together and driven by `fombok.yaml`.
+- Generated code lives in a central folder (`lib/fombok_generated/`) as
+  standalone libraries exported by one registry.
+- Jackson contract for Spring Boot, Quarkus and Micronaut: UPPER_SNAKE enum
+  wire values with a tolerant read and `fombokUnknown` fallback that preserves
+  the raw string, `Money` with scaled integer units, component-only dates with
+  explicit offset preservation, and the Spring Data `Page` envelope.
+- Generated enum codecs carry `when`, including the `fombokUnknown` arm.
+- Generated clients construct the vendored Dio internally by default, so a
+  consumer never imports a vendor path; HTTP annotations are exported from
+  `package:fombok/fombok.dart`.
+- `generate.mix` turns the Mix chaining library on or off and
+  `generate.client` turns the API client generator on or off.
+- `generated_files_visible` writes or removes the editor hiding entries in
+  `.vscode/settings.json` and `.idea/`.
+- Field descriptors generated from model annotations, with locale-aware phone
+  and postal code, money currency and scale, date pattern and the documents of
+  the six locales.
+
+### Value objects
+
+- Six locales: `pt-BR`, `en`, `es`, `fr`, `ja` and `zh`, covering national
+  documents, postal codes, phone numbers with AsYouType formatting, e-mail,
+  currency formatting and date-only values.
+
+### UI layer (opt in)
+
+- Mix vendored inside the package and reachable only through
+  `package:fombok/ui.dart`.
+- Input widget `FombokTextField` consuming the generated field descriptor.
+
+### CLI and tooling
+
+- `fombok start -g`, `fombok start` and `fombok upgrade`.
+- `fombok build.yaml` merge, `build_runner` dev dependency and editor hiding
+  entries managed idempotently.
+- Licence notices for every vendored library, architecture and contributing
+  guides, runnable Flutter example.
+
+### Security and compatibility
+
+- Minimum Flutter 3.47.9 and Dart 3.13.7, enforced with a readable version
+  floor error.
+- Web, Android and Linux builds verified; iOS, Windows and macOS unverified.

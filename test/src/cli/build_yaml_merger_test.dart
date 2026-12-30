@@ -1,5 +1,6 @@
 import 'package:fombok/src/cli/build_yaml_merger.dart';
-import 'package:test/test.dart';
+import 'package:fombok/src/config/fombok_config_exception.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
 void main() {
@@ -58,6 +59,19 @@ targets:
       expect((builders['fombok:fombok_source'] as Map)['enabled'], isTrue);
       expect((builders['fombok:fombok_registry'] as Map)['enabled'], isTrue);
       expect((doc['targets'] as Map)['\$default'] as Map, contains('sources'));
+    });
+
+    test('an invalid build.yaml fails with a readable error, not a stack trace', () {
+      expect(
+        () => FombokBuildYamlMerger.merge('targets: [unclosed'),
+        throwsA(
+          isA<FombokConfigException>().having(
+            (error) => error.message,
+            'message',
+            allOf(contains('build.yaml'), contains('YAML')),
+          ),
+        ),
+      );
     });
 
     test('adds the default target when a build.yaml has other targets', () {

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fombok/src/cli/build_yaml_merger.dart';
+import 'package:fombok/src/cli/editor_visibility.dart';
 import 'package:fombok/src/cli/pubspec_editor.dart';
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
@@ -9,6 +10,7 @@ import 'package:fombok/src/config/fombok_config_file.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
 import 'package:fombok/src/version/fombok_bundle.dart';
 import 'package:fombok/src/version/fombok_version_floor_exception.dart';
+import 'package:fombok/src/version/fombok_versions.dart';
 import 'package:fombok/src/version/runtime_floor.dart';
 import 'package:path/path.dart' as p;
 
@@ -194,6 +196,20 @@ Usage:
       _out.writeln('$fombokConfigFileName already exists and was kept.');
     }
 
+    final installedConfig = FombokConfigFile.read(projectRoot);
+    final visibility = FombokEditorVisibility.apply(
+      projectRoot.path,
+      installedConfig,
+    );
+    if (visibility.changed) {
+      _out.writeln(
+        installedConfig.generatedFilesVisible
+            ? 'Revealed ${installedConfig.generate.folder} in the editor '
+                  'settings.'
+            : 'Hid ${installedConfig.generate.folder} in the editor settings.',
+      );
+    }
+
     // build_runner is the driver of the generation pass (decision 0045), so
     // the install guarantees it in dev_dependencies without touching the
     // entries the developer already wrote.
@@ -238,7 +254,13 @@ Usage:
     }
 
     _out.writeln('Running the first generation pass...');
-    final build = await _runTool(['dart', 'run', 'build_runner', 'build']);
+    final build = await _runTool([
+      'dart',
+      'run',
+      'build_runner',
+      'build',
+      '--delete-conflicting-outputs',
+    ]);
     if (build != 0) {
       _err.writeln(
         'The first generation pass failed with exit code $build. The pubspec '
@@ -275,6 +297,7 @@ Usage:
     }
 
     final config = FombokConfigFile.read(projectRoot);
+    FombokEditorVisibility.apply(projectRoot.path, config);
     _reportConfig(config);
     final stale = config.enabledPaths
         .where((path) => !File(p.join(projectRoot.path, path)).existsSync())
@@ -364,10 +387,41 @@ Usage:
       return code;
     }
     final updated = _installedFombokVersion();
-    if (updated != null && updated != installed) {
-      _out.writeln('Moved fombok from $installed to $updated.');
-    } else {
+    if (updated == null) {
       _out.writeln('Nothing newer to move. No change.');
+      return 0;
+    }
+    final order = _compareVersions(updated, installed);
+    if (order > 0) {
+      _out.writeln('Moved fombok from $installed to $updated.');
+    } else if (order == 0) {
+      _out.writeln('fombok $updated is already installed. No change.');
+    } else {
+      _out.writeln(
+        'The resolved version $updated is older than $installed; keeping '
+        'fombok $installed. No change.',
+      );
+    }
+    return 0;
+  }
+
+  /// Compares two dotted version strings numerically. Returns a positive
+  /// number when [left] is newer than [right], zero when equal and a negative
+  /// number when older.
+  static int _compareVersions(String left, String right) {
+    List<int> numbers(String value) => FombokVersions.numberIn(value)
+        .split('.')
+        .map((part) => int.tryParse(part) ?? 0)
+        .toList(growable: false);
+    final a = numbers(left);
+    final b = numbers(right);
+    final length = a.length > b.length ? a.length : b.length;
+    for (var i = 0; i < length; i++) {
+      final x = i < a.length ? a[i] : 0;
+      final y = i < b.length ? b[i] : 0;
+      if (x != y) {
+        return x.compareTo(y);
+      }
     }
     return 0;
   }
@@ -436,7 +490,8 @@ Usage:
     }
     try {
       final json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-      final packages = (json['packages'] as List<dynamic>).cast<Map>();
+      final packages = (json['packages'] as List<dynamic>)
+          .cast<Map<String, dynamic>>();
       for (final package in packages) {
         if (package['name'] == fombokPackageName) {
           final uri = package['rootUri'] as String?;

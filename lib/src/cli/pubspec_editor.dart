@@ -13,7 +13,7 @@ const List<String> fombokReplacedPackages = ['dart_mappable', 'retrofit', 'dio']
 const String fombokPackageName = 'fombok';
 
 /// The version of this build, written into pubspec.yaml by the install.
-const String fombokPackageVersion = '0.1.0';
+const String fombokPackageVersion = '1.0.0';
 
 const _dependencySections = {
   'dependencies',

@@ -31,7 +31,7 @@ class FombokClassEntry {
   const FombokClassEntry({
     required this.path,
     this.yes = false,
-    this.caseStyle = FombokCaseStyle.upperSnake,
+    this.caseStyle = FombokCaseStyle.camel,
     this.override = const {},
     this.serializers = const [],
   });
@@ -58,6 +58,7 @@ class FombokGenerateSection {
   const FombokGenerateSection({
     this.folder = defaultFolder,
     this.mix = false,
+    this.client = true,
   });
 
   /// Folder of the generated code (decision 0034).
@@ -67,7 +68,16 @@ class FombokGenerateSection {
 
   /// Generator family switch for Mix and chaining (decision 0055).
   final bool mix;
+
+  /// API client generator switch (decision 0052). When false the source
+  /// builder emits no @RestApi implementation, so a project that keeps its
+  /// own dio still uses the mapper, the enum codec and the value objects.
+  final bool client;
 }
+
+/// Serializer datasets the configuration accepts on a class entry
+/// (decision 0043): the Spring contracts of decision 0042.
+const Set<String> fombokKnownSerializers = {'money', 'date', 'page'};
 
 /// The whole file.
 class FombokConfig {

@@ -1,0 +1,70 @@
+# Analysis rules of the Fombok package.
+#
+# The rules apply to Fombok's own code. The vendored libraries under
+# lib/src/vendor, the generated output and the example platform folders are
+# excluded from the strict gate; they keep the style of their source.
+analyzer:
+  exclude:
+    - lib/src/vendor/**
+    - lib/fombok_generated/**
+    - example/lib/fombok_generated/**
+    - example/android/**
+    - example/ios/**
+    - example/linux/**
+    - example/macos/**
+    - example/windows/**
+    - example/web/**
+    - build/**
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    unused_import: warning
+    unused_local_variable: warning
+    dead_code: warning
+
+linter:
+  rules:
+    - always_declare_return_types
+    - annotate_overrides
+    - avoid_empty_else
+    - avoid_init_to_null
+    - avoid_print
+    - avoid_relative_lib_imports
+    - avoid_returning_null_for_void
+    - avoid_shadowing_type_parameters
+    - avoid_types_as_parameter_names
+    - await_only_futures
+    - camel_case_extensions
+    - camel_case_types
+    - cancel_subscriptions
+    - close_sinks
+    - collection_methods_unrelated_type
+    - constant_identifier_names
+    - control_flow_in_finally
+    - empty_catches
+    - empty_constructor_bodies
+    - empty_statements
+    - exhaustive_cases
+    - file_names
+    - hash_and_equals
+    - implementation_imports
+    - library_names
+    - library_prefixes
+    - no_duplicate_case_values
+    - non_constant_identifier_names
+    - null_closures
+    - only_throw_errors
+    - overridden_fields
+    - package_names
+    - prefer_is_empty
+    - prefer_is_not_empty
+    - recursive_getters
+    - slash_for_doc_comments
+    - type_init_formals
+    - unawaited_futures
+    - unrelated_type_equality_checks
+    - use_rethrow_when_possible
+    - valid_regexps
+    - void_checks

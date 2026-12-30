@@ -1,5 +1,7 @@
 import 'package:yaml/yaml.dart';
 
+import '../config/fombok_config_exception.dart';
+
 /// Writes or merges the consumer `build.yaml` of `fombok start -g`
 /// (decisions 0039, 0043, 0045).
 ///
@@ -58,10 +60,18 @@ class FombokBuildYamlMerger {
     if (existing == null || existing.trim().isEmpty) {
       return template();
     }
-    final parsed = loadYaml(existing);
+    final dynamic parsed;
+    try {
+      parsed = loadYaml(existing);
+    } on YamlException catch (error) {
+      throw FombokConfigException(
+        'build.yaml: the YAML is not valid: $error',
+      );
+    }
     if (parsed is! Map && parsed != null) {
-      // Keep the file untouchable when it is invalid: the caller reports it.
-      return existing;
+      throw const FombokConfigException(
+        'build.yaml: the root must be a map of targets.',
+      );
     }
     if (!_hasAllEntries(parsed)) {
       final lines = existing.split('\n');

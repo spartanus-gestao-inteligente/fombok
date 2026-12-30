@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:fombok/fombok.dart';
 import 'package:fombok/src/cli/fombok_cli.dart';
 import 'package:path/path.dart' as p;
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const _projectPubspec = '''
 name: sample_app
@@ -72,13 +72,19 @@ void main() {
     expect(pubspec, isNot(contains('dart_mappable')));
     expect(pubspec, isNot(contains('  retrofit:')));
     expect(pubspec, isNot(contains('  dio:')));
-    expect(pubspec, contains('  fombok: ^0.1.0'));
+    expect(pubspec, contains('  fombok: ^1.0.0'));
     final config = File(p.join(project.path, 'fombok.yaml'));
     expect(config.existsSync(), isTrue);
     expect(config.readAsStringSync(), contains('version: 1'));
     expect(commands, [
       ['dart', 'pub', 'get'],
-      ['dart', 'run', 'build_runner', 'build'],
+      [
+        'dart',
+        'run',
+        'build_runner',
+        'build',
+        '--delete-conflicting-outputs',
+      ],
     ]);
   });
 
@@ -107,7 +113,13 @@ void main() {
     );
     expect(commands, [
       ['dart', 'pub', 'get'],
-      ['dart', 'run', 'build_runner', 'build'],
+      [
+        'dart',
+        'run',
+        'build_runner',
+        'build',
+        '--delete-conflicting-outputs',
+      ],
     ]);
   });
 
@@ -168,7 +180,7 @@ name: sample_app
 environment:
   sdk: '>=3.13.0 <4.0.0'
 dependencies:
-  fombok: ^0.1.0
+  fombok: ^1.0.0
 ''');
     final toolDir = Directory(p.join(project.path, '.dart_tool', 'fake_fombok'));
     toolDir.createSync(recursive: true);
@@ -226,7 +238,7 @@ name: sample_app
 environment:
   sdk: '>=3.13.0 <4.0.0'
 dependencies:
-  fombok: ^0.1.0
+  fombok: ^1.0.0
 ''');
     final model = File(p.join(project.path, 'lib', 'user_model.dart'));
     model.parent.createSync(recursive: true);
@@ -252,5 +264,54 @@ generated_files_visible: false
     expect(commands, [
       ['dart', 'run', 'build_runner', 'watch'],
     ]);
+  });
+
+  test('start -g writes the editor exclusion when visible is false', () async {
+    final code = await cli(out: StringBuffer(), err: StringBuffer()).run([
+      'start',
+      '-g',
+    ]);
+    expect(code, 0);
+    final settings = File(
+      p.join(project.path, '.vscode', 'settings.json'),
+    );
+    expect(settings.existsSync(), isTrue);
+    expect(settings.readAsStringSync(), contains('"lib/fombok_generated": true'));
+    final iml = File(p.join(project.path, '.idea', 'sample_app.iml'));
+    expect(iml.existsSync(), isTrue);
+    expect(iml.readAsStringSync(), contains('excludeFolder'));
+  });
+
+  test('start reveals the generated folder when visible is true', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^1.0.0
+''');
+    final model = File(p.join(project.path, 'lib', 'user_model.dart'));
+    model.parent.createSync(recursive: true);
+    model.writeAsStringSync('class UserModel {}\n');
+    File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
+version: 1
+classes:
+  - path: lib/user_model.dart
+    yes: true
+exclude: []
+generate:
+  folder: lib/fombok_generated
+  mix: false
+  client: true
+generated_files_visible: true
+''');
+    final out = StringBuffer();
+    final code = await cli(out: out, err: StringBuffer()).run(['start']);
+    expect(code, 0);
+    final settings = File(p.join(project.path, '.vscode', 'settings.json'));
+    expect(
+      settings.existsSync() ? settings.readAsStringSync() : '',
+      isNot(contains('"lib/fombok_generated": true')),
+    );
   });
 }

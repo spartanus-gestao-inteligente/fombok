@@ -23,7 +23,7 @@ class FombokConfigParser {
     'generated_files_visible',
   };
   static const _classKeys = {'path', 'yes', 'caseStyle', 'override', 'serializers'};
-  static const _generateKeys = {'folder', 'mix'};
+  static const _generateKeys = {'folder', 'mix', 'client'};
 
   static FombokConfig parse(String source, {String sourceName = 'fombok.yaml'}) {
     final dynamic root;
@@ -115,11 +115,7 @@ class FombokConfigParser {
           yes: _boolean(raw['yes'], '$where.yes', name, fallback: false),
           caseStyle: _caseStyle(raw['caseStyle'], '$where.caseStyle', name),
           override: _stringMap(raw['override'], '$where.override', name),
-          serializers: _stringList(
-            raw['serializers'],
-            '$where.serializers',
-            name,
-          ),
+          serializers: _serializers(raw['serializers'], '$where.serializers', name),
         ),
       );
     }
@@ -153,6 +149,12 @@ class FombokConfigParser {
     return FombokGenerateSection(
       folder: folder,
       mix: _boolean(value['mix'], '$name: generate.mix', name, fallback: false),
+      client: _boolean(
+        value['client'],
+        '$name: generate.client',
+        name,
+        fallback: true,
+      ),
     );
   }
 
@@ -210,7 +212,7 @@ class FombokConfigParser {
 
   static FombokCaseStyle _caseStyle(dynamic value, String where, String name) {
     if (value == null) {
-      return FombokCaseStyle.upperSnake;
+      return FombokCaseStyle.camel;
     }
     if (value is! String) {
       throw FombokConfigException('$where must be a case style name.');
@@ -257,6 +259,19 @@ class FombokConfigParser {
       throw FombokConfigException('$where must be a list of names.');
     }
     return List<String>.unmodifiable(value.cast<String>());
+  }
+
+  static List<String> _serializers(dynamic value, String where, String name) {
+    final names = _stringList(value, where, name);
+    for (final serializer in names) {
+      if (!fombokKnownSerializers.contains(serializer)) {
+        throw FombokConfigException(
+          '$where contains "$serializer", which is not a serializer dataset. '
+          'Use ${fombokKnownSerializers.join(' | ')}.',
+        );
+      }
+    }
+    return names;
   }
 
   static bool _boolean(

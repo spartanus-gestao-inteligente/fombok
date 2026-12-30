@@ -29,7 +29,10 @@ dart_mappable_builder 4.11.0
     - Driven by the Fombok builder, which feeds it the classes listed in
       fombok.yaml instead of annotated classes, and emits a standalone
       library instead of a part file.
-    - No logic change inside the element, generator or utility classes.
+    - Per field wire keys and mapping hooks can be supplied by the Fombok
+      builder from fombok.yaml (the override map and the currency hook of
+      @FombokMoney), instead of only from annotations.
+    - No other logic change inside the element, generator or utility classes.
 --------------------------------------------------------------------------------
 retrofit 4.10.0
   Upstream: https://github.com/trevorwang/retrofit.dart
@@ -56,6 +59,9 @@ retrofit_generator 10.2.6
       the generated client is a public class of its own library.
     - Path parameters of @Path are encoded with Uri.encodeComponent in the
       generated request path, so a value cannot inject extra path segments.
+    - The generated client constructor creates the vendored Dio internally
+      when no Dio instance is passed, so a consumer never imports a vendor
+      path, and its API annotations are exported from package:fombok/fombok.dart.
 --------------------------------------------------------------------------------
 dio 5.11.1
   Upstream: https://github.com/cfug/dio
@@ -80,7 +86,6 @@ dio_web_adapter 2.2.2
     - Obsolete final modifiers removed from parameter lists, because the
       Dart 3.13 language version rejects them.
     - No behavioural change.
---------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 phone_numbers_parser 9.2.8
   Upstream: https://github.com/cedvdb/phone_number_parser

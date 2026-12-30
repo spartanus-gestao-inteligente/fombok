@@ -9,7 +9,7 @@ version: 1
 classes:
   - path: lib/example/user_model.dart
     yes: true
-    caseStyle: upperSnake
+    caseStyle: camel
   - path: lib/example/user_client.dart
     yes: true
   - path: lib/example/order_model.dart
@@ -23,6 +23,7 @@ exclude: []
 
 generate:
   folder: lib/fombok_generated
-  mix: false
+  mix: true
+  client: true
 
 generated_files_visible: false

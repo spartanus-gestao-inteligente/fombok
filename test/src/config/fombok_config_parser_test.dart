@@ -2,7 +2,7 @@ import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_parser.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FombokConfigParser', () {
@@ -41,18 +41,19 @@ generated_files_visible: true
       expect(entry.serializers, ['money', 'date', 'page']);
       expect(config.generate.folder, 'lib/gen');
       expect(config.generate.mix, isTrue);
+      expect(config.generate.client, isTrue);
       expect(config.generatedFilesVisible, isTrue);
       expect(config.enabledPaths, ['lib/features/user_model.dart']);
     });
 
-    test('caseStyle defaults to upperSnake and yes defaults to false', () {
+    test('caseStyle defaults to camel and yes defaults to false', () {
       final config = FombokConfigParser.parse('''
 version: 1
 classes:
   - path: lib/a.dart
 ''');
       final entry = config.classes.single;
-      expect(entry.caseStyle, FombokCaseStyle.upperSnake);
+      expect(entry.caseStyle, FombokCaseStyle.camel);
       expect(entry.yes, isFalse);
       expect(config.enabledEntries, isEmpty);
     });
@@ -188,6 +189,33 @@ classes:
             (error) => error.message,
             'message',
             allOf(contains('quotes'), contains('text')),
+          ),
+        ),
+      );
+    });
+
+    test('generate.client can be turned off and defaults to true', () {
+      final off = FombokConfigParser.parse(
+        'version: 1\ngenerate:\n  client: false\n',
+      );
+      final on = FombokConfigParser.parse('version: 1\n');
+      expect(off.generate.client, isFalse);
+      expect(on.generate.client, isTrue);
+    });
+
+    test('an unknown serializer dataset is refused', () {
+      expect(
+        () => FombokConfigParser.parse('''
+version: 1
+classes:
+  - path: lib/a.dart
+    serializers: [money, bogus]
+'''),
+        throwsA(
+          isA<FombokConfigException>().having(
+            (error) => error.message,
+            'message',
+            contains('bogus'),
           ),
         ),
       );

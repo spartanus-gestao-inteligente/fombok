@@ -1,5 +1,5 @@
 import 'package:fombok/src/cli/pubspec_editor.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const _sample = '''
 name: my_app
@@ -44,7 +44,7 @@ void main() {
       expect(edit.content, isNot(contains('dart_mappable')));
       expect(edit.content, isNot(contains('  dio:')));
       expect(edit.content, isNot(contains('  retrofit:')));
-      expect(edit.content, contains('  fombok: ^0.1.0'));
+      expect(edit.content, contains('  fombok: ^1.0.0'));
       // The rest of the file, comments included, is untouched.
       expect(edit.content, contains('  provider: ^6.0.0'));
       expect(edit.content, contains('  lints: ^6.0.0'));
@@ -71,7 +71,7 @@ void main() {
         names: const [],
         constraint: '^$fombokPackageVersion',
       );
-      expect(edit.content, contains('dependencies:\n  fombok: ^0.1.0'));
+      expect(edit.content, contains('dependencies:\n  fombok: ^1.0.0'));
     });
 
     test('removes a dependency written as a nested map', () {
@@ -90,7 +90,7 @@ dependencies:
       expect(edit.content, isNot(contains('hosted:')));
       expect(edit.content, isNot(contains('version: ^5.0.0')));
       expect(edit.content, contains('  provider: ^6.0.0'));
-      expect(edit.content, contains('  fombok: ^0.1.0'));
+      expect(edit.content, contains('  fombok: ^1.0.0'));
     });
 
     test('ensureDevDependency adds build_runner once', () {

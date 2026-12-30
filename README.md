@@ -60,20 +60,65 @@ version: 1
 classes:
   - path: lib/features/user_model.dart
     yes: true
-    caseStyle: upperSnake
-    override: {}
+    caseStyle: camel
+    override:
+      email: emailAddress
     serializers: [money, date, page]
 exclude:
   - lib/legacy_thing.dart
 generate:
   folder: lib/fombok_generated
   mix: false
+  client: true
 generated_files_visible: false
 ```
 
 `exclude` wins over `classes`, and the CLI reports the conflict instead of
 generating silently. A stale `path` is a generation error naming the exact
-file.
+file. `caseStyle` applies to class fields and defaults to `camel`, the Jackson
+default; enum wire values stay UPPER_SNAKE unless the `override` map replaces
+one. `override` maps an enum member or a class field to its wire value.
+`serializers` accepts the known Spring contracts `money`, `date` and `page`;
+any other name is a configuration error. `generate.mix` switches the chaining
+generator and `generate.client` switches the API client generator.
+
+## Annotations, two families
+
+The configuration file is the single authorisation for generation: an
+annotation never authorises generation, so the rule is "zero annotation to
+authorise generation". Annotations on the model have a different job and come
+in two families that stay separate:
+
+- **Type and mask binding**: `@FombokCpf`, `@FombokCnpj`, `@FombokPhone`,
+  `@FombokPostalCode`, `@FombokMoney`, `@FombokDate`, `@FombokEmail` and the
+  document bindings `@FombokSsn`, `@FombokEin`, `@FombokDni`, `@FombokNie`,
+  `@FombokSiren`, `@FombokSiret`, `@FombokJpCorporateNumber` and
+  `@FombokCnUnifiedSocialCreditCode`. They say what the value is and bring the
+  mask, the parser, the formatter and the check through the locale value
+  objects. `@FombokPhone(locale: ...)` and `@FombokPostalCode(locale: ...)`
+  take the locale tag, `@FombokMoney(currency: ..., scale: ...)` takes the
+  currency and scale and `@FombokDate(pattern: ...)` takes the display pattern.
+- **Constraints**: `@NotNull`, `@Size`, `@Email` and `@Pattern`, mirroring Bean
+  Validation. They say what the value must satisfy. A custom `message` on a
+  constraint replaces the violation code shown under the field.
+
+The back end and the database remain the source of truth for validation. The
+model annotations and the form validator mirror the rule on the client, they
+never replace the server check.
+
+## Models and generated requirements
+
+A mapped class must expose a public constructor and public fields (decision
+0019); private-only construction or no public field is a generation error
+naming the class. Every public enum must declare the `fombokUnknown` member
+(decision 0041): an unknown back end value never throws, the raw string is
+preserved for the round trip, and the generated `when` method includes the
+`fombokUnknown` arm, so every switch handles it. The generated API client has
+a constructor that creates the vendored Dio internally (`baseUrl` and optional
+`dio` named arguments), so a consumer never imports a vendor path. The Retrofit
+annotations (`@RestApi`, `@GET`, `@POST`, `@Path`, `@Body`, `@Query`, `@Header`
+and the other HTTP annotations) are exported from `package:fombok/fombok.dart`,
+and Dio itself is never exported.
 
 ## Jackson contract
 
@@ -84,7 +129,7 @@ with Jackson by default:
 | Contract | Jackson rule (Spring Boot, Quarkus, Micronaut) | Fombok behaviour |
 | --- | --- | --- |
 | Enum | Constant name on the wire, for example `PENDING_PAYMENT` | Writes UPPER_SNAKE, reads case-insensitively, and maps an unknown value to `fombokUnknown` preserving the raw string instead of throwing |
-| Field casing | camelCase Java fields, snake_case usually configured per project | `caseStyle` per class: `upperSnake` (default), `lowerSnake`, `camel`, `asIs`; `override` map for `@JsonProperty` |
+| Field casing | camelCase Java fields, snake_case usually configured per project | `caseStyle` per class: `camel` (default), `upperSnake`, `lowerSnake`, `asIs`; `override` map for a class field or an enum member, the `@JsonProperty` escape hatch |
 | Money | `BigDecimal` as a plain decimal string, for example `"1234.56"` | Converted to `Money` with scaled integer units (`BigInt`) plus the currency code; no `double` anywhere in the path |
 | Date | `LocalDateTime` without timezone, `LocalDate` date only, `OffsetDateTime` with offset | Read as component-only `FombokLocalDateTime` or `FombokLocalDate`, never shifted by the device timezone; an offset preserves its offset in ISO-8601 |
 | Pagination | Spring Data `Page`: `content`, `totalElements`, `totalPages`, `number`, `size` | Generated `Page<T>` (alias `FombokPage<T>`) with a `data` getter returning `List<T>` and `total`; `pageable` and `sort` are ignored pass-through fields |
@@ -187,12 +232,17 @@ law that applies to your users (for example LGPD or GDPR).
 ## Mix and the generated chaining
 
 Mix is the single styling system of the package (decision 0027) and it is opt
-in: import `package:fombok/ui.dart` and turn `generate.mix` on in `fombok.yaml`.
-With the switch on, the build writes `fombok_chaining.dart` into the generated
-folder; with the switch off, no Flutter code is generated at all.
+in: import `package:fombok/ui.dart` for Mix and the input widget, and turn
+`generate.mix` on in `fombok.yaml` for the generated chaining helpers. With the
+switch on, the build writes `fombok_chaining.dart` into the generated folder
+and the generated registry exports it; with the switch off, no chaining library
+is generated at all. `ui.dart` carries no second static chaining extension, so
+a project that imports both the UI entrypoint and its generated registry never
+sees an ambiguous extension member.
 
 ```dart
 import 'package:fombok/ui.dart';
+import 'package:my_app/fombok_generated/fombok_registry.dart';
 
 Widget card = Text('Order ready')
     .padding(16)
@@ -200,6 +250,9 @@ Widget card = Text('Order ready')
     .backgroundColor(const Color(0xFFF7F2E8))
     .borderRadius(12);
 ```
+
+The UI layer shortens the time to write a screen; it does not make the
+application run faster or shorten the frame time (decision 0026).
 
 `center()` fills the parent when the constraints are tight and shrinks to its
 child when they are loose, so `padding(16).center().backgroundColor(...)` paints
@@ -229,11 +282,14 @@ are lost on the next run. The application imports only
 The folder is hidden at the editor level only, by `files.exclude` in
 `.vscode/settings.json` and the excluded folder entry in `.idea/`. The switch
 `generated_files_visible` controls only those editor entries, never
-generation. Hiding is cosmetic and per machine: it does not stop
-`dart format`, `dart analyze`, search or Go to File from reaching the files.
-A project without VS Code or Android Studio simply sees a normal folder and
-loses nothing. Deleting the folder by accident is recovered by running
-`dart run build_runner build` again.
+generation: `false` (the default) writes the exclusion, and `true` removes it
+to reveal the folder. `fombok start -g` and `fombok start` apply the switch
+idempotently, preserving every other editor setting, comment and file. Hiding
+is cosmetic and per machine: it does not stop `dart format`, `dart analyze`,
+search or Go to File from reaching the files. A project without VS Code or
+Android Studio simply sees a normal folder and loses nothing. Deleting the
+folder by accident is recovered by running `dart run build_runner build`
+again.
 
 ## Removal: the three replaced packages cannot coexist
 
@@ -246,6 +302,20 @@ it removes each one that exists and adds `fombok`; refused, it aborts and
 leaves the project byte for byte untouched. A third party package that depends
 on `dio` cannot be satisfied by removal alone; that corner is documented and
 measured separately.
+
+### Two supported Dio modes
+
+Decision 0052 fixes two modes and no hybrid:
+
+- **Fombok client on** (`generate.client: true`, the default): the project has
+  no public `dio` dependency and uses the generated client, which constructs
+  the vendored Dio internally. Interceptors and adapters from the public `dio`
+  ecosystem do not apply to this mode.
+- **Keep your own dio** (`generate.client: false`): the client generator is
+  off and writes no `@RestApi` implementation; the project keeps its own `dio`
+  and still uses the mapper, the enum codec, the Spring helpers and the value
+  objects. There is no half state with both a public `dio` and an active Fombok
+  client generator.
 
 ## Verbosity comparison
 
@@ -264,9 +334,9 @@ once with Fombok:
 Verbosity comparison (decision 0048)
 
 example/verbosity/manual/user.dart   total 120  code 102  comment 4  blank 14
-example/verbosity/fombok/user.dart   total  45  code  31  comment 5  blank  9
+example/verbosity/fombok/user.dart   total  44  code  30  comment 5  blank  9
 
-Code lines: 71 fewer with Fombok (70% reduction).
+Code lines: 72 fewer with Fombok (71% reduction).
 ```
 
 Re-run the script after any change to verify the numbers instead of trusting
@@ -274,14 +344,32 @@ this copy.
 
 ## Example project
 
-`example/` is runnable. It starts a mocked endpoint on loopback, reads a
-Spring style JSON payload and exercises the locale value objects:
+`example/` is a small cross-platform Flutter application that depends on the
+package by path, generates its own code from its own `fombok.yaml` and
+exercises a generated model, an enum with `fombokUnknown` and `when`, the
+generated API client and the field descriptors:
 
 ```sh
 cd example
 flutter pub get
-dart run main.dart
+dart run build_runner build --delete-conflicting-outputs
+flutter run
 ```
+
+Build the three verified targets from `example/`:
+
+```sh
+flutter build apk
+flutter build web --release --no-tree-shake-icons --wasm
+flutter build linux
+```
+
+### Verified platforms
+
+Verified by building the example from the same code: **Android**, **web** and
+**Linux desktop**. Not verified yet and therefore not claimed: **iOS**,
+**Windows** and **macOS**. The vendored Dio keeps its platform imports behind
+conditional imports, so the web build compiles with no IO code in the bundle.
 
 ## Roadmap: an invitation to the community
 
@@ -303,12 +391,12 @@ contribute it.
 ## Credits
 
 Fombok is built on top of dart_mappable, dart_mappable_builder, retrofit,
-retrofit_generator, dio and dio_web_adapter (MIT), Mix (MIT, opt in through
-`package:fombok/ui.dart`), and phone_numbers_parser (MIT) with Google
-libphonenumber metadata (Apache License 2.0), pruned to six regions. The
-vendored copies keep their original licence files, and the changes made to
-each one are declared in the [NOTICE](NOTICE) file, with the Apache 2.0
-change declaration for the libphonenumber metadata.
+retrofit_generator, dio and dio_web_adapter (MIT), Mix and mix_annotations
+(BSD 3-Clause, opt in through `package:fombok/ui.dart`), and
+phone_numbers_parser (MIT) with Google libphonenumber metadata (Apache License
+2.0), pruned to six regions. The vendored copies keep their original licence
+files, and the changes made to each one are declared in the [NOTICE](NOTICE)
+file, with the Apache 2.0 change declaration for the libphonenumber metadata.
 
 Fombok is MIT licensed. See [LICENSE](LICENSE).
 
@@ -333,5 +421,7 @@ The generated code under `lib/fombok_generated` is not committed (decision
     flutter test
 
 The CI workflow in `.github/workflows/ci.yaml` runs the same steps. `flutter
-test` is the test command because the UI suites under `test/ui` need the Flutter
-test binding; the pure Dart suites also run with `dart test`.
+test` is the test command for the whole suite, the UI suites under `test/ui`
+included, because the Flutter SDK pins `test_api` 0.7.12 and every test imports
+`package:flutter_test`. `CONTRIBUTING.md` lists the build and test commands and
+`ARCHITECTURE.md` describes the vendored folders and the generated output.

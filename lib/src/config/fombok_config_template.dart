@@ -28,9 +28,9 @@ classes:
   # Example:
   #   - path: lib/features/user_model.dart
   #     yes: true              # Yes / No: generation for this class
-  #     caseStyle: upperSnake  # upperSnake | lowerSnake | camel | asIs
-  #     override: {}           # Dart field name -> wire value (enum escape hatch)
-  #     serializers: [money, date, page]   # datasets for the Spring contract
+  #     caseStyle: camel       # upperSnake | lowerSnake | camel | asIs (class fields)
+  #     override: {}           # Dart enum member or field name -> wire value
+  #     serializers: [money, date, page]   # Spring contracts used by the file
 
 exclude:
   # File names with extension. Never generated, never modified.
@@ -40,6 +40,7 @@ exclude:
 generate:
   folder: lib/fombok_generated   # where the generated code lives
   mix: false                     # Mix and chaining generator family
+  client: true                   # API client generator (false keeps your own dio)
 
 generated_files_visible: false   # editor hiding only, never generation
 ''';
