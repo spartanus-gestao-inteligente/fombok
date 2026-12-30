@@ -77,6 +77,8 @@ dio_web_adapter 2.2.2
     - Import paths rewritten to package:fombok/src/vendor/dio/.
     - Vendored with Dio so the public dio package does not come back as a
       transitive dependency.
+    - Obsolete final modifiers removed from parameter lists, because the
+      Dart 3.13 language version rejects them.
     - No behavioural change.
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------

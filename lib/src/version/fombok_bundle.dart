@@ -65,4 +65,32 @@ const List<FombokVendoredLibrary> fombokVendoredLibraries = [
     license: 'MIT',
     copyright: 'Copyright (c) 2018 Wen Du (wendux), 2022 The CFUG Team',
   ),
+  FombokVendoredLibrary(
+    name: 'phone_numbers_parser',
+    version: '9.2.8',
+    url: 'https://github.com/cedvdb/phone_number_parser',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2021-2030 Cedric Vanden Bosch',
+  ),
+  FombokVendoredLibrary(
+    name: 'Google libphonenumber metadata',
+    version: 'phone_numbers_parser 9.2.8',
+    url: 'https://github.com/google/libphonenumber',
+    license: 'Apache License 2.0',
+    copyright: 'Copyright (C) 2009 The Libphonenumber Authors',
+  ),
+  FombokVendoredLibrary(
+    name: 'mix',
+    version: '2.5.0',
+    url: 'https://github.com/btwld/mix',
+    license: 'BSD 3-Clause',
+    copyright: 'Copyright (c) 2021, Leo Farias',
+  ),
+  FombokVendoredLibrary(
+    name: 'mix_annotations',
+    version: '2.2.0',
+    url: 'https://github.com/btwld/mix',
+    license: 'BSD 3-Clause',
+    copyright: 'Copyright (c) 2021, Leo Farias',
+  ),
 ];
