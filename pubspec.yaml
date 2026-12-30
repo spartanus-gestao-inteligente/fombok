@@ -10,8 +10,8 @@ environment:
   # Version floor of decision 0054. The lower bounds here and the constant in
   # lib/src/version/fombok_versions.dart are the same value and must move
   # together.
-  sdk: '>=3.13.7 <4.0.0'
-  flutter: '>=3.47.9'
+  sdk: '>=3.14.4 <4.0.0'
+  flutter: '>=3.50.4'
 
 dependencies:
   # Flutter is needed by the vendored Mix source under lib/src/vendor/mix,

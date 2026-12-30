@@ -48,6 +48,6 @@ First complete release of Fombok.
 
 ### Security and compatibility
 
-- Minimum Flutter 3.47.9 and Dart 3.13.7, enforced with a readable version
+- Minimum Flutter 3.50.4 and Dart 3.14.4, enforced with a readable version
   floor error.
 - Web, Android and Linux builds verified; iOS, Windows and macOS unverified.

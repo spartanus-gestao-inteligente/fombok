@@ -8,11 +8,11 @@ class FombokVersions {
 
   /// The Flutter release required by this build. Keep equal to the
   /// `environment.flutter` lower bound in pubspec.yaml.
-  static const String minFlutter = '3.47.9';
+  static const String minFlutter = '3.50.4';
 
   /// The Dart SDK required by this build. Keep equal to the
   /// `environment.sdk` lower bound in pubspec.yaml.
-  static const String minDart = '3.13.7';
+  static const String minDart = '3.14.4';
 
   /// The version floor error, one line of thirteen words (decision 0036).
   ///
@@ -44,8 +44,8 @@ class FombokVersions {
     return true;
   }
 
-  /// The leading dotted number of a version string, for example `3.13.7` out
-  /// of `3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on "linux_x64"`.
+  /// The leading dotted number of a version string, for example `3.14.4` out
+  /// of `3.14.4 (stable) (Mon Dec 21 2026) on "linux_x64"`.
   static String numberIn(String version) {
     final match = RegExp(r'\d+\.\d+(?:\.\d+)?').firstMatch(version);
     return match?.group(0) ?? version.trim();

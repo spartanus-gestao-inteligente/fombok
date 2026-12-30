@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('ensureRuntimeSupported', () {
     test('a flutter version below the floor is refused with the acrostic line', () {
-      const belowFloor = ['3.10.0', '3.24.5', '3.47.8'];
+      const belowFloor = ['3.10.0', '3.24.5', '3.47.8', '3.50.3'];
 
       for (final version in belowFloor) {
         expect(
@@ -32,7 +32,7 @@ void main() {
     });
 
     test('the floor itself and every newer flutter version are accepted', () {
-      const atOrAboveFloor = ['3.47.9', '3.47.10', '3.48.0', '4.0.0'];
+      const atOrAboveFloor = ['3.50.4', '3.50.5', '3.51.0', '4.0.0'];
 
       for (final version in atOrAboveFloor) {
         expect(

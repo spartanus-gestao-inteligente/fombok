@@ -13,7 +13,7 @@ structure or the state management.
 ## Requirements
 
 The version floor is the current Flutter stable release and later only.
-This build requires **Flutter 3.47.9** and **Dart 3.13.7** or newer. An older
+This build requires **Flutter 3.50.4** and **Dart 3.14.4** or newer. An older
 SDK stops with one readable line that names the required version and the
 version found. The floor is raised deliberately when a new Flutter stable
 becomes the reference.

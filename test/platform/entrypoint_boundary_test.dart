@@ -443,7 +443,7 @@ void main() {
       () {
         final pubspec = File('pubspec.yaml').readAsStringSync();
 
-        expect(pubspec, contains("  flutter: '>=3.47.9'"));
+        expect(pubspec, contains("  flutter: '>=3.50.4'"));
       },
     );
   });

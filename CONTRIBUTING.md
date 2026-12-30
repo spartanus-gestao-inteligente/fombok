@@ -7,7 +7,7 @@ code.
 
 ## Requirements
 
-- Flutter 3.47.9 or newer, with Dart 3.13.7 or newer.
+- Flutter 3.50.4 or newer, with Dart 3.14.4 or newer.
 - A POSIX shell. On Windows use WSL or Git Bash.
 
 ## Checkout and dependencies
