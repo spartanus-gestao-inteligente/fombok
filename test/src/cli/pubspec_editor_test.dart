@@ -1,0 +1,96 @@
+import 'package:fombok/src/cli/pubspec_editor.dart';
+import 'package:test/test.dart';
+
+const _sample = '''
+name: my_app
+description: A sample project.
+version: 1.0.0
+
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dart_mappable: ^4.11.0
+  dio: 5.11.1 # pinned for now
+  provider: ^6.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  retrofit: ^4.10.0
+  lints: ^6.0.0
+''';
+
+void main() {
+  group('PubspecEditor', () {
+    test('finds the replaced packages in every dependency section', () {
+      final editor = PubspecEditor.parse(_sample);
+      expect(editor.allPackages, containsAll(['dart_mappable', 'dio', 'retrofit']));
+      expect(editor.allPackages, contains('provider'));
+      expect(editor.allPackages, contains('flutter'));
+      expect(editor.allPackages, isNot(contains('sdk')));
+    });
+
+    test('replaceWithFombok removes the three and adds fombok', () {
+      final editor = PubspecEditor.parse(_sample);
+      final edit = editor.replaceWithFombok(
+        names: fombokReplacedPackages,
+        constraint: '^$fombokPackageVersion',
+      );
+      expect(edit.removed, containsAll(['dart_mappable', 'dio', 'retrofit']));
+      expect(edit.added, isTrue);
+      expect(edit.content, isNot(contains('dart_mappable')));
+      expect(edit.content, isNot(contains('  dio:')));
+      expect(edit.content, isNot(contains('  retrofit:')));
+      expect(edit.content, contains('  fombok: ^0.1.0'));
+      // The rest of the file, comments included, is untouched.
+      expect(edit.content, contains('  provider: ^6.0.0'));
+      expect(edit.content, contains('  lints: ^6.0.0'));
+      expect(edit.content, contains('  flutter:\n    sdk: flutter'));
+    });
+
+    test('a second run changes nothing', () {
+      final first = PubspecEditor.parse(_sample).replaceWithFombok(
+        names: fombokReplacedPackages,
+        constraint: '^$fombokPackageVersion',
+      );
+      final second = PubspecEditor.parse(first.content).replaceWithFombok(
+        names: fombokReplacedPackages,
+        constraint: '^$fombokPackageVersion',
+      );
+      expect(second.content, first.content);
+      expect(second.removed, isEmpty);
+      expect(second.added, isFalse);
+    });
+
+    test('adds the dependencies section when the pubspec has none', () {
+      final editor = PubspecEditor.parse('name: bare\nversion: 1.0.0\n');
+      final edit = editor.replaceWithFombok(
+        names: const [],
+        constraint: '^$fombokPackageVersion',
+      );
+      expect(edit.content, contains('dependencies:\n  fombok: ^0.1.0'));
+    });
+
+    test('removes a dependency written as a nested map', () {
+      final editor = PubspecEditor.parse('''
+name: nested
+dependencies:
+  dio:
+    hosted: https://pub.dev
+    version: ^5.0.0
+  provider: ^6.0.0
+''');
+      final edit = editor.replaceWithFombok(
+        names: fombokReplacedPackages,
+        constraint: '^$fombokPackageVersion',
+      );
+      expect(edit.content, isNot(contains('hosted:')));
+      expect(edit.content, isNot(contains('version: ^5.0.0')));
+      expect(edit.content, contains('  provider: ^6.0.0'));
+      expect(edit.content, contains('  fombok: ^0.1.0'));
+    });
+  });
+}

@@ -1,0 +1,22 @@
+# fombok.yaml: Fombok configuration of the Fombok package itself.
+#
+# This file drives the example that the foundation build generates with
+# build_runner. A consumer project gets the all off template from
+# `fombok start -g` (decision 0043).
+
+version: 1
+
+classes:
+  - path: lib/example/user_model.dart
+    yes: true
+    caseStyle: upperSnake
+  - path: lib/example/user_client.dart
+    yes: true
+
+exclude: []
+
+generate:
+  folder: lib/fombok_generated
+  mix: false
+
+generated_files_visible: false

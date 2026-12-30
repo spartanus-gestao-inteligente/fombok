@@ -1,0 +1,79 @@
+Fombok NOTICE
+
+Fombok vendors, with modification, the source of the projects listed below.
+Each project keeps its original licence file inside its folder under
+lib/src/vendor/<project>/. The annotation names and the public surface of the
+original libraries are kept identical on purpose (decision 0011).
+
+The changes listed per project are the complete set applied to the copy.
+Import paths were rewritten from the public package name to the Fombok
+internal path, package:fombok/src/vendor/<project>/, for every import of a
+vendored library.
+
+--------------------------------------------------------------------------------
+dart_mappable 4.11.0
+  Upstream: https://github.com/schultek/dart_mappable
+  Licence: MIT
+  Copyright: Copyright (c) 2021 Kilian Schulte
+  Changes:
+    - Import paths rewritten to package:fombok/src/vendor/dart_mappable/.
+    - No logic change.
+--------------------------------------------------------------------------------
+dart_mappable_builder 4.11.0
+  Upstream: https://github.com/schultek/dart_mappable
+  Licence: MIT
+  Copyright: Copyright (c) 2021 Kilian Schulte
+  Changes:
+    - Import paths rewritten to package:fombok/src/vendor/dart_mappable/ and
+      package:fombok/src/vendor/dart_mappable_builder/.
+    - Driven by the Fombok builder, which feeds it the classes listed in
+      fombok.yaml instead of annotated classes, and emits a standalone
+      library instead of a part file.
+    - No logic change inside the element, generator or utility classes.
+--------------------------------------------------------------------------------
+retrofit 4.10.0
+  Upstream: https://github.com/trevorwang/retrofit.dart
+  Licence: MIT
+  Copyright: Copyright (c) 2019 Trevor Wang
+  Changes:
+    - Import paths rewritten to package:fombok/src/vendor/dio/.
+    - Obsolete final modifiers removed from three const constructor
+      parameters, because the Dart 3.13 language version rejects them.
+    - No behavioural change.
+--------------------------------------------------------------------------------
+retrofit_generator 10.2.6
+  Upstream: https://github.com/trevorwang/retrofit.dart
+  Licence: MIT
+  Copyright: Copyright (c) 2019 Trevor Wang
+  Changes:
+    - Import paths rewritten to package:fombok/src/vendor/.
+    - Annotation type lookups for the Retrofit and Dio types point at the
+      Fombok package instead of the public dio and retrofit package names.
+    - Generated client code imports the vendored Dio.
+    - One analyzer deprecation notice on the CallAdapter handling silenced
+      with an ignore comment.
+    - The implementation class name can be set from the Fombok builder, so
+      the generated client is a public class of its own library.
+--------------------------------------------------------------------------------
+dio 5.11.1
+  Upstream: https://github.com/cfug/dio
+  Licence: MIT
+  Copyright: Copyright (c) 2018 Wen Du (wendux), 2022 The CFUG Team
+  Changes:
+    - Import and export paths rewritten to
+      package:fombok/src/vendor/dio_web_adapter/.
+    - DioMixin declared as an abstract mixin class, because the Dart 3.13
+      language version no longer allows mixing in a plain class.
+    - Obsolete final modifiers removed from parameter lists.
+    - No behavioural change.
+--------------------------------------------------------------------------------
+dio_web_adapter 2.2.2
+  Upstream: https://github.com/cfug/dio
+  Licence: MIT
+  Copyright: Copyright (c) 2018 Wen Du (wendux), 2022 The CFUG Team
+  Changes:
+    - Import paths rewritten to package:fombok/src/vendor/dio/.
+    - Vendored with Dio so the public dio package does not come back as a
+      transitive dependency.
+    - No behavioural change.
+--------------------------------------------------------------------------------

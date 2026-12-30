@@ -1,0 +1,7 @@
+# Local configuration and the foundation example are not part of the
+# published package.
+fombok.yaml
+lib/example/
+lib/fombok_generated/
+test/
+.dart_tool/

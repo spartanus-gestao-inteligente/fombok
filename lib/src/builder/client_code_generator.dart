@@ -1,0 +1,91 @@
+/// Generates the API client implementation of one source file, as a
+/// standalone library, driving the vendored Retrofit generator.
+///
+/// The source file carries an abstract class marked with `@RestApi` and the
+/// HTTP method annotations, the same vocabulary Retrofit users already know.
+/// The implementation is emitted in `lib/fombok_generated/` (decision 0039),
+/// so the class is public: a private name would not cross the library border.
+library;
+
+import 'package:analyzer/dart/constant/value.dart';
+import 'package:analyzer/dart/element/element.dart';
+import 'package:build/build.dart';
+import 'package:fombok/src/vendor/retrofit/http.dart' as retrofit_http;
+import 'package:fombok/src/vendor/retrofit_generator/src/generator.dart';
+import 'package:source_gen/source_gen.dart';
+
+import 'fombok_generation_exception.dart';
+
+/// Generates the client implementations of one library.
+class FombokClientCodeGenerator {
+  const FombokClientCodeGenerator();
+
+  static final TypeChecker _restApi = TypeChecker.typeNamed(retrofit_http.RestApi);
+
+  /// Whether [library] declares a public class marked with `@RestApi`.
+  ///
+  /// The schema of fombok.yaml (decision 0043) has no client switch, so the
+  /// class is recognised by the Retrofit annotation the developer already
+  /// writes on the interface.
+  static bool containsClient(LibraryElement library) => library.classes.any(
+    (element) =>
+        !(element.name ?? '').startsWith('_') &&
+        _restApi.hasAnnotationOf(element),
+  );
+
+  /// Returns the implementation classes of [library], which lives at
+  /// [sourcePath].
+  Future<String> generate({
+    required LibraryElement library,
+    required String sourcePath,
+    required BuildStep buildStep,
+    Set<String> mappableTypes = const {},
+  }) async {
+    final clients = library.classes
+        .where(
+          (element) =>
+              !(element.name ?? '').startsWith('_') &&
+              _restApi.hasAnnotationOf(element),
+        )
+        .toList(growable: false);
+    if (clients.isEmpty) {
+      throw FombokGenerationException(
+        '$sourcePath lists no public class marked with @RestApi. Mark the '
+        'client or remove the file from classes in fombok.yaml.',
+      );
+    }
+
+    final output = <String>[];
+    for (final client in clients) {
+      final DartObject? annotation = _restApi.firstAnnotationOf(client);
+      if (annotation == null) {
+        continue;
+      }
+      // The implementation is a public class of its own library, so it is
+      // named after the interface it implements.
+      final generator = RetrofitGenerator(
+        RetrofitOptions(className: '${client.name}FombokClient'),
+      );
+      output.add(
+        generator.generateForAnnotatedElement(
+          client,
+          ConstantReader(annotation),
+          buildStep,
+        ),
+      );
+    }
+    return _routeModelDecodingToMapper(output.join('\n\n'), mappableTypes);
+  }
+
+  /// Retrofit calls `Model.fromJson` with a decoded map, the json_serializable
+  /// shape. Fombok maps a model without touching its class (decision 0019), so
+  /// the generated mapper is the one that knows how to decode it, and the map
+  /// enters through `ModelMapper.fromMap`.
+  String _routeModelDecodingToMapper(String code, Set<String> mappableTypes) {
+    var result = code;
+    for (final type in mappableTypes) {
+      result = result.replaceAll('$type.fromJson(', '${type}Mapper.fromMap(');
+    }
+    return result;
+  }
+}

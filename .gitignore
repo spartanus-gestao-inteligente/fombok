@@ -1,0 +1,8 @@
+.dart_tool/
+.packages
+build/
+pubspec.lock
+
+# Generated code is produced by `dart run build_runner build` or
+# `fombok start`. It is never committed (decision 0039).
+lib/fombok_generated/

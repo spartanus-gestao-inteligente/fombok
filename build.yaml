@@ -1,0 +1,47 @@
+# Builders of Fombok.
+#
+# The real build extensions of both builders are computed when the build
+# script loads them, from the classes listed in fombok.yaml, because the flat
+# generated names of decision 0039 depend on the configuration. The empty
+# maps below are the placeholders build_config requires; build_runner reads
+# the extensions from the builder objects themselves.
+#
+# The target sources repeat the build_runner defaults and add fombok.yaml:
+# the builders read the configuration as a build input, so it has to be a
+# source of the target.
+builders:
+  fombok_source:
+    import: "package:fombok/builder.dart"
+    builder_factories: ["fombokSourceBuilder"]
+    build_extensions: {}
+    build_to: source
+  fombok_registry:
+    import: "package:fombok/builder.dart"
+    builder_factories: ["fombokRegistryBuilder"]
+    build_extensions: {}
+    build_to: source
+
+targets:
+  $default:
+    sources:
+      - fombok.yaml
+      - lib/**
+      - test/**
+      - bin/**
+      - example/**
+      - tool/**
+      - web/**
+      - benchmark/**
+      - assets/**
+      - integration_test/**
+      - LICENSE*
+      - pubspec.yaml
+      - pubspec.lock
+      - README*
+      - CHANGELOG*
+      - $package$
+    builders:
+      fombok:fombok_source:
+        enabled: true
+      fombok:fombok_registry:
+        enabled: true
