@@ -1,0 +1,237 @@
+/// The generated field descriptor consumed by an input widget (decision 0035).
+///
+/// Dart has no reflection, so the link between the annotated model field and
+/// the input is generated: the generator emits one [FombokFieldDescriptor] per
+/// annotated field holding the type, the input formatter (as the user types),
+/// the parser (text to wire value), the output formatter (wire value to text)
+/// and the validator. The input widget receives the field and reads the
+/// descriptor; the developer writes one annotation on the model and the input
+/// already knows the mask.
+library;
+
+import 'package:fombok/src/field/fombok_field_rules.dart';
+
+/// The type a field is bound to (decision 0035).
+enum FombokFieldType {
+  /// Plain text with no mask.
+  text,
+  cpf,
+  cnpj,
+  phone,
+  email,
+  postalCode,
+  money,
+  date,
+}
+
+/// Formats the text as the user types, keeping the mask of the type.
+typedef FombokInputFormatter = String Function(String raw);
+
+/// Converts the typed text to the canonical wire value, or null when the text
+/// is not complete enough to parse.
+typedef FombokParser = String? Function(String raw);
+
+/// Converts a wire value, or the typed object, to the display text.
+typedef FombokOutputFormatter = String Function(Object? value);
+
+/// Returns the violation codes of the type rule. Empty means valid.
+typedef FombokValidator = List<String> Function(Object? value);
+
+/// One constraint attached to the field, from the Bean Validation family of
+/// decision 0033. It says what the value must satisfy; the type says what the
+/// value is.
+enum FombokConstraintKind { notNull, size, email, pattern }
+
+/// A compiled constraint carried by the descriptor.
+class FombokConstraint {
+  const FombokConstraint.notNull({this.message})
+    : kind = FombokConstraintKind.notNull,
+      min = 0,
+      max = null,
+      regexp = null;
+
+  const FombokConstraint.size({this.min = 0, this.max, this.message})
+    : kind = FombokConstraintKind.size,
+      regexp = null;
+
+  const FombokConstraint.email({this.message})
+    : kind = FombokConstraintKind.email,
+      min = 0,
+      max = null,
+      regexp = null;
+
+  const FombokConstraint.pattern(this.regexp, {this.message})
+    : kind = FombokConstraintKind.pattern,
+      min = 0,
+      max = null;
+
+  final FombokConstraintKind kind;
+  final int min;
+  final int? max;
+  final String? regexp;
+  final String? message;
+
+  /// The violation codes this constraint reports for [value].
+  List<String> check(Object? value) {
+    switch (kind) {
+      case FombokConstraintKind.notNull:
+        if (value == null || (value is String && value.trim().isEmpty)) {
+          return const ['notNull'];
+        }
+        return const [];
+      case FombokConstraintKind.size:
+        // Bean Validation treats a null value as valid for Size; only the
+        // not null constraint rejects absence.
+        if (value == null) {
+          return const [];
+        }
+        final int length;
+        if (value is String) {
+          length = value.length;
+        } else if (value is Iterable) {
+          length = value.length;
+        } else {
+          length = value.toString().length;
+        }
+        if (length < min || (max != null && length > max!)) {
+          return const ['size'];
+        }
+        return const [];
+      case FombokConstraintKind.email:
+        if (value is String && !FombokEmailRule.isValid(value)) {
+          return const ['email'];
+        }
+        return const [];
+      case FombokConstraintKind.pattern:
+        final text = value?.toString() ?? '';
+        if (!RegExp(regexp ?? '').hasMatch(text)) {
+          return const ['pattern'];
+        }
+        return const [];
+    }
+  }
+
+  String get _wireName => switch (kind) {
+    FombokConstraintKind.notNull => 'notNull()',
+    FombokConstraintKind.size =>
+      'size(min: $min${max == null ? '' : ', max: $max'})',
+    FombokConstraintKind.email => 'email()',
+    FombokConstraintKind.pattern => 'pattern(${regexp == null ? '' : "'${regexp!}'"})',
+  };
+
+  @override
+  String toString() => 'FombokConstraint.$_wireName';
+}
+
+/// Descriptor of one annotated model field (decision 0035).
+class FombokFieldDescriptor {
+  const FombokFieldDescriptor({
+    required this.className,
+    required this.fieldName,
+    required this.type,
+    required this.optional,
+    required this.inputFormatter,
+    required this.parser,
+    required this.outputFormatter,
+    required this.validator,
+    this.constraints = const [],
+    this.message,
+    this.currency,
+    this.scale,
+    this.datePattern,
+    this.locale,
+  });
+
+  /// Name of the model class that declares the field.
+  final String className;
+
+  /// Name of the field in the model class.
+  final String fieldName;
+
+  /// The type the field is bound to, which decides the mask.
+  final FombokFieldType type;
+
+  /// Whether an absent value is acceptable.
+  final bool optional;
+
+  /// Mask applied as the user types.
+  final FombokInputFormatter inputFormatter;
+
+  /// Text to canonical wire value, null when not parseable yet.
+  final FombokParser parser;
+
+  /// Wire value to display text.
+  final FombokOutputFormatter outputFormatter;
+
+  /// Type rule validator, returning violation codes.
+  final FombokValidator validator;
+
+  /// Constraints declared with the Bean Validation annotations (0033).
+  final List<FombokConstraint> constraints;
+
+  /// Custom message key given on the annotation, when any.
+  final String? message;
+
+  /// Currency code of a money field.
+  final String? currency;
+
+  /// Scale of a money field.
+  final int? scale;
+
+  /// Display pattern of a date field.
+  final String? datePattern;
+
+  /// Locale of a phone or postal code field.
+  final String? locale;
+
+  /// Key of this field in the generated descriptor map: `ClassName.fieldName`.
+  String get key => '$className.$fieldName';
+
+  /// Runs the type rule and the constraints on [value].
+  ///
+  /// Empty list means the value is acceptable. A null or blank value on a
+  /// non-optional field reports `required` unless a `notNull` constraint
+  /// already reported it.
+  List<String> validate(Object? value) {
+    final missing = value == null || (value is String && value.trim().isEmpty);
+    final violations = <String>[];
+    if (missing) {
+      // Only the not null constraint speaks about absence; Size, Email and
+      // Pattern accept a missing value, as Bean Validation does.
+      for (final constraint in constraints) {
+        if (constraint.kind == FombokConstraintKind.notNull) {
+          violations.addAll(constraint.check(value));
+        }
+      }
+      if (!optional && !violations.contains('notNull')) {
+        violations.add('required');
+      }
+      return violations;
+    }
+    for (final constraint in constraints) {
+      violations.addAll(constraint.check(value));
+    }
+    final typed = validator(value);
+    for (final code in typed) {
+      if (!violations.contains(code)) {
+        violations.add(code);
+      }
+    }
+    return violations;
+  }
+
+  /// Whether [value] passes the type rule and the constraints.
+  bool isValid(Object? value) => validate(value).isEmpty;
+
+  /// Formats [value] for display with the output formatter of the type.
+  String format(Object? value) => outputFormatter(value);
+
+  /// Formats [raw] as the user types with the input formatter of the type.
+  String formatInput(String raw) => inputFormatter(raw);
+
+  /// Parses [raw] to the canonical wire value, or null when incomplete.
+  String? parse(String raw) => parser(raw);
+
+  @override
+  String toString() => 'FombokFieldDescriptor($key, ${type.name})';
+}

@@ -1,14 +1,27 @@
 /// Fombok core entrypoint: pure Dart, no Flutter import (decision 0055).
 ///
 /// Fombok is a library, not a framework (decision 0031): the data layer, the
-/// type and mask annotations, the enum codec runtime, the money, date and page
-/// types and the locale value objects live here, behind this entrypoint. The
-/// Flutter surface lives in `package:fombok/ui.dart`.
-///
-/// This phase ships the version floor (decision 0054). The annotations, the
-/// codec runtime and the value objects arrive in Phase 1 and later.
+/// type and mask annotations, the constraint annotations, the enum codec
+/// runtime, the money, date and page types and the locale value objects live
+/// here, behind this entrypoint. The Flutter surface lives in
+/// `package:fombok/ui.dart`.
 library;
 
+import 'src/page/fombok_page.dart' show FombokPage;
+
+export 'src/annotations/fombok_constraints.dart';
+export 'src/annotations/fombok_field_types.dart';
+export 'src/date/fombok_dates.dart';
+export 'src/enum/fombok_enum_mapper.dart';
+export 'src/field/fombok_field_descriptor.dart';
+export 'src/field/fombok_field_rules.dart';
+export 'src/money/money.dart';
+export 'src/page/fombok_page.dart';
 export 'src/version/fombok_version_floor_exception.dart'
     show FombokVersionFloorException;
 export 'src/version/fombok_versions.dart' show FombokVersions;
+
+/// Short alias of [FombokPage], matching the Spring Data `Page` name of
+/// decision 0042. A project that also imports Flutter material can hide this
+/// alias or use [FombokPage] to avoid the clash with the `Page` widget.
+typedef Page<T> = FombokPage<T>;
