@@ -244,7 +244,11 @@ class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
 /// A date and time with an explicit offset, for the Spring `OffsetDateTime`
 /// contract. The offset is preserved in ISO-8601, `Z` staying `Z`.
 class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
-  const FombokOffsetDateTime({required this.local, required this.offset});
+  const FombokOffsetDateTime({
+    required this.local,
+    required this.offset,
+    String? offsetText,
+  }) : _offsetSpelling = offsetText;
 
   /// Reads an ISO-8601 value that carries `Z` or `+HH:mm` / `-HH:mm`.
   factory FombokOffsetDateTime.parse(String iso) {
@@ -257,9 +261,11 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
       );
     }
     final local = FombokLocalDateTime.parse(text.substring(0, match.end - match.group(8)!.length));
+    final offsetText = match.group(8)!;
     return FombokOffsetDateTime(
       local: local,
-      offset: _parseOffset(match.group(8)!),
+      offset: _parseOffset(offsetText),
+      offsetText: offsetText,
     );
   }
 
@@ -268,6 +274,15 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
 
   /// The offset from UTC, positive east of Greenwich.
   final Duration offset;
+
+  /// The offset exactly as the payload spelled it, for example `+00:00`,
+  /// `-00:00` or `Z` (decision 0042: the offset is preserved).
+  final String? _offsetSpelling;
+
+  /// The offset in ISO-8601 as the payload spelled it, derived from [offset]
+  /// when the value was built without parsing a payload. A zero offset built
+  /// directly is written `Z`.
+  String get offsetText => _offsetSpelling ?? _derivedOffsetText();
 
   static Duration _parseOffset(String text) {
     if (text == 'Z') {
@@ -279,7 +294,7 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
     return Duration(hours: sign * hours, minutes: sign * minutes);
   }
 
-  String _offsetText() {
+  String _derivedOffsetText() {
     if (offset == Duration.zero) {
       return 'Z';
     }
@@ -292,7 +307,7 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
   }
 
   /// `yyyy-MM-ddTHH:mm:ss[.ffffff]` followed by the original offset.
-  String toIso8601String() => '${local.toIso8601String()}${_offsetText()}';
+  String toIso8601String() => '${local.toIso8601String()}$offsetText';
 
   /// Explicit conversion to UTC, subtracting the offset. The wall clock is
   /// read as UTC components and the offset is applied, so the device zone

@@ -297,11 +297,9 @@ void main() {
       }
     });
 
-    test('a zero offset keeps the instant and the zero offset value', () {
-      // The offset value and the instant are preserved. The ISO text of a zero
-      // offset is written as Z by the current implementation, whatever the
-      // payload spelled (+00:00, -00:00 or Z); that spelling difference is
-      // reported separately and is not asserted here.
+    test('a zero offset keeps the instant and the original spelling', () {
+      // Decision 0042: the offset is preserved. A zero offset keeps the exact
+      // spelling the payload carried (+00:00, -00:00 or Z).
       for (final wire in <String>[
         '2026-12-29T14:30:15+00:00',
         '2026-12-29T14:30:15-00:00',
@@ -309,6 +307,7 @@ void main() {
       ]) {
         final value = FombokOffsetDateTime.parse(wire);
         expect(value.offset, Duration.zero);
+        expect(value.toIso8601String(), wire);
         expect(
           value.toUtcDateTime().toIso8601String(),
           '2026-12-29T14:30:15.000Z',
