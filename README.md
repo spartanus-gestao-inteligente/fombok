@@ -321,3 +321,17 @@ read-only. The handover kit (contributing guide, architecture
 summary and entry level issues labelled `good first issue`) accompanies the
 publication so a new maintainer can build, test and publish from the
 repository documents alone.
+
+## Running the tests
+
+The generated code under `lib/fombok_generated` is not committed (decision
+0039), so a fresh clone generates it before running the suite:
+
+    flutter pub get
+    dart run build_runner build
+    flutter analyze
+    flutter test
+
+The CI workflow in `.github/workflows/ci.yaml` runs the same steps. `flutter
+test` is the test command because the UI suites under `test/ui` need the Flutter
+test binding; the pure Dart suites also run with `dart test`.
