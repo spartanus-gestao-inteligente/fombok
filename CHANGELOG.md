@@ -56,7 +56,10 @@ First complete release of Fombok.
 
 ### CLI and tooling
 
-- `fombok start -g`, `fombok start` and `fombok upgrade`.
+- `fombok start -g`, `fombok start` and `fombok upgrade`, documented as
+  `dart run` commands (`dart run fombok start -g`, `dart run fombok start`,
+  `dart run build_runner build`) because `flutter pub run` prints a
+  deprecation notice.
 - `fombok build.yaml` merge, `build_runner` dev dependency and editor hiding
   entries managed idempotently.
 - Licence notices for every vendored library, architecture and contributing

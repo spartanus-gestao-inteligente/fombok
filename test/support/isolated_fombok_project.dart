@@ -240,7 +240,7 @@ class IsolatedFombokProject {
     write('fombok.yaml', buffer.toString());
   }
 
-  /// Runs `flutter pub run build_runner build` in the isolated copy.
+  /// Runs `dart run build_runner build` in the isolated copy.
   ///
   /// The first run resolves the dependencies of the copy, offline first and
   /// online as a fallback, because the golden suite has to work in a fresh

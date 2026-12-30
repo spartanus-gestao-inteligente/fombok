@@ -34,7 +34,7 @@ only lists what to exclude, the optional per file overrides and the generator
 switches:
 
 ```sh
-flutter pub run build_runner build --delete-conflicting-outputs
+dart run build_runner build --delete-conflicting-outputs
 ```
 
 The same step runs in CI before analysis and tests.
@@ -56,7 +56,7 @@ When a generated shape changes on purpose, regenerate the working tree and
 update the golden files together with the generator change:
 
 ```sh
-flutter pub run build_runner build --delete-conflicting-outputs
+dart run build_runner build --delete-conflicting-outputs
 cp lib/fombok_generated/example__user_model.generated.dart \
    test/golden/example__user_model.generated.dart.golden
 ```
@@ -71,7 +71,7 @@ generates its own code:
 ```sh
 cd example
 flutter pub get
-flutter pub run build_runner build --delete-conflicting-outputs
+dart run build_runner build --delete-conflicting-outputs
 flutter run
 ```
 
