@@ -302,6 +302,11 @@ Column(
   their usual roles. When the widget owns the controller it shows
   `initialValue` formatted with the descriptor; an external controller keeps
   its own text.
+- When the field scrolls out of a lazy list such as `ListView`, it stays alive
+  (decision 0077), so the text, the internal controller and the validation
+  state survive the recycling of the item. A local error already shown on
+  screen is revalidated on every edit and disappears once the value is
+  corrected, whatever the `validateKey` mode is (submit, blur or typing).
 
 The generated `fombok_registry.dart` exports
 `fombokRegisterFieldDescriptors()`. Call it once at startup (or in the test

@@ -255,6 +255,64 @@ void main() {
     });
   });
 
+  testWidgets('keeps the text when a ListView recycles the field item', (
+    tester,
+  ) async {
+    final descriptor = descriptorFor(FombokFieldType.cpf, fieldName: 'cpf');
+    FombokFieldDescriptorRegistry.register(descriptor);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 240,
+            child: ListView(
+              children: [
+                FombokTextField(
+                  key: const Key('keep-alive-field'),
+                  modelKey: descriptor.className,
+                  field: descriptor.fieldName,
+                ),
+                for (var i = 0; i < 40; i++) const SizedBox(height: 60),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField), validCpfDigits);
+    await tester.pump();
+    expect(find.text(validCpf), findsOneWidget);
+
+    final position = tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    position.jumpTo(1200);
+    await tester.pumpAndSettle();
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+
+    expect(find.text(validCpf), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const Key('keep-alive-field')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text,
+      validCpf,
+    );
+  });
+
   group('parser and onChanged', () {
     testWidgets('a valid CPF reports the masked text, the wire value and no '
         'violation', (tester) async {
@@ -561,6 +619,24 @@ void main() {
       await robot.type(validCpfDigits);
       expect(find.text('cpf.format'), findsNothing);
       expect(await robot.validateForm(), isTrue);
+    });
+
+    testWidgets('a local error shown on submit clears when the field is '
+        'corrected', (tester) async {
+      robot = FombokTextFieldRobot(tester);
+      await robot.pump(descriptorFor(FombokFieldType.cpf, fieldName: 'cpf'));
+
+      expect(await robot.validateForm(), isFalse);
+      expect(robot.showsError('required'), isTrue);
+
+      await robot.type('123');
+      expect(robot.showsError('cpf.format'), isTrue);
+      expect(robot.showsError('required'), isFalse);
+
+      await robot.type(validCpfDigits);
+      expect(find.text('cpf.format'), findsNothing);
+      expect(find.text('required'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('with autovalidate disabled no error text appears while '

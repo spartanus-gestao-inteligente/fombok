@@ -283,13 +283,19 @@ class FombokTextField extends StatefulWidget {
   State<FombokTextField> createState() => _FombokTextFieldState();
 }
 
-class _FombokTextFieldState extends State<FombokTextField> {
+class _FombokTextFieldState extends State<FombokTextField>
+    with AutomaticKeepAliveClientMixin<FombokTextField> {
   late TextEditingController _controller;
   late bool _ownsController;
   late final FocusNode _focusNode;
   final GlobalKey<FormFieldState<String>> _fieldKey =
       GlobalKey<FormFieldState<String>>();
   bool _hasFocus = false;
+
+  /// Keeps the field mounted when it scrolls out of a lazy list, so the text,
+  /// the controller and the validation error survive recycling (decision 0077).
+  @override
+  bool get wantKeepAlive => true;
 
   FombokFieldDescriptor _resolve() =>
       FombokFieldDescriptorRegistry.resolve(widget.modelKey, widget.field);
@@ -456,6 +462,12 @@ class _FombokTextFieldState extends State<FombokTextField> {
 
   void _handleChanged(FombokFieldDescriptor descriptor, String raw) {
     FombokServerErrors.clearField(widget.modelKey, widget.field);
+    final fieldState = _fieldKey.currentState;
+    if (fieldState != null && fieldState.hasError) {
+      // A local error already on screen is revalidated as the user edits the
+      // field, so it disappears once the value is corrected (decision 0077).
+      fieldState.validate();
+    }
     final onChanged = widget.onChanged;
     if (onChanged == null) {
       return;
@@ -471,6 +483,7 @@ class _FombokTextFieldState extends State<FombokTextField> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final descriptor = _resolve();
     final showsServerMessage =
         descriptor.capturesServerMessages ||

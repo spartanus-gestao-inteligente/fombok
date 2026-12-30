@@ -4,6 +4,18 @@
 
 ### Corrections from the usertest review
 
+- Decision 0077: FombokTextField keeps its state across list recycling and
+  clears local errors on edit. The widget mixes in `AutomaticKeepAliveClientMixin`
+  so the internal controller, text and validation state survive when a lazy
+  list such as `ListView` scrolls the item out of view. A local error already
+  shown from a previous submit, blur or typing validation is revalidated as
+  the user edits the field and disappears when the value becomes valid. The
+  usertest forms moved to a non recycled `SingleChildScrollView` with a
+  `Column`, the date field keeps its initial value updated, icon only buttons
+  and extended FABs expose their accessible labels, and widget tests cover
+  scrolling to Salvar with every value preserved, local error clearing and the
+  accessibility labels.
+
 - Decision 0076: watcher output formatting. `fombok start` reads the child
   `build_runner watch` process as a stream and prints a short yellow
   `Generating...` line on each save, a green summary listing the generated
