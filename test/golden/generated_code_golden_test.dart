@@ -249,8 +249,8 @@ void main() {
         if (name == 'fombok_registry.dart') {
           continue;
         }
-        expect(registry, contains("export '$name';"));
-        expect(registry, contains("  '$name',"));
+        expect(registry, contains('export "$name";'));
+        expect(registry, contains('  "$name",'));
       }
     });
 

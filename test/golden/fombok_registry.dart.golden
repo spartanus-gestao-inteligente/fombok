@@ -11,14 +11,14 @@
 // resolves the generated field descriptors.
 
 import 'package:fombok/src/field/fombok_field_registry.dart';
-import 'validations/example__order_model.generated.dart' as fombokValidations0;
+import "validations/example__order_model.generated.dart" as fombokValidations0;
 
-export 'api/example__user_client.generated.dart';
-export 'enums/example__order_model.generated.dart';
-export 'fombok_chaining.dart';
-export 'models/example__order_model.generated.dart';
-export 'models/example__user_model.generated.dart';
-export 'validations/example__order_model.generated.dart';
+export "api/example__user_client.generated.dart";
+export "enums/example__order_model.generated.dart";
+export "fombok_chaining.dart";
+export "models/example__order_model.generated.dart";
+export "models/example__user_model.generated.dart";
+export "validations/example__order_model.generated.dart";
 
 /// Registers the generated field descriptors of this project, so
 /// FombokTextField resolves modelKey and field. Call once at
@@ -32,10 +32,10 @@ void fombokRegisterFieldDescriptors() {
 
 /// The generated files of this project, in export order.
 const List<String> fombokGeneratedFiles = <String>[
-  'api/example__user_client.generated.dart',
-  'enums/example__order_model.generated.dart',
-  'fombok_chaining.dart',
-  'models/example__order_model.generated.dart',
-  'models/example__user_model.generated.dart',
-  'validations/example__order_model.generated.dart',
+  "api/example__user_client.generated.dart",
+  "enums/example__order_model.generated.dart",
+  "fombok_chaining.dart",
+  "models/example__order_model.generated.dart",
+  "models/example__user_model.generated.dart",
+  "validations/example__order_model.generated.dart",
 ];

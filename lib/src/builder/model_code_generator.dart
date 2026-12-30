@@ -375,8 +375,12 @@ class FombokModelCodeGenerator {
     return annotation?.getField('currency')?.toStringValue();
   }
 
-  String _escapeDart(String value) =>
-      value.replaceAll(r'\', r'\\').replaceAll("'", r"\'");
+  String _escapeDart(String value) => value
+      .replaceAll(r'\', r'\\')
+      .replaceAll("'", r"\'")
+      .replaceAll(r'$', r'\$')
+      .replaceAll('\n', r'\n')
+      .replaceAll('\r', r'\r');
 
   CaseStyle? _caseStyleFor(FombokCaseStyle style) => switch (style) {
     FombokCaseStyle.upperSnake => CaseStyle.upperSnakeCase,

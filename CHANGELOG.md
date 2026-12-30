@@ -8,6 +8,21 @@ features (decision 0064).
 
 ### Configuration and generation
 
+- Decision 0069 (security hardening from the deep scan): the field override
+  value is escaped (`\`, `'`, `$`, line breaks) in the generated mapper and
+  the parser refuses quotes and control characters in override keys and
+  values; generated source comments sanitize control characters and generated
+  imports, exports and list entries use safe Dart string literals; the model
+  currency escape handles `$` and line breaks; `generate.folder` is restricted
+  to `[A-Za-z0-9_./-]` and XML escaped in `.idea` files; `@Pattern` limits the
+  text to 256 characters and rejects nested quantifiers (ReDoS) and is
+  documented as synchronous on the UI; `FombokServerErrors` always prefixes
+  `modelKey` and ignores field names with a dot; the CLI asks for
+  confirmation when Fombok is absent, uses the Dart executable of the running
+  Flutter SDK and no longer passes `--delete-conflicting-outputs`; the CI
+  pins checkout and flutter-action by commit SHA, declares
+  `permissions: contents: read` and runs OSV-Scanner against `pubspec.lock`.
+
 - Decision 0068: back-end validation messages via Fombok. `message`, `messageBack: true`
   and the new `@MessageBack` field annotation cover local messages, server messages
   per annotation and every server message of a field, including unknown rules.

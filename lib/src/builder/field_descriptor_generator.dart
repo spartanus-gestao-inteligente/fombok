@@ -572,6 +572,14 @@ class FombokFieldDescriptorGenerator {
           '$fombokMaxPatternLength characters.',
         );
       }
+      if (fombokPatternHasNestedQuantifier(regexp)) {
+        throw FombokGenerationException(
+          '$sourcePath: @Pattern on $className.$fieldName has a nested '
+          'quantifier (a repeated group repeated again), which can freeze the '
+          'UI isolate with a hostile input. Rewrite the pattern without the '
+          'nested repetition (decision 0069).',
+        );
+      }
       try {
         RegExp(regexp);
       } on FormatException catch (error) {

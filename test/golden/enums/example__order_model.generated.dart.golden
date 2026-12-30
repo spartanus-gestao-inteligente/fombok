@@ -7,9 +7,9 @@
 // Standalone library (decision 0019): no part directive and no
 // annotation authorises generation.
 
-import 'package:fombok/example/order_model.dart';
-import 'package:fombok/src/enum/fombok_enum_mapper.dart';
-import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
+import "package:fombok/example/order_model.dart";
+import "package:fombok/src/enum/fombok_enum_mapper.dart";
+import "package:fombok/src/vendor/dart_mappable/dart_mappable.dart";
 
 /// Codec of enum CustomerStanding (decision 0041): UPPER_SNAKE wire
 /// value, tolerant read and fombokUnknown fallback.

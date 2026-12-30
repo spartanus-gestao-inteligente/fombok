@@ -10,6 +10,7 @@ import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
 import 'package:fombok/src/config/fombok_model_discovery.dart';
+import 'package:fombok/src/version/dart_executable.dart';
 import 'package:fombok/src/version/fombok_bundle.dart';
 import 'package:fombok/src/version/fombok_version_floor_exception.dart';
 import 'package:fombok/src/version/fombok_versions.dart';
@@ -35,8 +36,10 @@ class FombokCli {
     FombokQuestion? question,
     FombokToolRunner? runTool,
     String? flutterVersion,
+    String? dartExecutable,
   }) : projectRoot = projectRoot ?? Directory.current,
        _flutterVersion = flutterVersion,
+       _dartExecutable = dartExecutable ?? fombokDartExecutable(),
        _out = out ?? stdout,
        _err = err ?? stderr,
        _question = question ?? _askOnStdin,
@@ -50,6 +53,9 @@ class FombokCli {
 
   /// Injectable Flutter version of the floor check (decisions 0054 and 0036).
   final String? _flutterVersion;
+
+  /// Absolute path of the Dart executable of the running SDK (decision 0069).
+  final String _dartExecutable;
 
   static const String _yellow = '\x1b[33m';
   static const String _reset = '\x1b[0m';
@@ -224,6 +230,13 @@ Usage:
         _out.writeln('No file needs manual migration.');
       }
     } else if (!hasFombok) {
+      final confirmed = await _question(
+        'Install fombok ^$fombokPackageVersion in this project? [y/N] ',
+      );
+      if (!confirmed) {
+        _out.writeln('Nothing was changed.');
+        return 1;
+      }
       final edit = editor.replaceWithFombok(
         names: const [],
         constraint: '^$fombokPackageVersion',
@@ -294,7 +307,7 @@ Usage:
     }
 
     _out.writeln('Running dart pub get...');
-    final pubGet = await _runTool(['dart', 'pub', 'get']);
+    final pubGet = await _runTool([_dartExecutable, 'pub', 'get']);
     if (pubGet != 0) {
       _err.writeln(
         'dart pub get failed with exit code $pubGet. Fix that and run '
@@ -305,11 +318,10 @@ Usage:
 
     _out.writeln('Running the first generation pass...');
     final build = await _runTool([
-      'dart',
+      _dartExecutable,
       'run',
       'build_runner',
       'build',
-      '--delete-conflicting-outputs',
     ]);
     if (build != 0) {
       _err.writeln(
@@ -373,7 +385,7 @@ Usage:
     _out.writeln(
       'Starting the watcher. Keep this terminal open; Control C ends it.',
     );
-    return _runTool(['dart', 'run', 'build_runner', 'watch']);
+    return _runTool([_dartExecutable, 'run', 'build_runner', 'watch']);
   }
 
   void _reportConfig(FombokProjectConfig resolved) {
@@ -422,7 +434,7 @@ Usage:
       return 0;
     }
     _out.writeln('Running dart pub upgrade fombok...');
-    final code = await _runTool(const ['dart', 'pub', 'upgrade', 'fombok']);
+    final code = await _runTool([_dartExecutable, 'pub', 'upgrade', 'fombok']);
     if (code != 0) {
       _err.writeln(
         'dart pub upgrade fombok failed with exit code $code. Nothing was '

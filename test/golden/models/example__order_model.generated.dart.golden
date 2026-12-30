@@ -7,14 +7,14 @@
 // Standalone library (decision 0019): no part directive and no
 // annotation authorises generation.
 
-import 'package:fombok/example/order_model.dart';
-import 'package:fombok/src/date/fombok_dates.dart';
-import 'package:fombok/src/field/fombok_field_registry.dart';
-import 'package:fombok/src/money/money.dart';
-import 'package:fombok/src/runtime/fombok_runtime_mappers.dart';
-import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
-import '../enums/example__order_model.generated.dart';
-import '../validations/example__order_model.generated.dart';
+import "package:fombok/example/order_model.dart";
+import "package:fombok/src/date/fombok_dates.dart";
+import "package:fombok/src/field/fombok_field_registry.dart";
+import "package:fombok/src/money/money.dart";
+import "package:fombok/src/runtime/fombok_runtime_mappers.dart";
+import "package:fombok/src/vendor/dart_mappable/dart_mappable.dart";
+import "../enums/example__order_model.generated.dart";
+import "../validations/example__order_model.generated.dart";
 
 // Spring serializers: money, date, page.
 class OrderMapper extends ClassMapperBase<Order> {

@@ -139,7 +139,7 @@ void main() {
       );
       expect(
         fombokRegistryCode(on, enabledPaths: const ['lib/a.dart']),
-        contains("export 'fombok_chaining.dart';"),
+        contains('export "fombok_chaining.dart";'),
       );
       expect(
         fombokRegistryCode(on, enabledPaths: const ['lib/a.dart']),

@@ -61,6 +61,13 @@ Control C ends the watcher; there is no stop command. The generated code lives
 in `lib/fombok_generated/` and the application imports only
 `lib/fombok_generated/fombok_registry.dart`.
 
+The CLI asks for confirmation before changing a project where Fombok is absent
+(or where the replaced libraries are present), and it runs `pub` and
+`build_runner` with the Dart executable of the Flutter SDK that is running it,
+never with a `dart` found on the PATH. The first generation pass runs
+`dart run build_runner build` without `--delete-conflicting-outputs`, so it
+never deletes an existing `.dart` file (decision 0069).
+
 ## The configuration file
 
 `fombok.yaml` remains the single source of truth for generation, never an
@@ -106,7 +113,10 @@ file override (`caseStyle`, `override`, `serializers`). A stale `path` in
 `classes` is a generation error naming the exact file. `caseStyle` applies to
 class fields and defaults to `camel`, the Jackson default; enum wire values
 stay UPPER_SNAKE unless the `override` map replaces one. `override` maps an
-enum member or a class field to its wire value. `serializers` accepts the
+enum member or a class field to its wire value. Override keys and values are
+plain text: quotes (`"` or `'`) and control characters are refused by the
+parser, and the generator escapes `\`, `'`, `$` and line breaks when emitting
+the generated key (decision 0069). `serializers` accepts the
 known Spring contracts `money`, `date` and `page`; any other name is a
 configuration error. `generate.mix` switches the chaining generator and
 `generate.client` switches the API client generator. The old `yes` key is
@@ -142,7 +152,11 @@ use their short Bean Validation and type names, and an annotated class without
   global rule of decision 0032 and brings the field binding at the same time.
 - **Constraints**: `@NotNull`, `@Size` and `@Pattern`, mirroring Bean
   Validation. They say what the value must satisfy. A custom `message` on a
-  constraint replaces the violation code shown under the field.
+  constraint replaces the violation code shown under the field. `@Pattern` is
+  checked synchronously on the UI isolate: the text is limited to 256
+  characters and the generator rejects a nested quantifier (a repeated group
+  repeated again, such as `^(\w+)+$`), which can freeze the frame with a
+  hostile input (decision 0069).
 
 The back end and the database remain the source of truth for validation. The
 model annotations and the form validator mirror the rule on the client, they
@@ -274,7 +288,8 @@ class UserRequest {
 shows the message below the field and clears that field when the user edits
 it (`FombokServerErrors.clearField` is called by the widget). `FombokServerErrors.setMessages`
 accepts more than one message for the same field and `clearModel` clears one
-model. The channel is pure Dart and is exported by `package:fombok/fombok.dart`
+model. A field name must be plain (no dot): a dotted key is ignored so one
+model can never overwrite the message of another model (decision 0069). The channel is pure Dart and is exported by `package:fombok/fombok.dart`
 and `package:fombok/ui.dart`.
 
 ## Models and generated requirements
@@ -490,9 +505,11 @@ The folder is hidden at the editor level only, by `files.exclude` in
 `generated_files_visible` controls only those editor entries, never
 generation: `false` (the default) writes the exclusion, and `true` removes it
 to reveal the folder. `fombok start -g` and `fombok start` apply the switch
-idempotently, preserving every other editor setting, comment and file. Hiding
-is cosmetic and per machine: it does not stop `dart format`, `dart analyze`,
-search or Go to File from reaching the files. A project without VS Code or
+idempotently, preserving every other editor setting, comment and file. The
+generated folder is restricted to `[A-Za-z0-9_./-]` by the config parser and
+its value is XML escaped before entering the `.idea` files (decision 0069).
+Hiding is cosmetic and per machine: it does not stop `dart format`,
+`dart analyze`, search or Go to File from reaching the files. A project without VS Code or
 Android Studio simply sees a normal folder and loses nothing. Deleting the
 folder by accident is recovered by running `dart run build_runner build`
 again.
@@ -573,7 +590,7 @@ generated API client and the field descriptors:
 ```sh
 cd example
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 flutter run
 ```
 
@@ -636,11 +653,14 @@ What it does today:
 - `FombokMoney` with scaled `BigInt` units and no `double`; timezone-free dates
   (`FombokLocalDate`, `FombokLocalDateTime`, `FombokOffsetDateTime`); and the
   Spring `Page` envelope (`FombokPage<T>`, alias `Page<T>`).
-- CLI: `dart run fombok start -g` (install, replace and remove the three
-  libraries and their builders, clean generated files, part directives and
-  source references, write `fombok.yaml`, `build.yaml` and `build_runner`, and
-  run the first generation pass), `dart run fombok start` (watch and
-  regenerate on save) and `dart run fombok upgrade`.
+- CLI: `dart run fombok start -g` (asks for confirmation, then installs,
+  replaces and removes the three libraries and their builders, cleans
+  generated files, part directives and source references, writes
+  `fombok.yaml`, `build.yaml` and `build_runner`, and runs the first
+  generation pass), `dart run fombok start` (watch and regenerate on save) and
+  `dart run fombok upgrade`. The CLI uses the Dart executable of the running
+  Flutter SDK, not the PATH dart, and never passes
+  `--delete-conflicting-outputs` (decision 0069).
 - Configuration in `fombok.yaml`: automatic discovery of eligible models,
   public enum files and `@RestApi` clients, `exclude`, per file `classes`
   overrides (`caseStyle`, `override`, `serializers`), `generate.folder`,
@@ -683,7 +703,9 @@ The generated code under `lib/fombok_generated` is not committed (decisions
     flutter analyze
     flutter test
 
-The CI workflow in `.github/workflows/ci.yaml` runs the same steps. `flutter
+The CI workflow in `.github/workflows/ci.yaml` runs the same steps, with the
+actions pinned by commit SHA, `permissions: contents: read` and an
+OSV-Scanner step that scans `pubspec.lock` (decision 0069). `flutter
 test` is the test command for the whole suite, the UI suites under `test/ui`
 included, because the Flutter SDK pins `test_api` 0.7.12 and every test imports
 `package:flutter_test`. `CONTRIBUTING.md` lists the build and test commands and

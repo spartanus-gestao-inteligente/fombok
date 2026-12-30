@@ -22,6 +22,7 @@ import 'package:path/path.dart' as p;
 import 'client_code_generator.dart';
 import 'code_format.dart';
 import 'fombok_generation_exception.dart';
+import 'generated_literal.dart';
 import 'generated_file_header.dart';
 import 'model_code_generator.dart';
 import 'registry_code_generator.dart';
@@ -160,14 +161,14 @@ class FombokSourceBuilder implements Builder {
       ..write('// annotation authorises generation.\n')
       ..write('\n');
     for (final uri in packages.toList()..sort()) {
-      content.write("import '$uri';\n");
+      content.write('import ${dartStringLiteral(uri)};\n');
     }
     for (final name in relatives.toList()..sort()) {
-      content.write("import '$name';\n");
+      content.write('import ${dartStringLiteral(name)};\n');
     }
     content
       ..write('\n')
-      ..write(formatGeneratedCode(body, sourcePath))
+      ..write(formatGeneratedCode(body, sanitizeGeneratedComment(sourcePath)))
       ..write('\n');
     return content.toString();
   }

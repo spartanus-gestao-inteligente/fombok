@@ -8,6 +8,7 @@ import 'package:fombok/src/config/fombok_model_discovery.dart';
 import 'package:fombok/src/naming/fombok_generated_names.dart';
 
 import 'generated_file_header.dart';
+import 'generated_literal.dart';
 
 /// Builds the text of `fombok_registry.dart` for [config] and the resolved
 /// [enabledPaths] (decisions 0039, 0060 and 0067).
@@ -84,7 +85,8 @@ String fombokRegistryCode(
     );
     for (var i = 0; i < validations.length; i++) {
       buffer.write(
-        "import '${validations[i].relativePath}' as fombokValidations$i;\n",
+        'import ${dartStringLiteral(validations[i].relativePath)} '
+        'as fombokValidations$i;\n',
       );
     }
     buffer.write('\n');
@@ -94,7 +96,7 @@ String fombokRegistryCode(
     buffer.write('// No eligible model was found under lib/.\n');
   } else {
     for (final relative in files) {
-      buffer.write("export '$relative';\n");
+      buffer.write('export ${dartStringLiteral(relative)};\n');
     }
     buffer.write('\n');
   }
@@ -123,7 +125,7 @@ String fombokRegistryCode(
     ..write('/// The generated files of this project, in export order.\n')
     ..write('const List<String> fombokGeneratedFiles = <String>[\n');
   for (final relative in files) {
-    buffer.write("  '$relative',\n");
+    buffer.write('  ${dartStringLiteral(relative)},\n');
   }
   buffer.write('];\n');
   return buffer.toString();

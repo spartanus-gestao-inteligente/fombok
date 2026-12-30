@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_parser.dart';
@@ -195,6 +197,35 @@ generate:
       }
     });
 
+    test(
+      'a generate.folder with characters outside the allow list is refused',
+      () {
+        for (final folder in <String>[
+          'lib/gen dir',
+          'lib/gen<&>',
+          'lib/gen"x',
+          "lib/gen'x",
+          'lib/gen;rm',
+        ]) {
+          expect(
+            () => FombokConfigParser.parse('''
+version: 1
+generate:
+  folder: ${jsonEncode(folder)}
+'''),
+            throwsA(
+              isA<FombokConfigException>().having(
+                (error) => error.message,
+                'message',
+                contains('generate.folder'),
+              ),
+            ),
+            reason: 'generate.folder "$folder" must be refused (decision 0069)',
+          );
+        }
+      },
+    );
+
     test('a generate.folder inside lib is normalized', () {
       final config = FombokConfigParser.parse('''
 version: 1
@@ -221,6 +252,43 @@ classes:
           ),
         ),
       );
+    });
+
+    test('an override with quotes or control characters is refused', () {
+      for (final value in <String>[
+        r"x', <code> //",
+        'x"y',
+        'line\nnext',
+        'tab\tvalue',
+      ]) {
+        final yamlValue = value
+            .replaceAll('\\', '\\\\')
+            .replaceAll('"', '\\"')
+            .replaceAll('\n', '\\n')
+            .replaceAll('\r', '\\r')
+            .replaceAll('\t', '\\t');
+        expect(
+          () => FombokConfigParser.parse('''
+version: 1
+classes:
+  - path: lib/a.dart
+    override:
+      name: "$yamlValue"
+'''),
+          throwsA(
+            isA<FombokConfigException>().having(
+              (error) => error.message,
+              'message',
+              allOf(
+                contains('override'),
+                contains('control'),
+                contains('decision 0069'),
+              ),
+            ),
+          ),
+          reason: 'override value "$value" must be refused',
+        );
+      }
     });
 
     test('generate.client can be turned off and defaults to true', () {

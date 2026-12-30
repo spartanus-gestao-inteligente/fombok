@@ -58,7 +58,10 @@ void main() {
       expect(_optionalEmailDescriptor.validate(null), isEmpty);
       expect(_optionalEmailDescriptor.validate(''), isEmpty);
       expect(_optionalEmailDescriptor.validate('ada@example.com'), isEmpty);
-      expect(_optionalEmailDescriptor.validate('ada@'), ['email', 'email.invalid']);
+      expect(_optionalEmailDescriptor.validate('ada@'), [
+        'email',
+        'email.invalid',
+      ]);
     });
 
     test('runs the Bean Validation constraints', () {
@@ -70,8 +73,10 @@ void main() {
     });
 
     test('reports the type violation alongside the constraints', () {
-      expect(_optionalEmailDescriptor.validate('a..b@example.com'),
-          ['email', 'email.invalid']);
+      expect(_optionalEmailDescriptor.validate('a..b@example.com'), [
+        'email',
+        'email.invalid',
+      ]);
     });
 
     test('key is ClassName.fieldName', () {
@@ -113,7 +118,13 @@ void main() {
 
     test('an overlong text is rejected without running the expression', () {
       const constraint = FombokConstraint.pattern(r'^[a-z]+$');
-      expect(constraint.check('a' * 4097), ['pattern']);
+      expect(constraint.check('a' * 257), ['pattern']);
+      expect(constraint.check('a' * 256), isEmpty);
+    });
+
+    test('a nested quantifier pattern is rejected without running it', () {
+      const constraint = FombokConstraint.pattern(r'^(a+)+$');
+      expect(constraint.check('aaaa'), ['pattern']);
     });
   });
 }

@@ -21,11 +21,11 @@ void main() {
       );
       expect(
         code,
-        contains("export 'models/features__order__model.generated.dart';"),
+        contains('export "models/features__order__model.generated.dart";'),
       );
       expect(
         code,
-        contains("export 'models/features__user__model.generated.dart';"),
+        contains('export "models/features__user__model.generated.dart";'),
       );
       expect(
         code.indexOf('features__order__model'),
@@ -55,18 +55,18 @@ void main() {
           'lib/api/order_api.dart': FombokSourceProfile(hasApi: true),
         },
       );
-      expect(code, contains("export 'models/models__order.generated.dart';"));
-      expect(code, contains("export 'enums/models__order.generated.dart';"));
+      expect(code, contains('export "models/models__order.generated.dart";'));
+      expect(code, contains('export "enums/models__order.generated.dart";'));
       expect(
         code,
-        contains("export 'validations/models__order.generated.dart';"),
+        contains('export "validations/models__order.generated.dart";'),
       );
-      expect(code, contains("export 'enums/models__status.generated.dart';"));
-      expect(code, contains("export 'api/api__order_api.generated.dart';"));
+      expect(code, contains('export "enums/models__status.generated.dart";'));
+      expect(code, contains('export "api/api__order_api.generated.dart";'));
       expect(
         code,
         contains(
-          "import 'validations/models__order.generated.dart' "
+          'import "validations/models__order.generated.dart" '
           'as fombokValidations0;',
         ),
       );
@@ -76,6 +76,18 @@ void main() {
       );
       expect(code, isNot(contains('models__statusFombokFieldDescriptors')));
       expect(code, contains('FombokFieldDescriptorRegistry.registerAll('));
+    });
+
+    test('escapes quotes and control characters in generated paths', () {
+      final code = fombokRegistryCode(
+        const FombokConfig(),
+        enabledPaths: const ['lib/a"b\nc.dart'],
+      );
+      expect(code, contains(r'export "models/a\"b\nc.generated.dart";'));
+      expect(
+        code.split('\n').where((line) => line.startsWith('export ')),
+        hasLength(1),
+      );
     });
 
     test('an empty configuration still produces a valid registry', () {

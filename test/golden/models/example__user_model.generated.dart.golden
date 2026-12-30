@@ -7,9 +7,9 @@
 // Standalone library (decision 0019): no part directive and no
 // annotation authorises generation.
 
-import 'package:fombok/example/user_model.dart';
-import 'package:fombok/src/runtime/fombok_runtime_mappers.dart';
-import 'package:fombok/src/vendor/dart_mappable/dart_mappable.dart';
+import "package:fombok/example/user_model.dart";
+import "package:fombok/src/runtime/fombok_runtime_mappers.dart";
+import "package:fombok/src/vendor/dart_mappable/dart_mappable.dart";
 
 class UserMapper extends ClassMapperBase<User> {
   UserMapper._();

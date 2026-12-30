@@ -32,10 +32,7 @@ class FombokEditorVisibility {
 
   static const String _vscodeSettingsPath = '.vscode/settings.json';
 
-  static FombokEditorVisibilityResult apply(
-    String root,
-    FombokConfig config,
-  ) {
+  static FombokEditorVisibilityResult apply(String root, FombokConfig config) {
     final folder = config.generate.folder.replaceAll('\\', '/');
     final hide = !config.generatedFilesVisible;
     final vscode = _applyVsCode(root, folder, hide);
@@ -76,11 +73,7 @@ class FombokEditorVisibility {
 
   /// Edits the JSONC text preserving comments, ordering and every other key.
   /// Returns null when the text cannot be read as a JSON object.
-  static String? _editVsCodeSettings(
-    String source,
-    String folder,
-    bool hide,
-  ) {
+  static String? _editVsCodeSettings(String source, String folder, bool hide) {
     final tokens = _tokenize(source);
     if (tokens == null) {
       return null;
@@ -147,11 +140,13 @@ class FombokEditorVisibility {
       }
       final projectName = _projectName(root);
       final iml = p.join(ideaDir, '$projectName.iml');
-      final content = '<module type="JAVA_MODULE" version="4">\n'
+      final safeFolder = _escapeXml(folder);
+      final content =
+          '<module type="JAVA_MODULE" version="4">\n'
           '  <component name="NewModuleRootManager" inherit-compiler-output="true">\n'
           '    <exclude-output />\n'
           '    <content url="file://\$MODULE_DIR\$">\n'
-          '      <excludeFolder url="file://\$MODULE_DIR\$/$folder" />\n'
+          '      <excludeFolder url="file://\$MODULE_DIR\$/$safeFolder" />\n'
           '    </content>\n'
           '    <orderEntry type="inheritedJdk" />\n'
           '    <orderEntry type="sourceFolder" forTests="false" />\n'
@@ -197,12 +192,13 @@ class FombokEditorVisibility {
 
   static void _ensureModulesXml(String root, String projectName) {
     final file = p.join(root, '.idea', 'modules.xml');
+    final safeProjectName = _escapeXml(projectName);
     final moduleLine =
-        '      <module fileurl="file://\$PROJECT_DIR\$/.idea/$projectName.iml" '
-        'filepath="\$PROJECT_DIR\$/.idea/$projectName.iml" />';
+        '      <module fileurl="file://\$PROJECT_DIR\$/.idea/$safeProjectName.iml" '
+        'filepath="\$PROJECT_DIR\$/.idea/$safeProjectName.iml" />';
     if (_exists(file)) {
       final text = _read(file);
-      if (text.contains('$projectName.iml')) {
+      if (text.contains('$safeProjectName.iml')) {
         return;
       }
       if (text.contains('</modules>')) {
@@ -228,14 +224,12 @@ class FombokEditorVisibility {
 
   static String _editIml(String source, String folder, bool hide) {
     final exclude =
-        '<excludeFolder url="file://\$MODULE_DIR\$/$folder" />';
+        '<excludeFolder url="file://\$MODULE_DIR\$/${_escapeXml(folder)}" />';
     if (hide) {
       if (source.contains(exclude)) {
         return source;
       }
-      final contentOpen = RegExp(
-        r'<content url="file://\$MODULE_DIR\$"\s*/>',
-      );
+      final contentOpen = RegExp(r'<content url="file://\$MODULE_DIR\$"\s*/>');
       if (contentOpen.hasMatch(source)) {
         return source.replaceFirstMapped(contentOpen, (match) {
           return '<content url="file://\$MODULE_DIR\$">\n'
@@ -247,9 +241,11 @@ class FombokEditorVisibility {
       if (source.contains(closing)) {
         final index = source.indexOf(closing);
         final lineStart = source.lastIndexOf('\n', index) + 1;
-        final indent = RegExp(r'^\s*').firstMatch(
-          source.substring(lineStart, index),
-        )?.group(0) ?? '    ';
+        final indent =
+            RegExp(r'^\s*')
+                .firstMatch(source.substring(lineStart, index))
+                ?.group(0) ??
+            '    ';
         final insertAt = lineStart;
         return '${source.substring(0, insertAt)}'
             '$indent  $exclude\n'
@@ -265,11 +261,16 @@ class FombokEditorVisibility {
       }
       return source;
     }
-    final line = RegExp(
-      '[ \t]*' + RegExp.escape(exclude) + r'[ \t]*\r?\n?',
-    );
+    final line = RegExp('[ \t]*' + RegExp.escape(exclude) + r'[ \t]*\r?\n?');
     return source.replaceAll(line, '');
   }
+
+  static String _escapeXml(String value) => value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
 
   static String _projectName(String root) {
     final pubspec = p.join(root, 'pubspec.yaml');
@@ -292,7 +293,7 @@ class FombokEditorVisibility {
     var i = 0;
     while (i < source.length) {
       final char = source[i];
-        if (char == ' ' || char == '\t' || char == '\n' || char == '\r') {
+      if (char == ' ' || char == '\t' || char == '\n' || char == '\r') {
         i++;
         continue;
       }
@@ -335,14 +336,7 @@ class FombokEditorVisibility {
         if (!closed) {
           return null;
         }
-        tokens.add(
-          _JsonToken(
-            'string',
-            source.substring(start, i),
-            start,
-            i,
-          ),
-        );
+        tokens.add(_JsonToken('string', source.substring(start, i), start, i));
         continue;
       }
       if ('{}[]:,'.contains(char)) {
@@ -351,8 +345,7 @@ class FombokEditorVisibility {
         continue;
       }
       final start = i;
-      while (i < source.length &&
-          !' \t\n\r{}[]:,"'.contains(source[i])) {
+      while (i < source.length && !' \t\n\r{}[]:,"'.contains(source[i])) {
         if (source[i] == '/' &&
             i + 1 < source.length &&
             (source[i + 1] == '/' || source[i + 1] == '*')) {
@@ -371,7 +364,11 @@ class FombokEditorVisibility {
 
   static int _matching(List<_JsonToken> tokens, int openIndex) {
     final open = tokens[openIndex].text;
-    final close = open == '{' ? '}' : open == '[' ? ']' : null;
+    final close = open == '{'
+        ? '}'
+        : open == '['
+        ? ']'
+        : null;
     if (close == null) {
       return -1;
     }
@@ -498,11 +495,10 @@ class FombokEditorVisibility {
     final openEnd = tokens[openIndex].end;
     final closeStart = tokens[closeIndex].start;
     // Determine indentation from the line of the opening brace.
-    final lineStart = source.lastIndexOf('\n', openIndex < 0 ? 0 : tokens[openIndex].start) + 1;
-    final openLinePrefix = source.substring(
-      lineStart,
-      tokens[openIndex].start,
-    );
+    final lineStart =
+        source.lastIndexOf('\n', openIndex < 0 ? 0 : tokens[openIndex].start) +
+        1;
+    final openLinePrefix = source.substring(lineStart, tokens[openIndex].start);
     final baseIndent = RegExp(r'^\s*').firstMatch(openLinePrefix)!.group(0)!;
     final memberIndent = '$baseIndent  ';
     if (!hasMembers) {

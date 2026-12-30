@@ -22,10 +22,19 @@ class FombokConfigParser {
     'generate',
     'generated_files_visible',
   };
-  static const _classKeys = {'path', 'yes', 'caseStyle', 'override', 'serializers'};
+  static const _classKeys = {
+    'path',
+    'yes',
+    'caseStyle',
+    'override',
+    'serializers',
+  };
   static const _generateKeys = {'folder', 'mix', 'client'};
 
-  static FombokConfig parse(String source, {String sourceName = 'fombok.yaml'}) {
+  static FombokConfig parse(
+    String source, {
+    String sourceName = 'fombok.yaml',
+  }) {
     final dynamic root;
     try {
       root = loadYaml(source);
@@ -121,7 +130,11 @@ class FombokConfigParser {
           // decision 0060 and ignored: generation is automatic now.
           caseStyle: _caseStyle(raw['caseStyle'], '$where.caseStyle', name),
           override: _stringMap(raw['override'], '$where.override', name),
-          serializers: _serializers(raw['serializers'], '$where.serializers', name),
+          serializers: _serializers(
+            raw['serializers'],
+            '$where.serializers',
+            name,
+          ),
         ),
       );
     }
@@ -192,6 +205,12 @@ class FombokConfigParser {
         'generated code is importable with a package: URI (decision 0034).',
       );
     }
+    if (!RegExp(r'^[A-Za-z0-9_./-]+$').hasMatch(folderPath)) {
+      throw FombokConfigException(
+        '$name: generate.folder "$folderPath" may only contain letters, '
+        'digits, underscore, dot, slash and hyphen (decision 0069).',
+      );
+    }
     return folderPath;
   }
 
@@ -259,7 +278,11 @@ class FombokConfigParser {
     return style;
   }
 
-  static Map<String, String> _stringMap(dynamic value, String where, String name) {
+  static Map<String, String> _stringMap(
+    dynamic value,
+    String where,
+    String name,
+  ) {
     if (value == null) {
       return const {};
     }
@@ -276,9 +299,28 @@ class FombokConfigParser {
           'between quotes, for example "pendingPayment": "pending_payment".',
         );
       }
-      result[entry.key as String] = entry.value as String;
+      final key = entry.key as String;
+      final valueText = entry.value as String;
+      if (_hasOverrideForbiddenChar(key) ||
+          _hasOverrideForbiddenChar(valueText)) {
+        throw FombokConfigException(
+          '$where: override entries must not contain quotes (" or \') or '
+          'control characters. Use plain text for the wire key and value '
+          '(decision 0069).',
+        );
+      }
+      result[key] = valueText;
     }
     return Map<String, String>.unmodifiable(result);
+  }
+
+  static bool _hasOverrideForbiddenChar(String value) {
+    for (final rune in value.runes) {
+      if (rune < 0x20 || rune == 0x7F || rune == 0x22 || rune == 0x27) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static List<String> _stringList(dynamic value, String where, String name) {
@@ -321,7 +363,11 @@ class FombokConfigParser {
     return value;
   }
 
-  static void _rejectUnknownKeys(Map<dynamic, dynamic> map, Set<String> allowed, String where) {
+  static void _rejectUnknownKeys(
+    Map<dynamic, dynamic> map,
+    Set<String> allowed,
+    String where,
+  ) {
     for (final key in map.keys) {
       if (!allowed.contains(key)) {
         throw FombokConfigException(

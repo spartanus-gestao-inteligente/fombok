@@ -157,7 +157,9 @@ abstract final class _FombokPatternCache {
   static final Map<String, RegExp?> _compiled = <String, RegExp?>{};
 
   static RegExp? of(String? pattern) {
-    if (pattern == null || pattern.length > fombokMaxPatternLength) {
+    if (pattern == null ||
+        pattern.length > fombokMaxPatternLength ||
+        fombokPatternHasNestedQuantifier(pattern)) {
       return null;
     }
     if (_compiled.containsKey(pattern)) {

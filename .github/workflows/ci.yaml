@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Generate, analyze and test
@@ -13,16 +16,26 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
         with:
           flutter-version: '3.50.4'
           channel: stable
 
       - name: Resolve dependencies
         run: flutter pub get
+
+      # OSV-Scanner reads the resolved pubspec.lock and fails the job when a
+      # known vulnerability is reported (decision 0069).
+      - name: Scan dependencies with OSV-Scanner
+        uses: google/osv-scanner-action/osv-scanner-action@375a0e8ebdc98e99b02ac4338a724f5750f21213 # v2.3.1
+        with:
+          scan-args: |-
+            scan
+            -L
+            pubspec.lock
 
       # lib/fombok_generated is never committed (decision 0039), so a clean
       # clone has no generated code until this step runs. The tests that import

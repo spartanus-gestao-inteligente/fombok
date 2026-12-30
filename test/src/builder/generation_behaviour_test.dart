@@ -166,6 +166,35 @@ class MessageBackModel {
 }
 ''';
 
+const String overrideTargetModel = '''
+class OverrideTarget {
+  OverrideTarget({required this.name});
+  final String name;
+}
+''';
+
+const String moneyCurrencyInjectionModel = r'''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class MoneyInjection {
+  MoneyInjection({this.total});
+  @Money(currency: r'$X')
+  final FombokMoney? total;
+}
+''';
+
+const String nestedPatternModel = r'''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class NestedPattern {
+  NestedPattern({required this.value});
+  @Pattern(r'^(\w+)+$')
+  final String value;
+}
+''';
+
 const String conflictingEmailMessageBackModel = '''
 import 'package:fombok/fombok.dart';
 
@@ -244,6 +273,9 @@ void main() {
     project.delete('lib/example/message_back_model.dart');
     project.delete('lib/example/conflicting_email_message_back.dart');
     project.delete('lib/example/conflicting_notnull_message_back.dart');
+    project.delete('lib/example/override_target.dart');
+    project.delete('lib/example/money_currency_injection.dart');
+    project.delete('lib/example/nested_pattern.dart');
   });
 
   void enableOnly(List<IsolatedClassEntry> entries) =>
@@ -504,6 +536,89 @@ void main() {
       expect(result.output, contains('message'));
       expect(result.output, contains('messageBack'));
       expect(result.output, contains('decision 0068'));
+    });
+  });
+
+  group('generated text safety and pattern limits (0069)', () {
+    test('a malicious override with a quote stops the generation', () async {
+      project.write('lib/example/override_target.dart', overrideTargetModel);
+      project.writeConfig(
+        entries: const <IsolatedClassEntry>[
+          IsolatedClassEntry(
+            path: 'lib/example/override_target.dart',
+            override: <String, String>{
+              'name': "x', final String injected = 'pwned'; //",
+            },
+          ),
+        ],
+      );
+      final result = await project.generate();
+      expect(result.succeeded, isFalse);
+      expect(result.output, contains('override'));
+      expect(result.output, contains('quotes'));
+      expect(result.output, contains('control'));
+      expect(result.output, contains('decision 0069'));
+      expect(
+        project.hasGenerated('models/example__override_target.generated.dart'),
+        isFalse,
+      );
+    });
+
+    test(
+      'a dollar and backslash in an override are escaped in the generated key',
+      () async {
+        project.write('lib/example/override_target.dart', overrideTargetModel);
+        project.writeConfig(
+          entries: const <IsolatedClassEntry>[
+            IsolatedClassEntry(
+              path: 'lib/example/override_target.dart',
+              override: <String, String>{'name': r'x\y$z'},
+            ),
+          ],
+        );
+        final result = await project.generate();
+        expect(result.succeeded, isTrue, reason: result.describe);
+        final code = project.generatedText(
+          'models/example__override_target.generated.dart',
+        );
+        expect(code, contains(r"key: 'x\\y\$z'"));
+      },
+    );
+
+    test('a dollar in the money currency is escaped in the hook', () async {
+      project.write(
+        'lib/example/money_currency_injection.dart',
+        moneyCurrencyInjectionModel,
+      );
+      project.writeConfig(entries: const <IsolatedClassEntry>[]);
+      final result = await project.generate();
+      expect(result.succeeded, isTrue, reason: result.describe);
+      final models = project.generatedText(
+        'models/example__money_currency_injection.generated.dart',
+      );
+      expect(models, contains(r"const FombokMoneyHook(currency: '\$X')"));
+      final validations = project.generatedText(
+        'validations/example__money_currency_injection.generated.dart',
+      );
+      expect(validations, contains(r"currency: '\$X'"));
+    });
+
+    test('a nested quantifier pattern stops the generation', () async {
+      project.write('lib/example/nested_pattern.dart', nestedPatternModel);
+      project.writeConfig(entries: const <IsolatedClassEntry>[]);
+      final result = await project.generate();
+      expect(result.succeeded, isFalse);
+      expect(result.output, contains('lib/example/nested_pattern.dart'));
+      expect(result.output, contains('NestedPattern.value'));
+      expect(result.output, contains('@Pattern'));
+      expect(result.output, contains('nested quantifier'));
+      expect(result.output, contains('decision 0069'));
+      expect(
+        project.hasGenerated(
+          'validations/example__nested_pattern.generated.dart',
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -933,7 +1048,7 @@ void _extraTests() {
       final code = project.generatedText(
         'validations/example__contact_model.generated.dart',
       );
-      expect(modelsCode, contains("key: r'emailAddress'"));
+      expect(modelsCode, contains("key: 'emailAddress'"));
       expect(modelsCode, contains("const FombokMoneyHook(currency: 'USD')"));
       expect(code, contains("locale: 'en'"));
       expect(code, contains("currency: 'USD'"));

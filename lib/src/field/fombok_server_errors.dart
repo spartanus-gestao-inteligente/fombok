@@ -22,19 +22,18 @@ abstract final class FombokServerErrors {
   /// Replaces the back-end messages of [modelKey] with [errorsByField].
   ///
   /// The keys of [errorsByField] are field names of the model (for example
-  /// `email`); a key that already carries the `Model.field` form is kept as
-  /// it is. Empty messages are ignored. Previous messages of [modelKey] are
-  /// dropped before the new ones are stored, and every listening widget is
-  /// notified.
+  /// `email`); keys with a dot are ignored so an entry can never target
+  /// another model (decision 0069). Empty messages are ignored. Previous
+  /// messages of [modelKey] are dropped before the new ones are stored, and
+  /// every listening widget is notified.
   static void setFrom(String modelKey, Map<String, String> errorsByField) {
     final prefix = '$modelKey.';
     _messages.removeWhere((key, _) => key.startsWith(prefix));
     errorsByField.forEach((field, message) {
-      if (message.trim().isEmpty) {
+      if (!_validField(field) || message.trim().isEmpty) {
         return;
       }
-      final key = field.contains('.') ? field : '$prefix$field';
-      _messages[key] = message;
+      _messages['$prefix$field'] = message;
     });
     _notify();
   }
@@ -53,25 +52,32 @@ abstract final class FombokServerErrors {
       final joined = messages
           .where((message) => message.trim().isNotEmpty)
           .join('\n');
-      if (joined.isEmpty) {
+      if (!_validField(field) || joined.isEmpty) {
         return;
       }
-      final key = field.contains('.') ? field : '$prefix$field';
-      _messages[key] = joined;
+      _messages['$prefix$field'] = joined;
     });
     _notify();
   }
 
   /// Stores one server message under `Model.field`.
+  ///
+  /// A field name with a dot is ignored so an entry can never target another
+  /// model (decision 0069).
   static void setField(String modelKey, String field, String message) {
+    if (!_validField(field)) {
+      return;
+    }
     if (message.trim().isEmpty) {
       clearField(modelKey, field);
       return;
     }
-    final key = field.contains('.') ? field : '$modelKey.$field';
-    _messages[key] = message;
+    _messages['$modelKey.$field'] = message;
     _notify();
   }
+
+  static bool _validField(String field) =>
+      field.isNotEmpty && !field.contains('.');
 
   /// The server message of [modelKey] and [field], or null when none.
   static String? messageFor(String modelKey, String field) =>

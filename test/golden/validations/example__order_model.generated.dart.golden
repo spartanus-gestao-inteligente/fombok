@@ -7,8 +7,8 @@
 // Standalone library (decision 0019): no part directive and no
 // annotation authorises generation.
 
-import 'package:fombok/src/field/fombok_field_descriptor.dart';
-import 'package:fombok/src/field/fombok_field_rules.dart';
+import "package:fombok/src/field/fombok_field_descriptor.dart";
+import "package:fombok/src/field/fombok_field_rules.dart";
 
 /// Field descriptors of the annotated fields of this library
 /// (decision 0035). The input widget reads them by field.

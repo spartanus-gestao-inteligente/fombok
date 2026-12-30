@@ -99,7 +99,8 @@ class ClassMapperFieldElement extends MapperFieldElement {
   late final String key = () {
     String? key;
     if (param case var p?) {
-      key = p.key ??
+      key =
+          p.key ??
           parent.annotation.fieldOverrides[p.name] ??
           parent.caseStyle.transform(p.name);
     }
@@ -109,7 +110,7 @@ class ClassMapperFieldElement extends MapperFieldElement {
         parent.annotation.fieldOverrides[name] ??
         parent.caseStyle.transform(name);
     if (key != name) {
-      return ", key: r'$key'";
+      return ", key: '${_dartKeyLiteral(key)}'";
     } else {
       return '';
     }
@@ -165,3 +166,10 @@ String? _keyFor(Element? element) {
       ?.getField('key')!
       .toStringValue();
 }
+
+String _dartKeyLiteral(String value) => value
+    .replaceAll(r'\', r'\\')
+    .replaceAll("'", r"\'")
+    .replaceAll(r'$', r'\$')
+    .replaceAll('\n', r'\n')
+    .replaceAll('\r', r'\r');

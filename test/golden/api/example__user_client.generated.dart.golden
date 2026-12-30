@@ -7,12 +7,12 @@
 // Standalone library (decision 0019): no part directive and no
 // annotation authorises generation.
 
-import 'package:fombok/example/user_client.dart';
-import 'package:fombok/example/user_model.dart';
-import 'package:fombok/fombok.dart';
-import 'package:fombok/src/vendor/dio/dio.dart';
-import 'package:fombok/src/vendor/retrofit/retrofit.dart';
-import '../models/example__user_model.generated.dart';
+import "package:fombok/example/user_client.dart";
+import "package:fombok/example/user_model.dart";
+import "package:fombok/fombok.dart";
+import "package:fombok/src/vendor/dio/dio.dart";
+import "package:fombok/src/vendor/retrofit/retrofit.dart";
+import "../models/example__user_model.generated.dart";
 
 // ignore_for_file: unnecessary_brace_in_string_interps,no_leading_underscores_for_local_identifiers,unused_element,unnecessary_string_interpolations,unused_element_parameter,avoid_unused_constructor_parameters,unreachable_from_main,avoid_redundant_argument_values
 

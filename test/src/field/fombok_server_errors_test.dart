@@ -34,14 +34,30 @@ void main() {
       expect(FombokServerErrors.messageFor('AddressRequest', 'cep'), 'CEP');
     });
 
-    test('setFrom accepts a full Model.field key and drops empty messages', () {
+    test('setFrom ignores dotted field keys and empty messages', () {
       FombokServerErrors.setFrom('UserRequest', const {
-        'UserRequest.email': 'full key',
+        'UserRequest.email': 'cross model',
+        'AddressRequest.cep': 'other model',
         'cpf': '   ',
       });
 
-      expect(FombokServerErrors.messageFor('UserRequest', 'email'), 'full key');
-      expect(FombokServerErrors.hasMessage('UserRequest', 'cpf'), isFalse);
+      expect(FombokServerErrors.keys, isEmpty);
+    });
+
+    test('a dotted field never collides with another model message', () {
+      FombokServerErrors.setFrom('AddressRequest', const {
+        'cep': 'CEP not found',
+      });
+      FombokServerErrors.setFrom('UserRequest', const {
+        'AddressRequest.cep': 'must be unique',
+      });
+
+      expect(
+        FombokServerErrors.messageFor('AddressRequest', 'cep'),
+        'CEP not found',
+        reason: 'A field of UserRequest must not overwrite AddressRequest.',
+      );
+      expect(FombokServerErrors.keys, ['AddressRequest.cep']);
     });
 
     test('setMessages joins multiple messages of one field', () {
@@ -93,15 +109,25 @@ void main() {
       expect(calls, 2);
     });
 
-    test('setField stores and clears one message', () {
-      FombokServerErrors.setField('UserRequest', 'phone', 'must be a phone');
-      expect(
-        FombokServerErrors.messageFor('UserRequest', 'phone'),
-        'must be a phone',
-      );
+    test(
+      'setField stores and clears one message and ignores dotted fields',
+      () {
+        FombokServerErrors.setField('UserRequest', 'phone', 'must be a phone');
+        expect(
+          FombokServerErrors.messageFor('UserRequest', 'phone'),
+          'must be a phone',
+        );
 
-      FombokServerErrors.setField('UserRequest', 'phone', '   ');
-      expect(FombokServerErrors.hasMessage('UserRequest', 'phone'), isFalse);
-    });
+        FombokServerErrors.setField('UserRequest', 'phone', '   ');
+        expect(FombokServerErrors.hasMessage('UserRequest', 'phone'), isFalse);
+
+        FombokServerErrors.setField(
+          'UserRequest',
+          'AddressRequest.cep',
+          'must be unique',
+        );
+        expect(FombokServerErrors.keys, isEmpty);
+      },
+    );
   });
 }

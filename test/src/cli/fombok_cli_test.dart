@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fombok/fombok.dart';
 import 'package:fombok/src/cli/fombok_cli.dart';
+import 'package:fombok/src/version/dart_executable.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +22,7 @@ dependencies:
 void main() {
   late Directory project;
   late List<List<String>> commands;
+  final dart = fombokDartExecutable();
 
   FombokCli cli({
     required StringBuffer out,
@@ -69,6 +71,95 @@ void main() {
     expect(commands, isEmpty);
   });
 
+  test('the CLI uses an absolute Dart executable, not the PATH dart', () {
+    expect(p.isAbsolute(dart), isTrue);
+    expect(File(dart).existsSync(), isTrue);
+    expect(dart, isNot('dart'));
+  });
+
+  test('start -g asks before installing when fombok is absent', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: plain_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+''');
+    final original = File(p.join(project.path, 'pubspec.yaml'))
+        .readAsStringSync();
+    final questions = <String>[];
+    final out = StringBuffer();
+    final err = StringBuffer();
+    final code = await FombokCli(
+      projectRoot: project,
+      out: out,
+      err: err,
+      question: (question) async {
+        questions.add(question);
+        return false;
+      },
+      runTool: (command) async {
+        commands.add(command);
+        return 0;
+      },
+      flutterVersion: FombokVersions.minFlutter,
+      dartExecutable: dart,
+    ).run(['start', '-g']);
+
+    expect(code, 1);
+    expect(questions.single, contains('Install fombok'));
+    expect(out.toString(), contains('Nothing was changed'));
+    expect(
+      File(p.join(project.path, 'pubspec.yaml')).readAsStringSync(),
+      original,
+    );
+    expect(File(p.join(project.path, 'fombok.yaml')).existsSync(), isFalse);
+    expect(commands, isEmpty);
+  });
+
+  test(
+    'start -g installs when fombok is absent and the developer confirms',
+    () async {
+      File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: plain_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+''');
+      final questions = <String>[];
+      final out = StringBuffer();
+      final code = await FombokCli(
+        projectRoot: project,
+        out: out,
+        err: StringBuffer(),
+        question: (question) async {
+          questions.add(question);
+          return true;
+        },
+        runTool: (command) async {
+          commands.add(command);
+          return 0;
+        },
+        flutterVersion: FombokVersions.minFlutter,
+        dartExecutable: dart,
+      ).run(['start', '-g']);
+
+      expect(code, 0);
+      expect(questions.single, contains('Install fombok'));
+      expect(
+        File(p.join(project.path, 'pubspec.yaml')).readAsStringSync(),
+        contains('fombok: ^1.0.0'),
+      );
+      expect(commands, [
+        [dart, 'pub', 'get'],
+        [dart, 'run', 'build_runner', 'build'],
+      ]);
+    },
+  );
+
   test(
     'start -g confirmed replaces the three packages and generates',
     () async {
@@ -87,14 +178,8 @@ void main() {
       expect(config.existsSync(), isTrue);
       expect(config.readAsStringSync(), contains('version: 1'));
       expect(commands, [
-        ['dart', 'pub', 'get'],
-        [
-          'dart',
-          'run',
-          'build_runner',
-          'build',
-          '--delete-conflicting-outputs',
-        ],
+        [dart, 'pub', 'get'],
+        [dart, 'run', 'build_runner', 'build'],
       ]);
     },
   );
@@ -402,8 +487,8 @@ abstract class AddressApi {
       configAfterFirst,
     );
     expect(commands, [
-      ['dart', 'pub', 'get'],
-      ['dart', 'run', 'build_runner', 'build', '--delete-conflicting-outputs'],
+      [dart, 'pub', 'get'],
+      [dart, 'run', 'build_runner', 'build'],
     ]);
   });
 
@@ -500,7 +585,7 @@ dependencies:
     final code = await upgradeCli.run(['upgrade']);
     expect(code, 0);
     expect(commands, [
-      ['dart', 'pub', 'upgrade', 'fombok'],
+      [dart, 'pub', 'upgrade', 'fombok'],
     ]);
     expect(out.toString(), contains('Installed: fombok 0.1.0'));
     expect(out.toString(), contains('Moved fombok from 0.1.0 to 0.2.0.'));
@@ -580,7 +665,7 @@ generated_files_visible: false
     expect(code, 0);
     expect(out.toString(), contains('generated code is stale'));
     expect(commands, [
-      ['dart', 'run', 'build_runner', 'watch'],
+      [dart, 'run', 'build_runner', 'watch'],
     ]);
   });
 

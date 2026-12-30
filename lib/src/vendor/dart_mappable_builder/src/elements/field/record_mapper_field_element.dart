@@ -71,7 +71,7 @@ class RecordMapperFieldElement extends MapperFieldElement {
     String key = param.key ?? parent.caseStyle?.transform(param.name) ?? name;
 
     if (key != name) {
-      return ", key: r'$key'";
+      return ", key: '${_dartKeyLiteral(key)}'";
     } else {
       return '';
     }
@@ -86,3 +86,10 @@ class RecordMapperFieldElement extends MapperFieldElement {
     return hook != null ? ', hook: $hook' : '';
   }();
 }
+
+String _dartKeyLiteral(String value) => value
+    .replaceAll(r'\', r'\\')
+    .replaceAll("'", r"\'")
+    .replaceAll(r'$', r'\$')
+    .replaceAll('\n', r'\n')
+    .replaceAll('\r', r'\r');

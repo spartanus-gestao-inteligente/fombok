@@ -19,14 +19,12 @@ void main() {
     project.deleteSync(recursive: true);
   });
 
-  FombokConfig config({required bool visible}) => FombokConfig(
-    generatedFilesVisible: visible,
-  );
+  FombokConfig config({required bool visible}) =>
+      FombokConfig(generatedFilesVisible: visible);
 
   test('false hides the generated folder in VS Code and IDEA', () {
-    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync(
-      'name: sample_app\n',
-    );
+    File(p.join(project.path, 'pubspec.yaml'))
+        .writeAsStringSync('name: sample_app\n');
     final result = FombokEditorVisibility.apply(
       project.path,
       config(visible: false),
@@ -40,7 +38,9 @@ void main() {
     expect(iml.existsSync(), isTrue);
     expect(
       iml.readAsStringSync(),
-      contains(r'<excludeFolder url="file://$MODULE_DIR$/lib/fombok_generated" />'),
+      contains(
+        r'<excludeFolder url="file://$MODULE_DIR$/lib/fombok_generated" />',
+      ),
     );
     final modules = File(p.join(project.path, '.idea', 'modules.xml'));
     expect(modules.readAsStringSync(), contains('sample_app.iml'));
@@ -84,10 +84,22 @@ void main() {
     expect(text, contains('"**/.git": true'));
     expect(text, contains('"dart.lineLength": 100'));
     expect(text, isNot(contains('"lib/fombok_generated": true')));
-    expect(
-      iml.readAsStringSync(),
-      isNot(contains('excludeFolder')),
+    expect(iml.readAsStringSync(), isNot(contains('excludeFolder')));
+  });
+
+  test('escapes XML characters of the folder and the project name', () {
+    final configWithXml = FombokGenerateSection(folder: 'lib/gen<&>');
+    final xmlConfig = FombokConfig(
+      generate: configWithXml,
+      generatedFilesVisible: false,
     );
+    final result = FombokEditorVisibility.apply(project.path, xmlConfig);
+
+    expect(result.changed, isTrue);
+    final iml = File(p.join(project.path, '.idea', 'sample_app.iml'));
+    final content = iml.readAsStringSync();
+    expect(content, contains('lib/gen&lt;&amp;&gt;'));
+    expect(content, isNot(contains('lib/gen<&>')));
   });
 
   test('is idempotent when applied twice', () {
@@ -107,8 +119,7 @@ void main() {
     expect(first.changed, isTrue);
     expect(second.changed, isFalse);
     expect(
-      File(p.join(project.path, '.vscode', 'settings.json'))
-          .readAsStringSync(),
+      File(p.join(project.path, '.vscode', 'settings.json')).readAsStringSync(),
       before,
     );
     expect(

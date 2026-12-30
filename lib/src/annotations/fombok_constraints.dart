@@ -44,6 +44,10 @@ class Size {
 }
 
 /// The text must match [regexp].
+///
+/// The check runs synchronously on the UI isolate. The text is limited to
+/// 256 characters and a nested quantifier pattern is refused by the generator
+/// (decision 0069).
 class Pattern {
   const Pattern(this.regexp, {this.message, this.messageBack = false});
 

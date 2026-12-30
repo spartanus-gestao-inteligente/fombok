@@ -8,17 +8,23 @@ library;
 
 import 'package:analyzer/dart/element/element.dart';
 
+import 'generated_literal.dart';
+
 /// The `package:` URI of a project path such as `lib/example/user_model.dart`.
 String packageUriOf(String package, String projectPath) {
   final path = projectPath.startsWith('lib/')
       ? projectPath.substring('lib/'.length)
       : projectPath;
-  return 'package:$package/$path';
+  return sanitizeGeneratedComment('package:$package/$path');
 }
 
 /// The `package:` URIs of the libraries that [library] imports and that live
 /// in the project itself, vendor folders excluded, plus the library itself.
-List<String> projectImportsOf(String package, LibraryElement library, String selfPath) {
+List<String> projectImportsOf(
+  String package,
+  LibraryElement library,
+  String selfPath,
+) {
   final uris = <String>{packageUriOf(package, selfPath)};
   for (final directive in library.firstFragment.libraryImports) {
     final uri = directive.importedLibrary?.firstFragment.source.uri;
