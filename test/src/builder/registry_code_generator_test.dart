@@ -7,18 +7,22 @@ void main() {
     test('exports every enabled file, sorted by generated name', () {
       const config = FombokConfig(
         classes: [
-          FombokClassEntry(path: 'lib/features/user/model.dart', yes: true),
-          FombokClassEntry(path: 'lib/features/order/model.dart', yes: true),
-          FombokClassEntry(path: 'lib/disabled.dart', yes: false),
+          FombokClassEntry(path: 'lib/features/user/model.dart'),
+          FombokClassEntry(path: 'lib/features/order/model.dart'),
         ],
       );
-      final code = fombokRegistryCode(config);
+      final code = fombokRegistryCode(
+        config,
+        enabledPaths: const [
+          'lib/features/user/model.dart',
+          'lib/features/order/model.dart',
+        ],
+      );
       expect(
         code,
         contains("export 'features__order__model.generated.dart';"),
       );
       expect(code, contains("export 'features__user__model.generated.dart';"));
-      expect(code, isNot(contains('disabled')));
       expect(
         code.indexOf('features__order__model'),
         lessThan(code.indexOf('features__user__model')),
@@ -29,7 +33,7 @@ void main() {
 
     test('an empty configuration still produces a valid registry', () {
       final code = fombokRegistryCode(const FombokConfig());
-      expect(code, contains('No class is enabled'));
+      expect(code, contains('No eligible model'));
       expect(code, contains('const List<String> fombokGeneratedFiles'));
     });
   });

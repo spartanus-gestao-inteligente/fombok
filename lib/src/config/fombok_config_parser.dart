@@ -1,4 +1,4 @@
-/// Reads `fombok.yaml` into [FombokConfig] (decision 0043).
+/// Reads `fombok.yaml` into [FombokConfig] (decisions 0043 and 0060).
 ///
 /// The schema is closed and small. An unknown key, an unknown casing or a
 /// path outside `lib/` is a readable error that names the file and the key,
@@ -102,6 +102,11 @@ class FombokConfigParser {
         throw FombokConfigException('$where must be a map.');
       }
       _rejectUnknownKeys(raw, _classKeys, where);
+      if (raw['yes'] != null && raw['yes'] is! bool) {
+        throw FombokConfigException(
+          '$name: "$where.yes" must be true or false, found "${raw['yes']}".',
+        );
+      }
       final path = _dartPath(raw['path'], '$where.path', name);
       if (!seen.add(path)) {
         throw FombokConfigException(
@@ -112,7 +117,8 @@ class FombokConfigParser {
       entries.add(
         FombokClassEntry(
           path: path,
-          yes: _boolean(raw['yes'], '$where.yes', name, fallback: false),
+          // `yes` is accepted for compatibility with files written before
+          // decision 0060 and ignored: generation is automatic now.
           caseStyle: _caseStyle(raw['caseStyle'], '$where.caseStyle', name),
           override: _stringMap(raw['override'], '$where.override', name),
           serializers: _serializers(raw['serializers'], '$where.serializers', name),
@@ -128,12 +134,12 @@ class FombokConfigParser {
     }
     if (value is! List) {
       throw FombokConfigException(
-        '$name: "exclude" must be a list of file paths.',
+        '$name: "exclude" must be a list of file or folder paths.',
       );
     }
     return [
       for (var i = 0; i < value.length; i++)
-        _dartPath(value[i], '$name: exclude[$i]', name),
+        _excludePath(value[i], '$name: exclude[$i]', name),
     ];
   }
 
@@ -187,6 +193,30 @@ class FombokConfigParser {
       );
     }
     return folderPath;
+  }
+
+  /// A path of `exclude`: either a `.dart` file or a folder under `lib/`
+  /// (decision 0060).
+  static String _excludePath(dynamic value, String where, String name) {
+    if (value is! String || value.trim().isEmpty) {
+      throw FombokConfigException(
+        '$where needs a file or folder path such as lib/widgets or '
+        'lib/legacy_thing.dart.',
+      );
+    }
+    final path = FombokConfig.normalisePath(value);
+    if (path.startsWith('/') || path.contains('..')) {
+      throw FombokConfigException(
+        '$where "$path" must be relative to the project root and stay inside '
+        'lib/.',
+      );
+    }
+    if (!path.startsWith('lib/')) {
+      throw FombokConfigException(
+        '$where "$path" must be a file or folder under lib/.',
+      );
+    }
+    return path;
   }
 
   static String _dartPath(dynamic value, String where, String name) {

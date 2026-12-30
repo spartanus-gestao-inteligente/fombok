@@ -40,9 +40,9 @@ version: 1
 
 classes:
   - path: lib/example/user_model.dart
-    yes: true
 
-exclude: []
+exclude:
+  - lib/src
 
 generate:
   folder: $generatedFolder
@@ -86,7 +86,7 @@ void main() {
     test(
       'is off when the generate section is absent, as decision 0055 says',
       () {
-        final config = FombokConfigParser.parse('version: 1\nclasses: []\n');
+        final config = FombokConfigParser.parse('version: 1\n');
 
         expect(config.generate.folder, FombokGenerateSection.defaultFolder);
         expect(config.generate.mix, isFalse);
@@ -106,7 +106,7 @@ void main() {
       final config = FombokConfigParser.parse(_configWith(mix: true));
 
       expect(config.generate.mix, isTrue);
-      expect(config.enabledPaths, ['lib/example/user_model.dart']);
+      expect(config.entryFor('lib/example/user_model.dart'), isNotNull);
     });
 
     test('is off when the file says mix: false', () {
@@ -130,12 +130,18 @@ void main() {
       final off = FombokConfigParser.parse(_configWith(mix: false));
       final on = FombokConfigParser.parse(_configWith(mix: true));
 
-      expect(fombokRegistryCode(off), isNot(contains('fombok_chaining')));
       expect(
-        fombokRegistryCode(on),
+        fombokRegistryCode(off, enabledPaths: const ['lib/a.dart']),
+        isNot(contains('fombok_chaining')),
+      );
+      expect(
+        fombokRegistryCode(on, enabledPaths: const ['lib/a.dart']),
         contains("export 'fombok_chaining.dart';"),
       );
-      expect(fombokRegistryCode(on), isNot(contains('ui.dart')));
+      expect(
+        fombokRegistryCode(on, enabledPaths: const ['lib/a.dart']),
+        isNot(contains('ui.dart')),
+      );
     });
 
     test('decides alone whether the chaining library source is produced', () {

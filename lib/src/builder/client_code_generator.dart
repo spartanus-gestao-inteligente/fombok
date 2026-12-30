@@ -24,9 +24,8 @@ class FombokClientCodeGenerator {
 
   /// Whether [library] declares a public class marked with `@RestApi`.
   ///
-  /// The schema of fombok.yaml (decision 0043) has no client switch, so the
-  /// class is recognised by the Retrofit annotation the developer already
-  /// writes on the interface.
+  /// The class is recognised by the Retrofit annotation the developer
+  /// already writes on the interface (decision 0060).
   static bool containsClient(LibraryElement library) => library.classes.any(
     (element) =>
         !(element.name ?? '').startsWith('_') &&
@@ -51,7 +50,7 @@ class FombokClientCodeGenerator {
     if (clients.isEmpty) {
       throw FombokGenerationException(
         '$sourcePath lists no public class marked with @RestApi. Mark the '
-        'client or remove the file from classes in fombok.yaml.',
+        'client or exclude the file in fombok.yaml.',
       );
     }
 

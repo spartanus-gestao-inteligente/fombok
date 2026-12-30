@@ -1,7 +1,10 @@
-/// Configuration of Fombok, read from `fombok.yaml` (decision 0043).
+/// Configuration of Fombok, read from `fombok.yaml` (decisions 0043 and 0060).
 ///
-/// The file is the single source of truth (decision 0018): a class is
-/// generated only when the file authorises it. Everything is off by default.
+/// The file is the single source of truth (decision 0018): generation is
+/// authorised by the configuration, never by annotations. Under decision 0060
+/// every eligible model under `lib/` is discovered and generated
+/// automatically, so this file only lists exclusions, optional per file
+/// overrides and the generator switches.
 library;
 
 /// Wire casing of a mapped field, per class entry (decision 0008).
@@ -26,11 +29,12 @@ enum FombokCaseStyle {
   }
 }
 
-/// One entry of the `classes` list: a file Fombok is authorised to generate.
+/// One optional entry of the `classes` list: per file overrides (decision
+/// 0060). Listing a file here also opts a source that discovery skips, such
+/// as a standalone enum only file, into generation.
 class FombokClassEntry {
   const FombokClassEntry({
     required this.path,
-    this.yes = false,
     this.caseStyle = FombokCaseStyle.camel,
     this.override = const {},
     this.serializers = const [],
@@ -39,9 +43,6 @@ class FombokClassEntry {
   /// Path relative to the project root, under `lib/`, with the `.dart`
   /// extension, for example `lib/features/user_model.dart`.
   final String path;
-
-  /// Yes / No switch of this entry. Off by default (decision 0018).
-  final bool yes;
 
   final FombokCaseStyle caseStyle;
 
@@ -93,42 +94,51 @@ class FombokConfig {
   static const int supportedVersion = 1;
 
   final int version;
+
+  /// Optional per file overrides (decision 0060). Empty by default: automatic
+  /// discovery generates every eligible model without a line here.
   final List<FombokClassEntry> classes;
 
-  /// Files named with extension; never generated, never modified.
+  /// File and folder paths under `lib/`; never generated, never modified.
   final List<String> exclude;
   final FombokGenerateSection generate;
 
   /// Editor hiding only, never generation (decision 0034).
   final bool generatedFilesVisible;
 
-  /// Entries authorised for generation: `yes` is true and the file is not in
-  /// `exclude`. Exclude wins over classes (decision 0043).
-  List<FombokClassEntry> get enabledEntries => classes
-      .where((entry) => entry.yes && !isExcluded(entry.path))
-      .toList(growable: false);
-
-  /// Entries that say `yes` and are also in `exclude`. The conflict is
-  /// reported instead of silently generated (decision 0043).
-  List<FombokClassEntry> get excludedConflicts => classes
-      .where((entry) => entry.yes && isExcluded(entry.path))
-      .toList(growable: false);
-
-  /// Whether [path] is listed in `exclude`, comparing normalised paths.
+  /// Whether [path] is listed in `exclude`. A folder entry excludes every
+  /// file below it (decision 0060).
   bool isExcluded(String path) {
     final wanted = normalisePath(path);
-    return exclude.any((item) => normalisePath(item) == wanted);
+    for (final item in exclude) {
+      final rule = normalisePath(item);
+      if (wanted == rule || wanted.startsWith('$rule/')) {
+        return true;
+      }
+    }
+    return false;
   }
 
-  /// The file names that wait for generation, in configuration order.
-  List<String> get enabledPaths =>
-      enabledEntries.map((entry) => entry.path).toList(growable: false);
+  /// The per file entry of [path], when the file has one in `classes`.
+  FombokClassEntry? entryFor(String path) {
+    final wanted = normalisePath(path);
+    for (final entry in classes) {
+      if (normalisePath(entry.path) == wanted) {
+        return entry;
+      }
+    }
+    return null;
+  }
 
-  /// Normalises a project relative path to posix form without a leading `./`.
+  /// Normalises a project relative path to posix form without a leading `./`
+  /// and without a trailing slash.
   static String normalisePath(String path) {
     var value = path.replaceAll('\\', '/').trim();
     while (value.startsWith('./')) {
       value = value.substring(2);
+    }
+    while (value.length > 1 && value.endsWith('/')) {
+      value = value.substring(0, value.length - 1);
     }
     return value;
   }

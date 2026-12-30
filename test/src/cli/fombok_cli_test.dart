@@ -90,6 +90,140 @@ void main() {
     ]);
   });
 
+  test('start -g removes the two replaced builders and keeps build_runner', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: legacy_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dart_mappable: ^4.11.0
+  retrofit: ^4.10.0
+  dio: ^5.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  dart_mappable_builder: ^4.11.0
+  retrofit_generator: ^10.2.6
+  build_runner: ^2.17.1
+  lints: ^6.0.0
+''');
+    void writeFile(String relative, String content) {
+      final file = File(p.join(project.path, relative));
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(content);
+    }
+
+    writeFile('lib/models/user.dart', '''
+part 'user.g.dart';
+
+class User {
+  User({required this.id});
+  final String id;
+}
+''');
+    writeFile('lib/models/user.g.dart', '''
+part of 'user.dart';
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+class _UserClient implements User {
+  _UserClient(this._dio);
+  final Dio _dio;
+  @override
+  final String id = '';
+}
+''');
+    writeFile('lib/models/order.dart', '''
+part 'order.mapper.dart';
+
+class Order {
+  Order({required this.id});
+  final String id;
+}
+''');
+    writeFile('lib/models/order.mapper.dart', '''
+// GENERATED CODE - DO NOT MODIFY BY HAND
+part of 'order.dart';
+
+class OrderMapper extends ClassMapperBase<Order> {}
+''');
+    writeFile('lib/models/keep.dart', '''
+part 'keep.g.dart';
+
+class Keep {}
+''');
+    writeFile('lib/models/keep.g.dart', '''
+// GENERATED CODE - DO NOT MODIFY BY HAND
+part of 'keep.dart';
+
+class KeepTable {}
+''');
+    writeFile('lib/models/legacy.freezed.dart', '''
+// GENERATED CODE - DO NOT MODIFY BY HAND
+part of 'legacy.dart';
+
+class LegacyFreezed {}
+''');
+    writeFile('lib/fombok_generated/old.g.dart', '''
+part of 'old.dart';
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+_\$OldFromJson(Map<String, dynamic> json) {}
+''');
+
+    final out = StringBuffer();
+    final code = await cli(out: out, err: StringBuffer()).run(['start', '-g']);
+    expect(code, 0, reason: out.toString());
+    final pubspec = File(p.join(project.path, 'pubspec.yaml')).readAsStringSync();
+    expect(pubspec, isNot(contains('dart_mappable')));
+    expect(pubspec, isNot(contains('retrofit')));
+    expect(pubspec, isNot(contains('  dio:')));
+    expect(pubspec, isNot(contains('dart_mappable_builder')));
+    expect(pubspec, isNot(contains('retrofit_generator')));
+    expect(pubspec, contains('  fombok: ^1.0.0'));
+    expect(pubspec, contains('  build_runner: ^2.17.1'));
+    expect(pubspec, contains('  lints: ^6.0.0'));
+    expect(out.toString(), contains('dart_mappable_builder'));
+    expect(out.toString(), contains('retrofit_generator'));
+
+    expect(File(p.join(project.path, 'lib/models/user.g.dart')).existsSync(), isFalse);
+    expect(
+      File(p.join(project.path, 'lib/models/order.mapper.dart')).existsSync(),
+      isFalse,
+    );
+    expect(
+      File(p.join(project.path, 'lib/models/legacy.freezed.dart')).existsSync(),
+      isFalse,
+    );
+    expect(
+      File(p.join(project.path, 'lib/models/keep.g.dart')).existsSync(),
+      isTrue,
+      reason: 'A .g.dart of another generator must stay.',
+    );
+    expect(
+      File(p.join(project.path, 'lib/fombok_generated/old.g.dart')).existsSync(),
+      isTrue,
+      reason: 'lib/fombok_generated is never touched.',
+    );
+    expect(
+      File(p.join(project.path, 'lib/models/user.dart')).readAsStringSync(),
+      isNot(contains("part 'user.g.dart'")),
+    );
+    expect(
+      File(p.join(project.path, 'lib/models/order.dart')).readAsStringSync(),
+      isNot(contains("part 'order.mapper.dart'")),
+    );
+    expect(
+      File(p.join(project.path, 'lib/models/keep.dart')).readAsStringSync(),
+      contains("part 'keep.g.dart'"),
+    );
+    expect(out.toString(), contains('Removed 3 generated file(s)'));
+    expect(out.toString(), contains('Cleaned part directives from 2 source file(s)'));
+  });
+
   test('a second start -g changes nothing structurally', () async {
     final first = StringBuffer();
     await cli(out: first, err: StringBuffer()).run(['start', '-g']);
@@ -262,12 +396,16 @@ dependencies:
 ''');
     final model = File(p.join(project.path, 'lib', 'user_model.dart'));
     model.parent.createSync(recursive: true);
-    model.writeAsStringSync('class UserModel {}\n');
+    model.writeAsStringSync(
+      'class UserModel {\n'
+      '  UserModel({required this.id});\n'
+      '  final String id;\n'
+      '}\n',
+    );
     File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
 version: 1
 classes:
   - path: lib/user_model.dart
-    yes: true
 exclude: []
 generate:
   folder: lib/fombok_generated
@@ -312,12 +450,16 @@ dependencies:
 ''');
     final model = File(p.join(project.path, 'lib', 'user_model.dart'));
     model.parent.createSync(recursive: true);
-    model.writeAsStringSync('class UserModel {}\n');
+    model.writeAsStringSync(
+      'class UserModel {\n'
+      '  UserModel({required this.id});\n'
+      '  final String id;\n'
+      '}\n',
+    );
     File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
 version: 1
 classes:
   - path: lib/user_model.dart
-    yes: true
 exclude: []
 generate:
   folder: lib/fombok_generated

@@ -5,7 +5,8 @@
 /// it the classes of the listed file with an empty annotation, and emits the
 /// result as a library that imports the model and the vendored runtime.
 ///
-/// The source file must be listen in `fombok.yaml` (decision 0018).
+/// The source file is discovered automatically under `lib/` and adjusted in
+/// `fombok.yaml` (decisions 0018 and 0060).
 library;
 
 import 'package:analyzer/dart/element/element.dart';
@@ -95,8 +96,8 @@ class FombokModelCodeGenerator {
         .toList(growable: false);
     if (classes.isEmpty && publicEnums.isEmpty) {
       throw FombokGenerationException(
-        '$sourcePath lists no public class or enum to map. Remove the file '
-        'from classes in fombok.yaml or add the class.',
+        '$sourcePath lists no public class or enum to map. Exclude the file '
+        'in fombok.yaml or add the class.',
       );
     }
 
@@ -301,7 +302,7 @@ class FombokModelCodeGenerator {
     if (generative.isEmpty) {
       throw FombokGenerationException(
         'Class $name in $sourcePath has no public constructor, so it cannot '
-        'be mapped (decision 0019). Add one or remove the file from classes.',
+        'be mapped (decision 0019). Add one or exclude the file in fombok.yaml.',
       );
     }
     final publicFields = element.fields
@@ -310,8 +311,8 @@ class FombokModelCodeGenerator {
     if (publicFields.isEmpty) {
       throw FombokGenerationException(
         'Class $name in $sourcePath has no public field, so it cannot be '
-        'mapped (decision 0019). Expose the fields or remove the file from '
-        'classes.',
+        'mapped (decision 0019). Expose the fields or exclude the file in '
+        'fombok.yaml.',
       );
     }
   }

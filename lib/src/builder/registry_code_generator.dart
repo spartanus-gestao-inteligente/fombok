@@ -7,12 +7,16 @@ import 'package:fombok/src/naming/fombok_generated_names.dart';
 
 import 'generated_file_header.dart';
 
-/// Builds the text of `fombok_registry.dart` for [config].
+/// Builds the text of `fombok_registry.dart` for [config] and the resolved
+/// [enabledPaths] (decisions 0039 and 0060).
 ///
 /// The order is deterministic: the generated file names sorted as text, so
 /// two runs over the same configuration produce the same file.
-String fombokRegistryCode(FombokConfig config) {
-  final names = config.enabledPaths.map(FombokGeneratedNames.fileNameFor).toList()
+String fombokRegistryCode(
+  FombokConfig config, {
+  List<String> enabledPaths = const <String>[],
+}) {
+  final names = enabledPaths.map(FombokGeneratedNames.fileNameFor).toList()
     ..sort();
   if (config.generate.mix) {
     names.add('fombok_chaining.dart');
@@ -26,7 +30,7 @@ String fombokRegistryCode(FombokConfig config) {
     ..write('\n');
 
   if (names.isEmpty) {
-    buffer.write('// No class is enabled in fombok.yaml yet.\n');
+    buffer.write('// No eligible model was found under lib/.\n');
   } else {
     for (final name in names) {
       buffer.write("export '$name';\n");

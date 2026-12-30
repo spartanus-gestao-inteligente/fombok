@@ -554,7 +554,8 @@ classes:
     yes: true
   - path: lib/example/user_client.dart
     yes: true
-exclude: []
+exclude:
+  - lib/src
 generate:
   folder: lib/fombok_generated
   mix: false

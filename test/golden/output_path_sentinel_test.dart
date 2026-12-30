@@ -23,6 +23,7 @@ import 'package:fombok/src/cli/build_yaml_merger.dart';
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_parser.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
+import 'package:fombok/src/config/fombok_model_discovery.dart';
 import 'package:fombok/src/naming/fombok_generated_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -251,14 +252,15 @@ void main() {
         readProjectFile(fombokConfigFileName),
       );
       expect(config.generate.folder, expectedOutputFolder);
+      final resolved = FombokModelDiscovery.resolve(Directory.current, config);
       expect(
-        config.enabledEntries,
+        resolved.enabledPaths,
         isNotEmpty,
         reason:
-            'This package generates its own example, so at least one entry '
-            'must be enabled in fombok.yaml.',
+            'This package generates its own example, so discovery must find '
+            'at least one model under lib/.',
       );
-      for (final path in config.enabledPaths) {
+      for (final path in resolved.enabledPaths) {
         expect(
           FombokGeneratedNames.fileNameFor(path),
           endsWith('.generated.dart'),

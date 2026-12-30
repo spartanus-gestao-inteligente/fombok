@@ -21,6 +21,9 @@ dev_dependencies:
     sdk: flutter
   retrofit: ^4.10.0
   lints: ^6.0.0
+  dart_mappable_builder: ^4.11.0
+  retrofit_generator: ^10.2.6
+  build_runner: ^2.17.1
 ''';
 
 void main() {
@@ -33,18 +36,30 @@ void main() {
       expect(editor.allPackages, isNot(contains('sdk')));
     });
 
-    test('replaceWithFombok removes the three and adds fombok', () {
+    test('replaceWithFombok removes the five and adds fombok', () {
       final editor = PubspecEditor.parse(_sample);
       final edit = editor.replaceWithFombok(
-        names: fombokReplacedPackages,
+        names: fombokReplacedAllPackages,
         constraint: '^$fombokPackageVersion',
       );
-      expect(edit.removed, containsAll(['dart_mappable', 'dio', 'retrofit']));
+      expect(
+        edit.removed,
+        containsAll([
+          'dart_mappable',
+          'dio',
+          'retrofit',
+          'dart_mappable_builder',
+          'retrofit_generator',
+        ]),
+      );
       expect(edit.added, isTrue);
       expect(edit.content, isNot(contains('dart_mappable')));
       expect(edit.content, isNot(contains('  dio:')));
       expect(edit.content, isNot(contains('  retrofit:')));
+      expect(edit.content, isNot(contains('retrofit_generator')));
       expect(edit.content, contains('  fombok: ^1.0.0'));
+      // build_runner stays, Fombok uses it (decision 0060).
+      expect(edit.content, contains('  build_runner: ^2.17.1'));
       // The rest of the file, comments included, is untouched.
       expect(edit.content, contains('  provider: ^6.0.0'));
       expect(edit.content, contains('  lints: ^6.0.0'));
@@ -53,11 +68,11 @@ void main() {
 
     test('a second run changes nothing', () {
       final first = PubspecEditor.parse(_sample).replaceWithFombok(
-        names: fombokReplacedPackages,
+        names: fombokReplacedAllPackages,
         constraint: '^$fombokPackageVersion',
       );
       final second = PubspecEditor.parse(first.content).replaceWithFombok(
-        names: fombokReplacedPackages,
+        names: fombokReplacedAllPackages,
         constraint: '^$fombokPackageVersion',
       );
       expect(second.content, first.content);
@@ -84,7 +99,7 @@ dependencies:
   provider: ^6.0.0
 ''');
       final edit = editor.replaceWithFombok(
-        names: fombokReplacedPackages,
+        names: fombokReplacedAllPackages,
         constraint: '^$fombokPackageVersion',
       );
       expect(edit.content, isNot(contains('hosted:')));
@@ -94,8 +109,14 @@ dependencies:
     });
 
     test('ensureDevDependency adds build_runner once', () {
+      const withoutBuildRunner = '''
+name: my_app
+dependencies:
+  flutter:
+    sdk: flutter
+''';
       final first = PubspecEditor.parse(
-        _sample,
+        withoutBuildRunner,
       ).ensureDevDependency('build_runner', '^2.17.1');
       expect(first.changed, isTrue);
       expect(first.content, contains('  build_runner: ^2.17.1'));

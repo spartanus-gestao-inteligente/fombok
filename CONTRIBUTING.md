@@ -28,7 +28,10 @@ flutter pub get
 
 The generated code under `lib/fombok_generated/` is not committed. Every fresh
 checkout generates it first, and the generator must be rerun after a model, a
-client, the configuration or a generator template changes:
+client, the configuration or a generator template changes. Fombok discovers
+every eligible model under `lib/` automatically (decision 0060); `fombok.yaml`
+only lists what to exclude, the optional per file overrides and the generator
+switches:
 
 ```sh
 flutter pub run build_runner build --delete-conflicting-outputs

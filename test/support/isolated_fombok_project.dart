@@ -51,20 +51,17 @@ class GenerationResult {
   String get describe => 'exit code $exitCode\n$output';
 }
 
-/// One entry of `classes` written into the isolated `fombok.yaml`.
+/// One optional override entry of `classes` written into the isolated
+/// `fombok.yaml` (decision 0060).
 class IsolatedClassEntry {
   const IsolatedClassEntry({
     required this.path,
-    this.yes = true,
     this.caseStyle = 'upperSnake',
     this.override = const <String, String>{},
   });
 
   /// Project relative path of the source file, for example `lib/example/x.dart`.
   final String path;
-
-  /// The `yes` switch of the entry.
-  final bool yes;
 
   /// The `caseStyle` of the entry: upperSnake, lowerSnake, camel or asIs.
   final String caseStyle;
@@ -80,7 +77,6 @@ class IsolatedClassEntry {
   String toYaml() {
     final buffer = StringBuffer()
       ..writeln('  - path: $path')
-      ..writeln('    yes: $yes')
       ..writeln('    caseStyle: $caseStyle');
     if (override.isNotEmpty) {
       buffer.writeln('    override:');
@@ -199,13 +195,16 @@ class IsolatedFombokProject {
   /// Restores `fombok.yaml` to the content it had when the copy was created.
   void restoreConfig() => write('fombok.yaml', _originalConfig);
 
-  /// Rewrites `fombok.yaml` of the isolated copy with [entries] enabled.
+  /// Rewrites `fombok.yaml` of the isolated copy with [entries] as overrides.
   ///
-  /// Every other setting keeps the default of decision 0043, except the
-  /// generated folder, which a test can move to prove the sentinel reacts.
+  /// Under decision 0060 every eligible model is discovered automatically;
+  /// [entries] only carries per file overrides or explicit opt-ins. Every
+  /// other setting keeps the default of decision 0043, except the generated
+  /// folder, which a test can move to prove the sentinel reacts.
   void writeConfig({
     required List<IsolatedClassEntry> entries,
     String folder = generatedFolder,
+    List<String> exclude = const <String>['lib/src'],
   }) {
     final buffer = StringBuffer()
       ..writeln(
@@ -223,7 +222,15 @@ class IsolatedFombokProject {
     }
     buffer
       ..writeln()
-      ..writeln('exclude: []')
+      ..writeln('exclude:');
+    if (exclude.isEmpty) {
+      buffer.writeln('  []');
+    } else {
+      for (final path in exclude) {
+        buffer.writeln('  - $path');
+      }
+    }
+    buffer
       ..writeln()
       ..writeln('generate:')
       ..writeln('  folder: $folder')

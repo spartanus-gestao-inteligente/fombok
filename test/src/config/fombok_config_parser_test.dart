@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('FombokConfigParser', () {
-    test('the template parses with every switch off', () {
+    test('the template parses with no exclusions and no overrides', () {
       final config = FombokConfigParser.parse(fombokConfigTemplate);
       expect(config.version, 1);
       expect(config.classes, isEmpty);
@@ -14,7 +14,6 @@ void main() {
       expect(config.generate.folder, 'lib/fombok_generated');
       expect(config.generate.mix, isFalse);
       expect(config.generatedFilesVisible, isFalse);
-      expect(config.enabledEntries, isEmpty);
     });
 
     test('a full entry reads every key', () {
@@ -22,7 +21,6 @@ void main() {
 version: 1
 classes:
   - path: lib/features/user_model.dart
-    yes: true
     caseStyle: lowerSnake
     override: {pendingPayment: pending_payment}
     serializers: [money, date, page]
@@ -35,7 +33,6 @@ generated_files_visible: true
 ''');
       final entry = config.classes.single;
       expect(entry.path, 'lib/features/user_model.dart');
-      expect(entry.yes, isTrue);
       expect(entry.caseStyle, FombokCaseStyle.lowerSnake);
       expect(entry.override, {'pendingPayment': 'pending_payment'});
       expect(entry.serializers, ['money', 'date', 'page']);
@@ -43,34 +40,58 @@ generated_files_visible: true
       expect(config.generate.mix, isTrue);
       expect(config.generate.client, isTrue);
       expect(config.generatedFilesVisible, isTrue);
-      expect(config.enabledPaths, ['lib/features/user_model.dart']);
+      expect(config.exclude, ['lib/legacy_thing.dart']);
     });
 
-    test('caseStyle defaults to camel and yes defaults to false', () {
-      final config = FombokConfigParser.parse('''
-version: 1
+    test('caseStyle defaults to camel and classes is optional', () {
+      final config = FombokConfigParser.parse('''version: 1
 classes:
   - path: lib/a.dart
 ''');
       final entry = config.classes.single;
       expect(entry.caseStyle, FombokCaseStyle.camel);
-      expect(entry.yes, isFalse);
-      expect(config.enabledEntries, isEmpty);
+      final bare = FombokConfigParser.parse('version: 1\n');
+      expect(bare.classes, isEmpty);
+      expect(bare.exclude, isEmpty);
     });
 
-    test('exclude wins over classes and the conflict is reported', () {
+    test('yes is accepted for compatibility and does not gate anything', () {
+      final config = FombokConfigParser.parse('''
+version: 1
+classes:
+  - path: lib/a.dart
+    yes: false
+''');
+      expect(config.entryFor('lib/a.dart'), isNotNull);
+      expect(config.entryFor('lib/a.dart')!.caseStyle, FombokCaseStyle.camel);
+    });
+
+    test('exclude wins over classes', () {
       final config = FombokConfigParser.parse('''
 version: 1
 classes:
   - path: lib/legacy_thing.dart
-    yes: true
   - path: lib/user.dart
-    yes: true
 exclude:
   - lib/legacy_thing.dart
 ''');
-      expect(config.enabledPaths, ['lib/user.dart']);
-      expect(config.excludedConflicts.single.path, 'lib/legacy_thing.dart');
+      expect(config.isExcluded('lib/legacy_thing.dart'), isTrue);
+      expect(config.isExcluded('lib/user.dart'), isFalse);
+    });
+
+    test('an exclude folder matches every file below it', () {
+      final config = FombokConfigParser.parse('''
+version: 1
+exclude:
+  - lib/widgets
+  - lib/example/legacy/
+''');
+      expect(config.isExcluded('lib/widgets/card.dart'), isTrue);
+      expect(config.isExcluded('lib/widgets/sub/button.dart'), isTrue);
+      expect(config.isExcluded('lib/example/legacy/old.dart'), isTrue);
+      expect(config.isExcluded('lib/widgets_extra/card.dart'), isFalse);
+      expect(config.isExcluded('lib/models/user.dart'), isFalse);
+      expect(config.exclude, ['lib/widgets', 'lib/example/legacy']);
     });
 
     test('an unknown version is a readable error', () {
@@ -105,6 +126,14 @@ exclude:
 version: 1
 classes:
   - path: test/user.dart
+'''),
+        throwsA(isA<FombokConfigException>()),
+      );
+      expect(
+        () => FombokConfigParser.parse('''
+version: 1
+exclude:
+  - test/fixtures
 '''),
         throwsA(isA<FombokConfigException>()),
       );

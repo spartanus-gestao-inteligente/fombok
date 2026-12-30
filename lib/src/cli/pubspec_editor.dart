@@ -1,13 +1,28 @@
 /// Edits `pubspec.yaml` as text, keeping comments and layout.
 ///
 /// The install of decision 0045 removes `dart_mappable`, `retrofit` and `dio`
-/// (regardless of version) and adds `fombok`. Rewriting the whole file would
-/// drop the developer's comments, so the edit works line by line and only
-/// touches the entries it names.
+/// and their builders `dart_mappable_builder` and `retrofit_generator`
+/// (regardless of version and section, decision 0060) and adds `fombok`.
+/// Rewriting the whole file would drop the developer's comments, so the edit
+/// works line by line and only touches the entries it names.
 library;
 
-/// The three packages that cannot coexist with Fombok (decision 0017).
+/// The three runtime packages that cannot coexist with Fombok (decision 0017).
 const List<String> fombokReplacedPackages = ['dart_mappable', 'retrofit', 'dio'];
+
+/// The dev dependencies of the replaced libraries (decision 0060). The
+/// install removes them too and keeps `build_runner`, which Fombok uses.
+const List<String> fombokReplacedDevPackages = [
+  'dart_mappable_builder',
+  'retrofit_generator',
+];
+
+/// Every package the install removes: the three runtime packages plus the
+/// two builders (decisions 0017 and 0060).
+const List<String> fombokReplacedAllPackages = [
+  ...fombokReplacedPackages,
+  ...fombokReplacedDevPackages,
+];
 
 /// Name of the package itself.
 const String fombokPackageName = 'fombok';

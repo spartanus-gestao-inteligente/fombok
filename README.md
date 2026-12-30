@@ -32,22 +32,28 @@ and later everything runs.
    flutter pub add fombok
    ```
 
-2. Run the installer once. It warns about `dart_mappable`, `retrofit` and
-   `dio`, asks for confirmation, removes them and replaces them with Fombok,
-   adds `build_runner`, writes `fombok.yaml` and `build.yaml` and runs the
-   first generation pass:
+2. Run the installer once. It warns about `dart_mappable`, `retrofit`, `dio`
+   and their builders `dart_mappable_builder` and `retrofit_generator`, asks
+   for confirmation, removes them, replaces them with Fombok, adds
+   `build_runner`, writes `fombok.yaml` and `build.yaml` and runs the first
+   generation pass:
 
    ```sh
    flutter pub run fombok start -g
    ```
 
-3. Enable a class in `fombok.yaml` and save. Every switch starts off, so
-   nothing is generated until the file authorises it:
+3. Nothing needs to be listed: Fombok discovers every eligible model under
+   `lib/` and generates it automatically (decision 0060). `fombok.yaml` only
+   lists what must be excluded and the optional per file adjustments:
 
    ```yaml
+   exclude:
+     - lib/legacy_thing.dart
+     - lib/widgets
+
    classes:
      - path: lib/features/user_model.dart
-       yes: true
+       caseStyle: camel
    ```
 
 Then run `flutter pub run fombok start` to watch the project and regenerate on save.
@@ -57,21 +63,25 @@ in `lib/fombok_generated/` and the application imports only
 
 ## The configuration file
 
-`fombok.yaml` is the single source of truth for generation. An annotation
-never authorises generation; the configuration file does. The schema is
-documented in the file that `fombok start -g` writes:
+`fombok.yaml` remains the single source of truth for generation, never an
+annotation. Since decision 0060 the default is automatic discovery: Fombok
+generates every eligible model under `lib/`, outside the generated folder and
+generated files (`*.g.dart`, `*.freezed.dart`, `*.generated.dart`,
+`*.mocks.dart`), and the file only lists what to exclude and the optional per
+file adjustments. The schema is documented in the file that `fombok start -g`
+writes:
 
 ```yaml
 version: 1
+exclude:
+  - lib/legacy_thing.dart
+  - lib/widgets
 classes:
   - path: lib/features/user_model.dart
-    yes: true
     caseStyle: camel
     override:
       email: emailAddress
     serializers: [money, date, page]
-exclude:
-  - lib/legacy_thing.dart
 generate:
   folder: lib/fombok_generated
   mix: false
@@ -79,20 +89,31 @@ generate:
 generated_files_visible: false
 ```
 
-`exclude` wins over `classes`, and the CLI reports the conflict instead of
-generating silently. A stale `path` is a generation error naming the exact
-file. `caseStyle` applies to class fields and defaults to `camel`, the Jackson
-default; enum wire values stay UPPER_SNAKE unless the `override` map replaces
-one. `override` maps an enum member or a class field to its wire value.
-`serializers` accepts the known Spring contracts `money`, `date` and `page`;
-any other name is a configuration error. `generate.mix` switches the chaining
-generator and `generate.client` switches the API client generator.
+An eligible model is a public, concrete class with a public generative
+constructor and public fields that is not a Widget, State, ChangeNotifier,
+mixin or extension (abstract, sealed and interface classes are skipped). A
+file with a public class marked `@RestApi` is an API client and is generated
+too even though the interface is abstract. `exclude` accepts a `.dart` file or
+a folder path, and a folder excludes every file below it; `exclude` wins over
+`classes`, and the CLI reports the conflict instead of generating silently. A
+`classes` entry is optional, acts as per file override and also opts a file in
+explicitly (for example a standalone enum only file). A stale `path` in
+`classes` is a generation error naming the exact file. `caseStyle` applies to
+class fields and defaults to `camel`, the Jackson default; enum wire values
+stay UPPER_SNAKE unless the `override` map replaces one. `override` maps an
+enum member or a class field to its wire value. `serializers` accepts the
+known Spring contracts `money`, `date` and `page`; any other name is a
+configuration error. `generate.mix` switches the chaining generator and
+`generate.client` switches the API client generator. The old `yes` key is
+still accepted for compatibility and ignored.
 
 ## Annotations, two families
 
-The configuration file is the single authorisation for generation: an
+The configuration file remains the single authority for generation: an
 annotation never authorises generation, so the rule is "zero annotation to
-authorise generation". Annotations on the model have a different job and come
+authorise generation". Automatic discovery of decision 0060 only makes the
+default list of eligible models; exclusions and overrides still live in
+`fombok.yaml`. Annotations on the model have a different job and come
 in two families that stay separate:
 
 - **Type and mask binding**: `@FombokCpf`, `@FombokCnpj`, `@FombokPhone`,
@@ -297,17 +318,24 @@ Android Studio simply sees a normal folder and loses nothing. Deleting the
 folder by accident is recovered by running `flutter pub run build_runner build`
 again.
 
-## Removal: the three replaced packages cannot coexist
+## Removal: the replaced packages cannot coexist
 
 `dart_mappable`, `retrofit` and `dio` cannot stay in a project that uses
 Fombok: Fombok ships its own copies of all three, and keeping the originals
-means two runtimes, two generations over the same files and two Dio types. On
-`fombok start -g`, the CLI warns in English, lists the project files that
-import the packages about to be removed, and asks for confirmation. Confirmed,
-it removes each one that exists and adds `fombok`; refused, it aborts and
-leaves the project byte for byte untouched. A third party package that depends
-on `dio` cannot be satisfied by removal alone; that corner is documented and
-measured separately.
+means two runtimes, two generations over the same files and two Dio types.
+Their builders `dart_mappable_builder` and `retrofit_generator` are removed
+from `dev_dependencies` too (decision 0060); `build_runner` stays, because
+Fombok uses it. On `fombok start -g`, the CLI warns in English, lists the
+project files that import the packages about to be removed, and asks for
+confirmation. Confirmed, it removes each one that exists and adds `fombok`,
+deletes the generated artifacts left by the replaced libraries under `lib/`
+(`*.mapper.dart`, `*.freezed.dart` and the `*.g.dart` of retrofit and
+json_serializable), keeping `lib/fombok_generated` and the `.g.dart` of other
+generators, and cleans the `part` and `part of` directives that pointed to
+them, reporting the count and what was cleaned; refused, it aborts and leaves
+the project byte for byte untouched. A third
+party package that depends on `dio` cannot be satisfied by removal alone;
+that corner is documented and measured separately.
 
 ### Two supported Dio modes
 

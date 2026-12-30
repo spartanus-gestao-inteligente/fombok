@@ -1,19 +1,19 @@
 /// The two builders of Fombok: the per file generator and the registry.
 ///
 /// Both write into the central generated folder (decision 0039). The per file
-/// builder declares one input and one output per enabled entry of
-/// `fombok.yaml`, with the flat, deterministic name of decision 0039, so the
-/// builder extensions are computed from the configuration when the build
-/// script loads the builder.
+/// builder declares one input and one output per eligible model discovered
+/// under `lib/` (decision 0060), with the flat, deterministic name of decision
+/// 0039, so the builder extensions are computed from the project files when
+/// the build script loads the builder.
 library;
 
 import 'dart:io';
 
 import 'package:build/build.dart';
-import 'package:collection/collection.dart' show IterableExtension;
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_parser.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
+import 'package:fombok/src/config/fombok_model_discovery.dart';
 import 'package:fombok/src/naming/fombok_generated_names.dart';
 import 'package:fombok/src/ui/chaining/fombok_chaining_generator.dart';
 import 'package:fombok/src/version/runtime_floor.dart';
@@ -90,16 +90,15 @@ class FombokSourceBuilder implements Builder {
       AssetId(package, fombokConfigFileName),
     );
     final config = FombokConfigParser.parse(configText);
-    final entry = config.classes
-        .where((item) => FombokConfig.normalisePath(item.path) == input.path)
-        .firstOrNull;
-    if (entry == null || !entry.yes || config.isExcluded(entry.path)) {
+    final resolved = FombokModelDiscovery.resolve(Directory.current, config);
+    if (!resolved.enabledPaths.contains(input.path)) {
       return;
     }
+    final entry = resolved.entryFor(input.path);
     if (!await buildStep.resolver.isLibrary(input)) {
       throw FombokGenerationException(
-        '${entry.path} is not a Dart library. Remove it from classes in '
-        'fombok.yaml or point the entry to a .dart file.',
+        '${entry.path} is not a Dart library. Exclude it in fombok.yaml or '
+        'keep it as a .dart source file.',
       );
     }
 
@@ -113,7 +112,7 @@ class FombokSourceBuilder implements Builder {
     if (isClient) {
       for (final projectImport in projectImportsOf(package, library, entry.path)) {
         final path = _projectPathOf(package, projectImport);
-        if (path == null || !config.enabledPaths.contains(path)) {
+        if (path == null || !resolved.enabledPaths.contains(path)) {
           continue;
         }
         final modelLibrary = await buildStep.resolver.libraryFor(
@@ -180,7 +179,7 @@ class FombokSourceBuilder implements Builder {
     // calls User.fromJson, which comes from the generated mapper extension)
     // imports that generated library, in the same flat folder.
     final generatedImports = <String>{};
-    final enabledPaths = config.enabledPaths.toSet();
+    final enabledPaths = resolved.enabledPaths.toSet();
     for (final uri in projectImports) {
       final path = _projectPathOf(package, uri);
       if (path != null && enabledPaths.contains(path)) {
@@ -245,14 +244,24 @@ class FombokRegistryBuilder implements Builder {
       await buildStep.readAsString(buildStep.inputId),
     );
 
-    for (final conflict in config.excludedConflicts) {
+    final resolved = FombokModelDiscovery.resolve(Directory.current, config);
+    for (final conflict in resolved.excludedConflicts) {
       log.warning(
-        'fombok.yaml: "${conflict.path}" says yes and is also in exclude. '
+        'fombok.yaml: "$conflict" is listed in classes and also in exclude. '
         'Exclude wins (decision 0043), so the file is not generated.',
       );
     }
 
-    final enabled = config.enabledPaths;
+    if (resolved.missingEntries.isNotEmpty) {
+      final path = resolved.missingEntries.first;
+      throw FombokGenerationException(
+        'fombok.yaml lists "$path" in classes, and it no longer resolves to a '
+        'file. It was probably renamed, moved or deleted. Fix the entry and '
+        'run again (decision 0060).',
+      );
+    }
+
+    final enabled = resolved.enabledPaths;
     final collisions = FombokGeneratedNames.collisions(enabled);
     if (collisions.isNotEmpty) {
       final clash = collisions.entries.first;
@@ -276,7 +285,10 @@ class FombokRegistryBuilder implements Builder {
     final registryOutput = outputs.firstWhere(
       (output) => output.path.endsWith(fombokRegistryFileName),
     );
-    await buildStep.writeAsString(registryOutput, fombokRegistryCode(config));
+    await buildStep.writeAsString(
+      registryOutput,
+      fombokRegistryCode(config, enabledPaths: enabled),
+    );
     if (mix) {
       final chainingOutput = outputs.firstWhere(
         (output) => output.path.endsWith(fombokChainingFileName),
@@ -307,9 +319,9 @@ Builder fombokSourceBuilderFromProject() {
   if (config == null) {
     return FombokSourceBuilder(FombokGenerateSection.defaultFolder, const {});
   }
+  final resolved = FombokModelDiscovery.resolve(Directory.current, config);
   final extensions = <String, List<String>>{};
-  for (final entry in config.enabledEntries) {
-    final path = FombokConfig.normalisePath(entry.path);
+  for (final path in resolved.enabledPaths) {
     final name = FombokGeneratedNames.fileNameFor(path);
     extensions['^$path'] = ['${config.generate.folder}/$name'];
   }

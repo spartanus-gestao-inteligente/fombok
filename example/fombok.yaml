@@ -1,15 +1,16 @@
+# fombok.yaml: example application of Fombok.
+#
+# Every eligible model under lib/ is discovered automatically (decision 0060).
+# The entries below only carry per file overrides.
+
 version: 1
 
 classes:
   - path: lib/models/order_model.dart
-    yes: true
     serializers: [money, date, page]
   - path: lib/models/user_model.dart
-    yes: true
     override:
       email: emailAddress
-  - path: lib/models/user_client.dart
-    yes: true
 
 exclude: []
 

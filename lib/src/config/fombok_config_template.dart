@@ -1,8 +1,8 @@
-/// The template `fombok.yaml` written by `fombok start -g` (decision 0043).
+/// The template `fombok.yaml` written by `fombok start -g` (decisions 0043
+/// and 0060).
 ///
-/// Every switch starts off and the file carries its own guidance block: a new
-/// project is told to enable everything and keep `exclude` empty; an existing
-/// project is told to list the files that must not be touched.
+/// Fombok discovers every eligible model under `lib/` automatically. The file
+/// only carries what must be excluded and the optional per file adjustments.
 library;
 
 /// Name of the configuration file, next to `pubspec.yaml` (decision 0043).
@@ -12,30 +12,33 @@ const String fombokConfigFileName = 'fombok.yaml';
 const String fombokConfigTemplate = '''
 # fombok.yaml: Fombok configuration.
 #
-# Fombok generates code only for what this file authorises. Every switch
-# starts off, so nothing is generated until you enable something here.
+# Fombok generates code automatically for every eligible model under lib/:
+# a public concrete class with a public constructor and public fields, not a
+# Widget, State, ChangeNotifier, mixin or extension, plus every file that
+# declares a public class marked with @RestApi.
 #
-# Guidance:
-#   New project: enable every class you want generated and keep exclude empty.
-#   Existing project: list in exclude every file Fombok must not touch.
+# Generated folders and generated files (*.g.dart, *.freezed.dart,
+# *.generated.dart, *.mocks.dart) are skipped.
 #
-# Paths are relative to the project root, the same folder as pubspec.yaml.
+# This file only needs what you want to EXCLUDE and the optional per file
+# adjustments. Paths are relative to the project root.
 
 version: 1
 
-classes:
-  # One entry per file that Fombok is authorised to generate.
-  # Example:
-  #   - path: lib/features/user_model.dart
-  #     yes: true              # Yes / No: generation for this class
-  #     caseStyle: camel       # upperSnake | lowerSnake | camel | asIs (class fields)
-  #     override: {}           # Dart enum member or field name -> wire value
-  #     serializers: [money, date, page]   # Spring contracts used by the file
-
 exclude:
-  # File names with extension. Never generated, never modified.
+  # Files and folders that are never generated and never modified.
   # Example:
   #   - lib/legacy_thing.dart
+  #   - lib/widgets
+
+classes:
+  # Optional per file overrides. An entry also opts a file in explicitly,
+  # for example a file that carries only enums.
+  # Example:
+  #   - path: lib/features/user_model.dart
+  #     caseStyle: camel       # upperSnake | lowerSnake | camel | asIs
+  #     override: {}           # Dart field or enum member -> wire value
+  #     serializers: [money, date, page]   # Spring contracts used by the file
 
 generate:
   folder: lib/fombok_generated   # where the generated code lives

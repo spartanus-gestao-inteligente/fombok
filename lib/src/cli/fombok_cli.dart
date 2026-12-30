@@ -3,11 +3,12 @@ import 'dart:io';
 
 import 'package:fombok/src/cli/build_yaml_merger.dart';
 import 'package:fombok/src/cli/editor_visibility.dart';
+import 'package:fombok/src/cli/generated_artifact_cleaner.dart';
 import 'package:fombok/src/cli/pubspec_editor.dart';
-import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
+import 'package:fombok/src/config/fombok_model_discovery.dart';
 import 'package:fombok/src/version/fombok_bundle.dart';
 import 'package:fombok/src/version/fombok_version_floor_exception.dart';
 import 'package:fombok/src/version/fombok_versions.dart';
@@ -60,6 +61,9 @@ Usage:
                     about dart_mappable, retrofit and dio, asks for
                     confirmation, replaces them with fombok, runs pub get,
                     creates fombok.yaml and runs the first generation pass.
+                    Every eligible model under lib/ is discovered and
+                    generated automatically; fombok.yaml only lists what to
+                    exclude, per file overrides and the generator switches.
   fombok start      Watch the project and regenerate on save. Requires
                     fombok start -g first. Control C ends it.
   fombok upgrade    Move the vendored libraries to their latest compatible
@@ -133,7 +137,7 @@ Usage:
     }
 
     final editor = PubspecEditor.parse(pubspec.readAsStringSync());
-    final present = fombokReplacedPackages
+    final present = fombokReplacedAllPackages
         .where(editor.allPackages.contains)
         .toList(growable: false);
     final hasFombok = editor.allPackages.contains(fombokPackageName);
@@ -143,8 +147,8 @@ Usage:
         ..writeln(
           '$_yellow'
           'Fombok replaces ${present.join(', ')}: Fombok ships its own copies '
-          'of dart_mappable, retrofit and dio, so they cannot stay in the '
-          'project and will be removed.'
+          'of dart_mappable, retrofit and dio plus their builders, so they '
+          'cannot stay in the project and will be removed.'
           '$_reset',
         );
       final offending = _filesImporting(present);
@@ -173,6 +177,25 @@ Usage:
         'Removed ${edit.removed.join(', ')} and '
         '${edit.added ? 'added fombok ^$fombokPackageVersion' : 'kept fombok'}.',
       );
+      final cleanup = FombokGeneratedCleaner.clean(projectRoot);
+      _out.writeln(
+        'Removed ${cleanup.removedFiles.length} generated file(s) left by the '
+        'replaced libraries.',
+      );
+      for (final path in cleanup.removedFiles) {
+        _out.writeln('  $path');
+      }
+      if (cleanup.cleanedSources.isNotEmpty) {
+        _out.writeln(
+          'Cleaned part directives from '
+          '${cleanup.cleanedSources.length} source file(s):',
+        );
+        for (final entry in cleanup.cleanedSources.entries) {
+          _out.writeln('  ${entry.key}: ${entry.value.join(', ')}');
+        }
+      } else {
+        _out.writeln('No part directive had to be cleaned.');
+      }
     } else if (!hasFombok) {
       final edit = editor.replaceWithFombok(
         names: const [],
@@ -189,14 +212,15 @@ Usage:
 
     if (FombokConfigFile.writeTemplate(projectRoot)) {
       _out.writeln(
-        'Created $fombokConfigFileName: every switch starts off, nothing is '
-        'generated until you enable a class.',
+        'Created $fombokConfigFileName: every eligible model under lib/ is '
+        'generated automatically; list what to exclude there.',
       );
     } else {
       _out.writeln('$fombokConfigFileName already exists and was kept.');
     }
 
     final installedConfig = FombokConfigFile.read(projectRoot);
+    FombokModelDiscovery.resolve(projectRoot, installedConfig);
     final visibility = FombokEditorVisibility.apply(
       projectRoot.path,
       installedConfig,
@@ -271,9 +295,9 @@ Usage:
     }
 
     _out.writeln(
-      'Fombok is installed. Enable the classes you want in '
-      '$fombokConfigFileName, then run "fombok start" to watch and regenerate '
-      'on save.',
+      'Fombok is installed. Review $fombokConfigFileName if you need to '
+      'exclude something or adjust a file, then run "fombok start" to watch '
+      'and regenerate on save.',
     );
     return 0;
   }
@@ -297,17 +321,15 @@ Usage:
     }
 
     final config = FombokConfigFile.read(projectRoot);
+    final resolved = FombokModelDiscovery.resolve(projectRoot, config);
     FombokEditorVisibility.apply(projectRoot.path, config);
-    _reportConfig(config);
-    final stale = config.enabledPaths
-        .where((path) => !File(p.join(projectRoot.path, path)).existsSync())
-        .toList(growable: false);
-    if (stale.isNotEmpty) {
-      for (final path in stale) {
+    _reportConfig(resolved);
+    if (resolved.missingEntries.isNotEmpty) {
+      for (final path in resolved.missingEntries) {
         _err.writeln(
-          '$fombokConfigFileName lists "$path", which no longer resolves to a '
-          'file. It was probably renamed, moved or deleted. Fix the entry and '
-          'run again (decision 0039).',
+          '$fombokConfigFileName lists "$path" in classes, and it no longer '
+          'resolves to a file. It was probably renamed, moved or deleted. '
+          'Fix the entry and run again (decision 0060).',
         );
       }
       return 66;
@@ -316,9 +338,9 @@ Usage:
     // Decision 0044: when the process died and the generated folder is older
     // than the last source change, say that the watcher was not running
     // before starting the new one.
-    if (_generatedIsStale(config)) {
+    if (_generatedIsStale(resolved)) {
       _out.writeln(
-        'The generated folder is older than fombok.yaml or a listed model. '
+        'The generated folder is older than fombok.yaml or an eligible model. '
         'The watcher was not running, so the generated code is stale; the '
         'watch below regenerates it now.',
       );
@@ -329,11 +351,11 @@ Usage:
     return _runTool(['dart', 'run', 'build_runner', 'watch']);
   }
 
-  void _reportConfig(FombokConfig config) {
-    final enabled = config.enabledPaths;
+  void _reportConfig(FombokProjectConfig resolved) {
+    final enabled = resolved.enabledPaths;
     if (enabled.isEmpty) {
       _out.writeln(
-        'No class is enabled in $fombokConfigFileName yet, so nothing will be '
+        'No eligible model was found under lib/, so nothing will be '
         'generated.',
       );
     } else {
@@ -342,12 +364,12 @@ Usage:
         _out.writeln('  $path');
       }
     }
-    for (final conflict in config.excludedConflicts) {
+    for (final conflict in resolved.excludedConflicts) {
       _out
         ..writeln(
           '$_yellow'
-          '${conflict.path} says yes and is also in exclude. Exclude wins, so '
-          'the file is not generated.'
+          '$conflict is listed in classes and also in exclude. Exclude wins, '
+          'so the file is not generated.'
           '$_reset',
         );
     }
@@ -438,8 +460,9 @@ Usage:
 
   /// Whether the generated folder is missing or older than fombok.yaml or an
   /// enabled model (decision 0044).
-  bool _generatedIsStale(FombokConfig config) {
-    if (config.enabledPaths.isEmpty) {
+  bool _generatedIsStale(FombokProjectConfig resolved) {
+    final config = resolved.config;
+    if (resolved.enabledPaths.isEmpty) {
       return false;
     }
     final generatedFolder = Directory(
@@ -454,7 +477,7 @@ Usage:
     if (configFile.existsSync()) {
       newestSource = configFile.lastModifiedSync();
     }
-    for (final path in config.enabledPaths) {
+    for (final path in resolved.enabledPaths) {
       final file = File(p.join(projectRoot.path, path));
       if (file.existsSync()) {
         final modified = file.lastModifiedSync();

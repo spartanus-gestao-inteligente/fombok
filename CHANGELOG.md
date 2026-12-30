@@ -4,6 +4,22 @@
 
 First complete release of Fombok.
 
+### Configuration and generation
+
+- Automatic model discovery (decision 0060): every eligible model under `lib/`
+  is generated without a line in `fombok.yaml`, which now only lists what to
+  exclude, optional per file overrides and the generator switches.
+- `exclude` accepts files and folders, and `classes` is optional; the old `yes`
+  key is accepted for compatibility and ignored.
+- `fombok start -g` also removes `dart_mappable_builder` and
+  `retrofit_generator` from `dev_dependencies` and keeps `build_runner`. On
+  the confirmed replacement it also deletes the generated artifacts left by
+  the replaced libraries under `lib/` (`*.mapper.dart`, `*.freezed.dart` and
+  the `*.g.dart` of retrofit and json_serializable), without touching
+  `lib/fombok_generated` or the `.g.dart` of other generators, and cleans the
+  `part` and `part of` directives that pointed to them, reporting how many
+  files it removed and what it cleaned.
+
 ### Data layer
 
 - One meta-package for the Flutter data layer: annotations, mapper, Retrofit

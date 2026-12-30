@@ -1,25 +1,22 @@
 # fombok.yaml: Fombok configuration of the Fombok package itself.
 #
 # This file drives the example that the foundation build generates with
-# build_runner. A consumer project gets the all off template from
-# `fombok start -g` (decision 0043).
+# build_runner. Every eligible model under lib/ is discovered automatically
+# (decision 0060); this file only carries the per file overrides and what
+# must be excluded.
 
 version: 1
 
 classes:
-  - path: lib/example/user_model.dart
-    yes: true
-    caseStyle: camel
-  - path: lib/example/user_client.dart
-    yes: true
   - path: lib/example/order_model.dart
-    yes: true
     caseStyle: camel
     override:
       pendingPayment: pending_payment
     serializers: [money, date, page]
 
-exclude: []
+exclude:
+  # Fombok's own library sources are package internals, not consumer models.
+  - lib/src
 
 generate:
   folder: lib/fombok_generated
