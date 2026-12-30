@@ -75,8 +75,10 @@ class FombokPhoneNumber {
   String get nationalNumber => _phone.nsn;
 
   /// The area code derived from the national formatting pattern of the
-  /// metadata: DDD in Brazil (2 digits), 3 digits in the United States,
-  /// the leading digital zone of France, Spain, Japan and China.
+  /// metadata: DDD in Brazil (2 digits, or the 3 digit toll free prefix 800),
+  /// 3 digits in the United States, the two digit leading zone of France
+  /// (01 to 09, which is the stable indicator of its numbering plan) and the
+  /// leading digits of Spain, Japan and China.
   String get areaCode => _areaCodeOf(_phone, _isoCode);
 
   IsoCode get _isoCode => IsoCode.values.byName(locale.countryCode);
@@ -100,6 +102,15 @@ class FombokPhoneNumber {
 
   static String _areaCodeOf(PhoneNumber phone, IsoCode isoCode) {
     final nsn = phone.nsn;
+    if (nsn.isEmpty) {
+      return nsn;
+    }
+    if (isoCode == IsoCode.FR) {
+      // France has no geographic area code of fixed length. The numbering
+      // plan is built on ten digits starting with a two digit zone, 01 to 09,
+      // so the zone is the stable area code whatever the kind of number.
+      return '0${nsn[0]}';
+    }
     final formats = MetadataFinder.findMetadataFormatsForIsoCode(isoCode);
     PhoneMetadataFormat? matched;
     for (final rule in formats) {
@@ -107,12 +118,11 @@ class FombokPhoneNumber {
       if (lengths.isEmpty) {
         continue;
       }
-      final total = lengths.fold<int>(0, (sum, value) => sum + value);
-      if (total != nsn.length) {
-        continue;
-      }
       try {
-        if (RegExp(rule.pattern).hasMatch(nsn) &&
+        // The pattern must match the whole national number, so a rule with a
+        // variable group such as (\d{2,3}) is considered for every length it
+        // accepts instead of only its largest total.
+        if (RegExp('^${rule.pattern}\$').hasMatch(nsn) &&
             (rule.leadingDigits.isEmpty ||
                 rule.leadingDigits.any(
                   (pattern) => RegExp(pattern).hasMatch(nsn),

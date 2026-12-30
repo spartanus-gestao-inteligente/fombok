@@ -112,7 +112,7 @@ void main() {
           ('(85) 98765-4321', 'valid mobile, Fortaleza, DDD 85'),
           (
             '800 123 456',
-            'DEFECT valid toll free, 0800 123 456, no DDD, the area code is the prefix 800',
+            'valid toll free, 0800 12 3456, no DDD, the area code is the prefix 800',
           ),
           ('4004-1234', 'valid shared cost, 4004-1234'),
           (
@@ -282,7 +282,7 @@ void main() {
         FombokLocale.ptBr: ('55', '11'),
         FombokLocale.en: ('1', '415'),
         FombokLocale.es: ('34', '612'),
-        FombokLocale.fr: ('33', '6'),
+        FombokLocale.fr: ('33', '06'),
         FombokLocale.ja: ('81', '90'),
         FombokLocale.zh: ('86', '138'),
       };
@@ -329,7 +329,7 @@ void main() {
           ('(11) 98765-4321', 'area 11, DDD of Sao Paulo'),
           ('(85) 98765-4321', 'area 85, DDD of Fortaleza'),
           ('(61) 3456-7890', 'area 61, DDD of Brasilia'),
-          ('800 123 456', 'DEFECT area 800, a toll free number has no DDD'),
+          ('800 123 456', 'area 800, a toll free number has no DDD'),
         ],
         FombokLocale.en: [
           ('(415) 555-2671', 'area 415, California'),
@@ -344,15 +344,15 @@ void main() {
         FombokLocale.fr: [
           (
             '06 11 22 33 44',
-            'DEFECT area 6, the first digit only; France has no area code for a mobile, the national significant number starts by 6',
+            'area 06, the two digit zone of the national numbering plan',
           ),
-          ('01 42 68 53 00', 'area 142, the first three digits of the zone 1'),
+          ('01 42 68 53 00', 'area 01, the two digit zone of the national numbering plan'),
           (
             '04 11 22 33 44',
-            'DEFECT area 4, the first digit only; the zone 4 is split by region',
+            'area 04, the two digit zone of the national numbering plan',
           ),
-          ('05 11 22 33 44', 'DEFECT area 5, the first digit only'),
-          ('09 12 34 56 78', 'DEFECT area 9, the first digit only'),
+          ('05 11 22 33 44', 'area 05, the two digit zone of the national numbering plan'),
+          ('09 12 34 56 78', 'area 09, the two digit zone of the national numbering plan'),
         ],
         FombokLocale.ja: [
           ('03-1234-5678', 'area 3, Tokyo, the area code without the trunk 0'),

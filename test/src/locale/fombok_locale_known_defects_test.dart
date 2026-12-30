@@ -206,10 +206,12 @@ void main() {
         )!;
 
         expect(tollFree.areaCode, '800');
-        expect(tollFree.national, '0800 123 456');
-        expect(tollFree.international, '+55 800 123 456');
+        // The grouping is the one of the libphonenumber metadata, checked
+        // against python phonenumbers: national 0800 12 3456 and
+        // international +55 800 12 3456.
+        expect(tollFree.national, '0800 12 3456');
+        expect(tollFree.international, '+55 800 12 3456');
       },
-      skip: true,
     );
 
     // Defect: same function, France. The metadata pattern of a French number
@@ -237,7 +239,7 @@ void main() {
       expect(mobile.areaCode, isNot('6'));
       expect(voip.areaCode, isNot('912'));
       expect(fixed.areaCode.length, 2);
-    }, skip: true);
+    });
 
     // Defect: the same two digit fallback is applied when no pattern
     // matches, so the area code of '04 11 22 33 44' depends on which pattern
@@ -262,7 +264,7 @@ void main() {
           reason: '$number gave "${phone.areaCode}"',
         );
       }
-    }, skip: true);
+    });
 
     // Defect (rule scope, for the owner to decide):
     // lib/src/locale/phone/fombok_phone_number.dart:31-46 refuses every

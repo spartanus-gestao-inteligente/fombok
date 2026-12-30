@@ -11,7 +11,7 @@
 (21) 98765-4321        | valid mobile, Rio de Janeiro, DDD 21 | ddi=55 area=21 ddd=21 national="(21) 98765-4321" international="+55 21 98765-4321" e164=+5521987654321
 (61) 3456-7890         | valid fixed line, Brasilia, DDD 61 | ddi=55 area=61 ddd=61 national="(61) 3456-7890" international="+55 61 3456-7890" e164=+556134567890
 (85) 98765-4321        | valid mobile, Fortaleza, DDD 85 | ddi=55 area=85 ddd=85 national="(85) 98765-4321" international="+55 85 98765-4321" e164=+5585987654321
-800 123 456            | DEFECT valid toll free, 0800 123 456, no DDD, the area code is the prefix 800 | ddi=55 area=80 ddd=80 national="0800 12 3456" international="+55 800 12 3456" e164=+55800123456
+800 123 456            | valid toll free, 0800 12 3456, no DDD, the area code is the prefix 800 | ddi=55 area=800 ddd=800 national="0800 12 3456" international="+55 800 12 3456" e164=+55800123456
 4004-1234              | valid shared cost, 4004-1234 | ddi=55 area=4004 ddd=4004 national="4004-1234" international="+55 4004-1234" e164=+5540041234
 1198765432             | invalid, ten digits for a mobile, which needs eleven | null
 1187654321             | invalid, nine digits   | null

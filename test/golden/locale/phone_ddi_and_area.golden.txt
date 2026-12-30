@@ -4,6 +4,6 @@
 pt-BR                  | ddi=55 area=11 for (11) 98765-4321 | ddi=55 ddiGetter=55 area=11 ddd=11 nationalNumber=11987654321
 en                     | ddi=1 area=415 for (415) 555-2671 | ddi=1 ddiGetter=1 area=415 ddd=415 nationalNumber=4155552671
 es                     | ddi=34 area=612 for 612 34 56 78 | ddi=34 ddiGetter=34 area=612 ddd=612 nationalNumber=612345678
-fr                     | ddi=33 area=6 for 06 11 22 33 44 | ddi=33 ddiGetter=33 area=6 ddd=6 nationalNumber=611223344
+fr                     | ddi=33 area=06 for 06 11 22 33 44 | ddi=33 ddiGetter=33 area=06 ddd=06 nationalNumber=611223344
 ja                     | ddi=81 area=90 for 090-1234-5678 | ddi=81 ddiGetter=81 area=90 ddd=90 nationalNumber=9012345678
 zh                     | ddi=86 area=138 for 138 0013 8000 | ddi=86 ddiGetter=86 area=138 ddd=138 nationalNumber=13800138000

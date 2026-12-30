@@ -158,6 +158,14 @@ The phone library is a Dart port of libphonenumber vendored under
 United States, Spain, France, Japan and China. The disabled regions are
 removed, not downloaded.
 
+The `en` locale is the United States (decision 0030), so the metadata holds
+only US numbers: a Canadian number of the North American Numbering Plan
+(`+1 416 555 0123`, `4165550123`) or a United Kingdom number (`020 7946 0958`)
+is rejected in `en`, even though the `en` postal code rule also accepts the
+United Kingdom. That is the closed scope of the six locales, not a missing
+rule; a project that needs another region handles it outside the package.
+
+
 ### Email
 
 Email is one global validator for every locale, format only:
