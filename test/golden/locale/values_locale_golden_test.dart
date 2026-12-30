@@ -84,7 +84,7 @@ void main() {
           ('01310 100', 'valid, space as separator'),
           (
             '0131-0100',
-            'DEFECT invalid, a CEP is NNNNN-NNN, the hyphen is in the wrong place and the text is not eight digits',
+            'invalid, a CEP is NNNNN-NNN, the hyphen is in the wrong place and the text is not eight digits',
           ),
           ('01310-10', 'invalid, seven digits'),
           ('01310-1000', 'invalid, nine digits'),
@@ -92,10 +92,10 @@ void main() {
           ('00000000', 'invalid, 00000-000 does not exist'),
           (
             '00001-000',
-            'DEFECT invalid, the CEP range of the Correios starts at 01000-000',
+            'invalid, the CEP range of the Correios starts at 01000-000',
           ),
           ('01310-abc', 'invalid, letters'),
-          ('01310abc100', 'DEFECT invalid, letters inside'),
+          ('01310abc100', 'invalid, letters inside'),
           ('', 'invalid, empty'),
         ]),
       );
@@ -137,12 +137,12 @@ void main() {
           ),
           (
             'EC1C 1AA',
-            'DEFECT invalid, C is not allowed in the fourth position of a UK postcode',
+            'invalid, C is not allowed in the fourth position of a UK postcode',
           ),
           ('M1 1AC', 'invalid, C is not allowed in the unit of a UK postcode'),
           (
             'BT1 1AA',
-            'DEFECT valid, Northern Ireland postcode of the UK, BT is an area of the United Kingdom',
+            'valid, Northern Ireland postcode of the UK, BT is an area of the United Kingdom',
           ),
           ('D02 X285', 'invalid, Irish Eircode is not in the rule'),
           ('ABCDE', 'invalid, not a postcode'),
@@ -186,12 +186,12 @@ void main() {
           ('98000', 'valid, Monaco, served by La Poste, 98x'),
           (
             '98800',
-            'DEFECT valid, New Caledonia has the postal code 98800 served by La Poste, department 988',
+            'valid, New Caledonia has the postal code 98800 served by La Poste, department 988',
           ),
           ('98700', 'valid, French Polynesia, 987'),
           (
             '98400',
-            'invalid, no overseas collectivity uses 984 in this list, tolerance of the format rule only',
+            'invalid, 984 is not a French postal department served by La Poste',
           ),
           ('00100', 'invalid, department 00 does not exist'),
           (
@@ -223,9 +223,9 @@ void main() {
           ('100-00011', 'invalid, eight digits'),
           (
             '1234-567',
-            'DEFECT invalid, seven digits with the hyphen in the wrong place',
+            'invalid, seven digits with the hyphen in the wrong place',
           ),
-          ('100abc0001', 'DEFECT invalid, letters inside'),
+          ('100abc0001', 'invalid, letters inside'),
           ('', 'invalid, empty'),
         ]),
       );
@@ -246,7 +246,7 @@ void main() {
           ('000000', 'invalid, first digit cannot be 0'),
           ('10000', 'invalid, five digits'),
           ('1000000', 'invalid, seven digits'),
-          ('1abc00000', 'DEFECT invalid, letters inside'),
+          ('1abc00000', 'invalid, letters inside'),
           ('', 'invalid, empty'),
         ]),
       );

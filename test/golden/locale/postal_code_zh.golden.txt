@@ -12,5 +12,5 @@
 000000                 | invalid, first digit cannot be 0 | valid=false format="000000" mask="000000"
 10000                  | invalid, five digits   | valid=false format="10000" mask="10000"
 1000000                | invalid, seven digits  | valid=false format="1000000" mask="100000"
-1abc00000              | DEFECT invalid, letters inside | valid=true format="100000" mask="100000"
+1abc00000              | invalid, letters inside | valid=false format="100000" mask="100000"
                        | invalid, empty         | valid=false format="" mask=""

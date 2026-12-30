@@ -1,4 +1,4 @@
-# Postal code of fr (La Poste (France), code postal NNNNN, department 01 to 95 and overseas 97x/98x)
+# Postal code of fr (La Poste (France), code postal NNNNN, department 01 to 95 and overseas codes 971 to 978, 980, 986, 987 and 988)
 # input | expected by the official rule | isValid / format / mask
 
 75001                  | valid, Paris, department 75 | valid=true format="75001" mask="75001"
@@ -9,9 +9,9 @@
 97400                  | valid, Reunion, overseas 974 | valid=true format="97400" mask="97400"
 97600                  | valid, Mayotte, overseas 976 | valid=true format="97600" mask="97600"
 98000                  | valid, Monaco, served by La Poste, 98x | valid=true format="98000" mask="98000"
-98800                  | DEFECT valid, New Caledonia has the postal code 98800 served by La Poste, department 988 | valid=true format="98800" mask="98800"
+98800                  | valid, New Caledonia has the postal code 98800 served by La Poste, department 988 | valid=true format="98800" mask="98800"
 98700                  | valid, French Polynesia, 987 | valid=true format="98700" mask="98700"
-98400                  | invalid, no overseas collectivity uses 984 in this list, tolerance of the format rule only | valid=true format="98400" mask="98400"
+98400                  | invalid, 984 is not a French postal department served by La Poste | valid=false format="98400" mask="98400"
 00100                  | invalid, department 00 does not exist | valid=false format="00100" mask="00100"
 96200                  | invalid, department 96 does not exist in metropolitan France | valid=false format="96200" mask="96200"
 99000                  | invalid, 99 is reserved for military and has no public delivery | valid=false format="99000" mask="99000"

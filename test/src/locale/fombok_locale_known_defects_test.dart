@@ -60,7 +60,7 @@ void main() {
         FombokPostalCodeValue.isValid('01000-000', FombokLocale.ptBr),
         isTrue,
       );
-    }, skip: true);
+    });
 
     // Defect: lib/src/locale/postal_code.dart:44 and :177 strip every
     // non-digit before validating, so '0131-0100' and '01310abc100' pass as
@@ -80,7 +80,6 @@ void main() {
           isFalse,
         );
       },
-      skip: true,
     );
 
     // Defect: lib/src/locale/postal_code.dart:63-65 and :95-100 do the same
@@ -102,7 +101,6 @@ void main() {
           isFalse,
         );
       },
-      skip: true,
     );
 
     // Defect: lib/src/locale/postal_code.dart:83-91. The en locale formats
@@ -118,7 +116,6 @@ void main() {
           '94107-123',
         );
       },
-      skip: true,
     );
 
     // Defect: lib/src/locale/postal_code.dart:153-175. The typing mask of a
@@ -144,7 +141,7 @@ void main() {
           reason: 'typed "$typed"',
         );
       });
-    }, skip: true);
+    });
 
     // Defect (rule scope, for the owner to decide):
     // lib/src/locale/postal_code.dart:143-151. The regular expression of the
@@ -165,7 +162,6 @@ void main() {
           isTrue,
         );
       },
-      skip: true,
     );
 
     // Defect (rule scope, for the owner to decide):
@@ -176,7 +172,7 @@ void main() {
     // whole United Kingdom.
     test('a Northern Ireland postcode is valid in the en locale', () {
       expect(FombokPostalCodeValue.isValid('BT1 1AA', FombokLocale.en), isTrue);
-    }, skip: true);
+    });
 
     // Defect (rule scope, for the owner to decide):
     // lib/src/locale/postal_code.dart:55-62 accepts the overseas
@@ -189,7 +185,7 @@ void main() {
       expect(FombokPostalCodeValue.isValid('98800', FombokLocale.fr), isTrue);
       expect(FombokPostalCodeValue.isValid('98700', FombokLocale.fr), isTrue);
       expect(FombokPostalCodeValue.isValid('98400', FombokLocale.fr), isFalse);
-    }, skip: true);
+    });
   });
 
   group('phone defects (0032)', () {
