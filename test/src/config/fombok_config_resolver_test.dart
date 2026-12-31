@@ -161,6 +161,20 @@ abstract class UserApi {
 '''),
         isTrue,
       );
+      expect(
+        FombokLightDiscovery.isLikelyEligibleSource('''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class DocumentNumberFields {
+  @NotNull(message: 'Informe o numero.')
+  @Cpf(message: 'CPF invalido')
+  final String? cpf;
+}
+'''),
+        isTrue,
+        reason: 'Annotated fields count even without an explicit constructor.',
+      );
       expect(FombokLightDiscovery.isLikelyEligibleSource(_widget), isFalse);
       expect(
         FombokLightDiscovery.isLikelyEligibleSource(

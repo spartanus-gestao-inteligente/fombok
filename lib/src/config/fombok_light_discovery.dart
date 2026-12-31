@@ -200,13 +200,20 @@ class FombokLightDiscovery {
     r'([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:=|;)',
   );
 
+  static final RegExp _annotationPattern = RegExp(
+    r'@[A-Za-z_$][A-Za-z0-9_$.]*(?:\s*\([^)]*\))?',
+  );
+
   static bool _hasPublicFieldOrGetter(String body) {
-    for (final match in _getterPattern.allMatches(body)) {
+    // Annotations sit between the separators and the field, so removing them
+    // lets an annotated field count like any other field.
+    final tidy = body.replaceAll(_annotationPattern, ' ');
+    for (final match in _getterPattern.allMatches(tidy)) {
       if (!match.group(1)!.startsWith('_')) {
         return true;
       }
     }
-    for (final match in _fieldPattern.allMatches(body)) {
+    for (final match in _fieldPattern.allMatches(tidy)) {
       final modifiers = match.group(1) ?? '';
       if (modifiers.contains('static')) {
         continue;
