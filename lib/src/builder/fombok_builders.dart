@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:build/build.dart';
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_parser.dart';
+import 'package:fombok/src/config/fombok_build_diary.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
 import 'package:fombok/src/config/fombok_discovery_manifest.dart';
 import 'package:fombok/src/config/fombok_model_discovery.dart';
@@ -176,6 +177,18 @@ class FombokSourceBuilder implements Builder {
 
   @override
   Future<void> build(BuildStep buildStep) async {
+    try {
+      await _buildSource(buildStep);
+    } on SyntaxErrorInAssetException catch (error) {
+      _recordSyntaxFailure(error);
+      rethrow;
+    } on FombokGenerationException catch (error) {
+      _recordGenerationFailure(error);
+      rethrow;
+    }
+  }
+
+  Future<void> _buildSource(BuildStep buildStep) async {
     ensureRuntimeSupported();
     final input = buildStep.inputId;
     final package = input.package;
@@ -403,6 +416,15 @@ class FombokRegistryBuilder implements Builder {
 
   @override
   Future<void> build(BuildStep buildStep) async {
+    try {
+      await _buildRegistry(buildStep);
+    } on FombokGenerationException catch (error) {
+      _recordGenerationFailure(error);
+      rethrow;
+    }
+  }
+
+  Future<void> _buildRegistry(BuildStep buildStep) async {
     ensureRuntimeSupported();
     final package = buildStep.inputId.package;
     final config = FombokConfigParser.parse(
@@ -525,4 +547,87 @@ void _writeDiscoveryManifest(
   FombokProjectConfig resolved,
 ) {
   FombokDiscoveryManifest(files: resolved.eligiblePaths).write(projectRoot);
+}
+
+/// Writes the structured build diary for a syntax error in a source file
+/// (decision 0084) and never hides the original failure.
+void _recordSyntaxFailure(SyntaxErrorInAssetException error) {
+  final errors = <FombokBuildDiaryError>[];
+  for (final diagnostic in error.syntaxErrors) {
+    final result = error.errorToResult[diagnostic];
+    final location = result?.lineInfo.getLocation(diagnostic.offset);
+    String? file;
+    if (result != null) {
+      final uri = result.uri;
+      final package = error.assetId.package;
+      if (uri.scheme == 'package') {
+        final prefix = '$package/';
+        if (uri.path.startsWith(prefix)) {
+          file = 'lib/${uri.path.substring(prefix.length)}';
+        }
+      } else if (uri.scheme == 'asset') {
+        file = uri.path;
+      }
+      file ??= _projectPathFromVirtual(result.path, package);
+    }
+    errors.add(
+      FombokBuildDiaryError(
+        file:
+            file ?? FombokConfig.normalisePath(error.assetId.path),
+        line: location?.lineNumber,
+        column: location?.columnNumber,
+        message: diagnostic.message,
+      ),
+    );
+  }
+  if (errors.isEmpty) {
+    errors.add(
+      FombokBuildDiaryError(
+        file: FombokConfig.normalisePath(error.assetId.path),
+        message: error.toString(),
+      ),
+    );
+  }
+  _writeBuildDiary(FombokBuildDiary.failure(errors));
+}
+
+/// Writes the structured build diary for a Fombok generation error (decision
+/// 0084) and never hides the original failure.
+void _recordGenerationFailure(FombokGenerationException error) {
+  _writeBuildDiary(
+    FombokBuildDiary.failure(<FombokBuildDiaryError>[
+      FombokBuildDiaryError(
+        file: _fileInMessage(error.message),
+        message: error.message,
+      ),
+    ]),
+  );
+}
+
+/// Turns the virtual analyzer path `/<package>/<asset path>` of the build
+/// resolver back into a project relative path.
+String? _projectPathFromVirtual(String path, String package) {
+  final normalised = path.replaceAll('\\', '/');
+  final prefix = '/$package/';
+  if (!normalised.startsWith(prefix)) {
+    return null;
+  }
+  final rest = normalised.substring(prefix.length);
+  return rest.startsWith('lib/') ? rest : 'lib/$rest';
+}
+
+String? _fileInMessage(String message) {
+  final match = RegExp(r'([A-Za-z0-9_./\\-]+\.dart)').firstMatch(message);
+  if (match == null) {
+    return null;
+  }
+  return FombokConfig.normalisePath(match.group(1)!);
+}
+
+void _writeBuildDiary(FombokBuildDiary diary) {
+  try {
+    diary.write(Directory.current);
+  } on FileSystemException {
+    // The diary must never mask the real build error.
+  }
 }

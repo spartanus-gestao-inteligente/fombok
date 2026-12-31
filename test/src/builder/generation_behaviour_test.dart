@@ -360,6 +360,8 @@ void main() {
     project.delete('lib/example/money_currency_injection.dart');
     project.delete('lib/example/nested_pattern.dart');
     project.delete('lib/example/manifest_probe.dart');
+    project.delete('lib/example/syntax_broken.dart');
+    project.delete('.dart_tool/fombok/build-diary.json');
   });
 
   void enableOnly(List<IsolatedClassEntry> entries) =>
@@ -1224,6 +1226,10 @@ void _extraTests() {
     project.delete('lib/example/body_client.dart');
     project.delete('lib/example/locale_data_model.dart');
     project.delete('lib/example/bad_locale_date.dart');
+    project.delete('lib/example/manifest_probe.dart');
+    project.delete('lib/example/broken_customer.dart');
+    project.delete('lib/example/syntax_broken.dart');
+    project.delete('.dart_tool/fombok/build-diary.json');
   });
 
   test(
@@ -1437,5 +1443,55 @@ class ManifestProbe {
       isTrue,
       reason: 'The new model is still generated.',
     );
+  }, timeout: generationTestTimeout);
+
+  test('a syntax error writes the structured build diary and fails the build '
+      '(0084)', () async {
+    project.write('lib/example/syntax_broken.dart', '''
+class SyntaxBroken {
+  SyntaxBroken({required this.name});
+  final String name
+}
+''');
+    final result = await project.generate();
+    expect(result.succeeded, isFalse);
+    expect(
+      project.exists('.dart_tool/fombok/build-diary.json'),
+      isTrue,
+      reason: 'The source builder records SyntaxErrorInAssetException.',
+    );
+    final diary = jsonDecode(
+      project.read('.dart_tool/fombok/build-diary.json'),
+    ) as Map<String, dynamic>;
+    expect(diary['version'], 1);
+    expect(diary['ok'], isFalse);
+    final errors = (diary['errors'] as List).cast<Map<String, dynamic>>();
+    expect(errors, isNotEmpty);
+    expect(errors.first['file'], 'lib/example/syntax_broken.dart');
+    expect(errors.first['line'], isA<int>());
+    expect(errors.first['column'], isA<int>());
+    expect(errors.first['message'], isA<String>());
+    expect((errors.first['message'] as String).isNotEmpty, isTrue);
+  }, timeout: generationTestTimeout);
+
+  test('a Fombok generation error writes the structured build diary '
+      '(0084)', () async {
+    project.write('lib/example/broken_customer.dart', cpfOnIntegerModel);
+    final result = await project.generate();
+    expect(result.succeeded, isFalse);
+    expect(
+      project.exists('.dart_tool/fombok/build-diary.json'),
+      isTrue,
+      reason: 'Both builders record FombokGenerationException.',
+    );
+    final diary = jsonDecode(
+      project.read('.dart_tool/fombok/build-diary.json'),
+    ) as Map<String, dynamic>;
+    expect(diary['version'], 1);
+    expect(diary['ok'], isFalse);
+    final errors = (diary['errors'] as List).cast<Map<String, dynamic>>();
+    expect(errors, isNotEmpty);
+    expect(errors.first['file'], 'lib/example/broken_customer.dart');
+    expect(errors.first['message'], contains('@Cpf'));
   }, timeout: generationTestTimeout);
 }

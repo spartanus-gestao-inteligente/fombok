@@ -1,19 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:fombok/src/cli/ansi_colors.dart';
 import 'package:fombok/src/cli/build_yaml_merger.dart';
 import 'package:fombok/src/cli/editor_visibility.dart';
+import 'package:fombok/src/cli/fombok_watch_loop.dart';
 import 'package:fombok/src/cli/generated_artifact_cleaner.dart';
 import 'package:fombok/src/cli/pubspec_editor.dart';
 import 'package:fombok/src/cli/source_reference_cleaner.dart';
-import 'package:fombok/src/util/safe_file_writer.dart';
 import 'package:fombok/src/cli/watch_formatter.dart';
+import 'package:fombok/src/cli/watch_signature.dart';
+import 'package:fombok/src/config/fombok_build_diary.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
 import 'package:fombok/src/config/fombok_config_resolver.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
 import 'package:fombok/src/config/fombok_project_config.dart';
+import 'package:fombok/src/util/safe_file_writer.dart';
 import 'package:fombok/src/version/dart_executable.dart';
 import 'package:fombok/src/version/fombok_bundle.dart';
 import 'package:fombok/src/version/fombok_version_floor_exception.dart';
@@ -27,11 +31,12 @@ import 'package:path/path.dart' as p;
 /// completes with the exit code of the process.
 typedef FombokToolRunner = Future<int> Function(List<String> command);
 
-/// Runs a long lived tool in the project, streaming its standard output and
-/// standard error lines to the callbacks while the process stays alive.
+/// Runs one build tool in the project, draining its standard output and
+/// standard error through the callbacks while the process runs.
 ///
 /// [command] is the executable followed by its arguments; the future completes
-/// with the exit code of the process when it finally ends.
+/// with the exit code of the process. The watcher passes discard callbacks
+/// (decision 0084).
 typedef FombokWatchRunner =
     Future<int> Function(
       List<String> command,
@@ -62,11 +67,12 @@ class FombokCli {
   /// [projectRoot] defaults to the current directory. [out] and [err] are the
   /// output sinks (stdout and stderr by default), [question] asks for
   /// confirmation (stdin by default), [runTool] runs external commands
-  /// ([FombokToolRunner]), [watchRunner] streams the watcher process
-  /// ([FombokWatchRunner]) and [flutterVersion] and [dartExecutable] inject
-  /// the version and the Dart binary for tests. [useColors] forces or disables
-  /// ANSI colours; when omitted the terminal and `NO_COLOR` decide. All seams
-  /// are optional.
+  /// ([FombokToolRunner]), [watchRunner] runs one watcher build and drains
+  /// its output ([FombokWatchRunner]) and [flutterVersion] and
+  /// [dartExecutable] inject the version and the Dart binary for tests.
+  /// [watchPollInterval], [watchDebounce] and [watchStop] are the watcher
+  /// seams of decision 0084. [useColors] forces or disables ANSI colours;
+  /// when omitted the terminal and `NO_COLOR` decide. All seams are optional.
   FombokCli({
     Directory? projectRoot,
     StringSink? out,
@@ -74,6 +80,9 @@ class FombokCli {
     FombokQuestion? question,
     FombokToolRunner? runTool,
     FombokWatchRunner? watchRunner,
+    Duration? watchPollInterval,
+    Duration? watchDebounce,
+    Future<void>? watchStop,
     String? flutterVersion,
     String? dartExecutable,
     bool? useColors,
@@ -84,8 +93,13 @@ class FombokCli {
        _err = err ?? stderr,
        _question = question ?? _askOnStdin,
        _runTool = runTool ?? _startTool,
-       _runWatch = watchRunner ?? _startWatchTool,
-       _useColors = useColors;
+       _watchPollInterval =
+           watchPollInterval ?? const Duration(milliseconds: 400),
+       _watchDebounce = watchDebounce ?? const Duration(milliseconds: 150),
+       _watchStop = watchStop,
+       _useColors = useColors {
+    _runWatch = watchRunner ?? _startWatchTool;
+  }
 
   /// Root folder of the project the CLI operates on.
   final Directory projectRoot;
@@ -94,8 +108,12 @@ class FombokCli {
   final StringSink _err;
   final FombokQuestion _question;
   final FombokToolRunner _runTool;
-  final FombokWatchRunner _runWatch;
+  late final FombokWatchRunner _runWatch;
+  final Duration _watchPollInterval;
+  final Duration _watchDebounce;
+  final Future<void>? _watchStop;
   final bool? _useColors;
+  Process? _activeWatchProcess;
 
   /// Injectable Flutter version of the floor check (decisions 0054 and 0036).
   final String? _flutterVersion;
@@ -460,30 +478,60 @@ Usage:
         projectRoot: projectRoot.path,
         generatedFolder: config.generate.folder,
       ),
-      isErrorLocation: _errorLocationExists,
     );
-    return _runWatch(
-      [_dartExecutable, 'run', 'build_runner', 'watch'],
-      formatter.addStdoutLine,
-      formatter.addStderrLine,
+    final stop = Completer<void>();
+    StreamSubscription<ProcessSignal>? signalSubscription;
+    final injectedStop = _watchStop;
+    if (injectedStop != null) {
+      unawaited(
+        injectedStop.then((_) {
+          if (!stop.isCompleted) {
+            stop.complete();
+          }
+        }),
+      );
+    } else {
+      try {
+        signalSubscription = ProcessSignal.sigint.watch().listen((_) {
+          if (!stop.isCompleted) {
+            stop.complete();
+          }
+          _activeWatchProcess?.kill();
+        });
+      } on UnsupportedError {
+        // The platform cannot watch SIGINT; the loop still ends with the
+        // process.
+      }
+    }
+    final loop = FombokWatchLoop(
+      signature: () => fombokWatchSignature(
+        projectRoot: projectRoot,
+        config: config,
+      ),
+      runBuild: () async {
+        FombokBuildDiary.clear(projectRoot);
+        return _runWatch(
+          [_dartExecutable, 'run', 'build_runner', 'build'],
+          (line) {},
+          (line) {},
+        );
+      },
+      onBuildStarted: formatter.beginBuild,
+      onBuildFinished: (exitCode) {
+        formatter.finishBuild(
+          exitCode: exitCode,
+          diary: exitCode == 0 ? null : FombokBuildDiary.read(projectRoot),
+        );
+      },
+      stop: stop.future,
+      pollInterval: _watchPollInterval,
+      debounce: _watchDebounce,
     );
-  }
-
-  /// Whether [path] exists in the project and has [line]. Used by the watcher
-  /// formatter to prefer the diagnostic of the real saved file.
-  bool _errorLocationExists(String path, int? line) {
-    final file = File(p.join(projectRoot.path, path));
-    if (!file.existsSync()) {
-      return false;
-    }
-    if (line == null) {
-      return true;
-    }
     try {
-      final lines = file.readAsLinesSync().length;
-      return line >= 1 && line <= lines + 1;
-    } on Object {
-      return true;
+      return await loop.run();
+    } finally {
+      await signalSubscription?.cancel();
+      _activeWatchProcess?.kill();
     }
   }
 
@@ -724,7 +772,7 @@ Usage:
     return process.exitCode;
   }
 
-  static Future<int> _startWatchTool(
+  Future<int> _startWatchTool(
     List<String> command,
     void Function(String line) onStdoutLine,
     void Function(String line) onStderrLine,
@@ -733,17 +781,24 @@ Usage:
       command.first,
       command.skip(1).toList(),
     );
-    final stdoutDone = process.stdout
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .forEach(onStdoutLine);
-    final stderrDone = process.stderr
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .forEach(onStderrLine);
-    final code = await process.exitCode;
-    await stdoutDone;
-    await stderrDone;
-    return code;
+    _activeWatchProcess = process;
+    try {
+      final stdoutDone = process.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .forEach(onStdoutLine);
+      final stderrDone = process.stderr
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .forEach(onStderrLine);
+      final code = await process.exitCode;
+      await stdoutDone;
+      await stderrDone;
+      return code;
+    } finally {
+      if (identical(_activeWatchProcess, process)) {
+        _activeWatchProcess = null;
+      }
+    }
   }
 }

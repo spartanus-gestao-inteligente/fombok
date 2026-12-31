@@ -63,22 +63,28 @@ in `lib/fombok_generated/` and the application imports only
 
 ### Watcher output
 
-`fombok start` streams the output of `build_runner watch` through the Fombok
-watcher formatter (decision 0076). The first compilation keeps the current
-output and status lines. After that, every save produces a short event:
+`fombok start` owns the watch lifecycle and never parses build_runner console
+text (decisions 0076 and 0084). It polls the project signature, including the
+discovery manifest and the source files, with a short debounce, then runs
+`dart run build_runner build` once per save and drains and discards the child
+output. Every build produces a short event:
 
-- yellow `Generating...` when the rebuild starts;
+- yellow `Generating...` when the build starts;
 - green `Generated 3 files:` followed by the list of generated files (or
-  `No files changed.` when nothing was written);
+  `No files changed.` when nothing was written), derived from the exit code 0
+  and the generated folder snapshot;
 - red `Error in lib/models/user.dart:14: Expected an identifier.` when the
-  saved file is incomplete, with the file and line of the error and without
-  the stack trace. The watcher stays alive after the error and the next save
-  is formatted the same way.
+  saved file is incomplete, read from the structured builder diary
+  `.dart_tool/fombok/build-diary.json` that the Fombok builders write on
+  failure, with the file and line of the error and without the stack trace.
+  Without a diary entry the line falls back to `Build failed.`. The watcher
+  never exits on a failed build and the next save builds again.
 
 The ANSI colours are emitted only when standard output is a real terminal with
 ANSI support and `NO_COLOR` is absent or empty. Redirected output, tests and
-other non TTY sinks receive plain text. `fombok start -g` keeps its normal
-first generation pass output.
+other non TTY sinks receive plain text. Control C stops the watcher and its
+child process. `fombok start -g` keeps its normal first generation pass output
+and still uses the single-shot `build_runner build` command.
 
 The watcher wrapper does not load the analyzer (decision 0083). The builders,
 which already parse the sources inside `build_runner`, write the eligible file

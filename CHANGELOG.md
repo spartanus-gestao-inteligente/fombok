@@ -4,6 +4,21 @@
 
 ### Corrections from the usertest review
 
+- Decision 0084: structured watcher messages immune to build_runner text
+  changes. `fombok start` no longer parses the console output of
+  `build_runner watch`. The wrapper polls the project signature (discovery
+  manifest, `fombok.yaml` and sources under `lib/`) with a 400 ms interval and
+  a 150 ms debounce, prints yellow `Generating...`, runs one
+  `dart run build_runner build` per save, drains and discards the child
+  output, and keeps watching after a failed build. Green comes from the exit
+  code 0 plus the generated folder snapshot (`Generated N files:` or
+  `No files changed.`); red comes from the structured builder diary
+  `.dart_tool/fombok/build-diary.json` written by the builders on
+  `SyntaxErrorInAssetException` and `FombokGenerationException` (file, line,
+  column and message), with `Build failed.` when the diary is empty. The
+  wrapper deletes the diary before each build, stops on SIGINT and keeps the
+  FombokAnsi TTY and `NO_COLOR` rules.
+
 - Decision 0083: the watcher wrapper no longer loads the analyzer. The
   Fombok builders, which already parse every source under `lib/` inside
   `build_runner`, write the eligible file paths, before the `exclude` list, to

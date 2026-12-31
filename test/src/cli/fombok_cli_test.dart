@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fombok/fombok.dart';
@@ -30,23 +32,36 @@ void main() {
     bool confirm = true,
     String flutterVersion = FombokVersions.minFlutter,
     FombokWatchRunner? watchRunner,
-  }) => FombokCli(
-    projectRoot: project,
-    out: out,
-    err: err,
-    question: (question) async => confirm,
-    runTool: (command) async {
-      commands.add(command);
-      return 0;
-    },
-    watchRunner:
+    Future<void>? watchStop,
+    Duration watchPollInterval = Duration.zero,
+    Duration watchDebounce = Duration.zero,
+  }) {
+    final autoStop = Completer<void>();
+    final runner =
         watchRunner ??
         (command, onStdoutLine, onStderrLine) async {
           commands.add(command);
+          if (!autoStop.isCompleted) {
+            autoStop.complete();
+          }
           return 0;
-        },
-    flutterVersion: flutterVersion,
-  );
+        };
+    return FombokCli(
+      projectRoot: project,
+      out: out,
+      err: err,
+      question: (question) async => confirm,
+      runTool: (command) async {
+        commands.add(command);
+        return 0;
+      },
+      watchRunner: runner,
+      watchStop: watchStop ?? autoStop.future,
+      watchPollInterval: watchPollInterval,
+      watchDebounce: watchDebounce,
+      flutterVersion: flutterVersion,
+    );
+  }
 
   setUp(() {
     project = Directory.systemTemp.createTempSync('fombok_cli_test');
@@ -676,7 +691,7 @@ generated_files_visible: false
     expect(code, 0);
     expect(out.toString(), contains('generated code is stale'));
     expect(commands, [
-      [dart, 'run', 'build_runner', 'watch'],
+      [dart, 'run', 'build_runner', 'build'],
     ]);
   });
 
@@ -734,7 +749,8 @@ generated_files_visible: true
     );
   });
 
-  test('start streams and formats the watcher output', () async {
+  test('start drains the build output and prints green from the snapshot '
+      '(0084)', () async {
     File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync("""
 name: sample_app
 environment:
@@ -762,14 +778,17 @@ generated_files_visible: false
 """);
     final out = StringBuffer();
     final err = StringBuffer();
+    final stop = Completer<void>();
     final code = await cli(
       out: out,
       err: err,
+      watchStop: stop.future,
+      watchPollInterval: const Duration(milliseconds: 1),
       watchRunner: (command, onStdoutLine, onStderrLine) async {
         commands.add(command);
         onStdoutLine('Built with build_runner/aot in 1s; wrote 1 outputs.');
-        onStdoutLine('Starting build #2.');
         onStdoutLine('  0s fombok:fombok_source on 3 inputs: 1 output');
+        onStderrLine('build_runner noise');
         final generated = File(
           p.join(
             project.path,
@@ -781,28 +800,114 @@ generated_files_visible: false
         );
         generated.parent.createSync(recursive: true);
         generated.writeAsStringSync('// generated\n');
-        onStdoutLine('Built with build_runner/aot in 0s; wrote 2 outputs.');
-        onStdoutLine('Starting build #3.');
-        onStdoutLine('E fombok:fombok_source on lib/user_model.dart:');
-        onStdoutLine('  4:1: Expected an identifier.');
-        onStdoutLine(
-          'Failed to build with build_runner/aot in 0s; wrote 0 outputs.',
-        );
+        Timer(const Duration(milliseconds: 20), () {
+          if (!stop.isCompleted) {
+            stop.complete();
+          }
+        });
         return 0;
       },
     ).run(['start']);
 
     expect(code, 0);
     expect(commands, [
-      [dart, 'run', 'build_runner', 'watch'],
+      [dart, 'run', 'build_runner', 'build'],
     ]);
     final text = out.toString();
-    expect(text, contains('Built with build_runner/aot in 1s'));
     expect(text, contains('Generating...'));
     expect(text, contains('Generated 1 file:'));
     expect(text, contains('lib/fombok_generated/models/user.generated.dart'));
     expect(text, isNot(contains('\x1b[')));
     expect(text, isNot(contains('fombok:fombok_source')));
+    expect(text, isNot(contains('Built with build_runner')));
+    expect(err.toString(), isEmpty);
+  });
+
+  test('start deletes the diary before a build and prints red from the '
+      'diary (0084)', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync("""
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^1.0.0
+""");
+    final model = File(p.join(project.path, 'lib', 'user_model.dart'));
+    model.parent.createSync(recursive: true);
+    model.writeAsStringSync(
+      'class UserModel {\n'
+      '  UserModel({required this.id});\n'
+      '  final String id;\n'
+      '}\n',
+    );
+    File(p.join(project.path, 'fombok.yaml')).writeAsStringSync("""
+version: 1
+classes:
+  - path: lib/user_model.dart
+exclude: []
+generate:
+  folder: lib/fombok_generated
+  mix: false
+generated_files_visible: false
+""");
+    final diaryFile = File(
+      p.join(project.path, '.dart_tool', 'fombok', 'build-diary.json'),
+    );
+    diaryFile.parent.createSync(recursive: true);
+    diaryFile.writeAsStringSync(
+      jsonEncode(<String, Object>{
+        'version': 1,
+        'ok': false,
+        'errors': <Object>[
+          <String, Object>{
+            'file': 'lib/stale.dart',
+            'line': 1,
+            'message': 'Stale error from a previous build.',
+          },
+        ],
+      }),
+    );
+    final out = StringBuffer();
+    final err = StringBuffer();
+    final stop = Completer<void>();
+    final code = await cli(
+      out: out,
+      err: err,
+      watchStop: stop.future,
+      watchPollInterval: const Duration(milliseconds: 1),
+      watchRunner: (command, onStdoutLine, onStderrLine) async {
+        commands.add(command);
+        expect(
+          diaryFile.existsSync(),
+          isFalse,
+          reason: 'The stale diary is deleted before the build starts.',
+        );
+        diaryFile.parent.createSync(recursive: true);
+        diaryFile.writeAsStringSync(
+          jsonEncode(<String, Object>{
+            'version': 1,
+            'ok': false,
+            'errors': <Object>[
+              <String, Object>{
+                'file': 'lib/user_model.dart',
+                'line': 4,
+                'column': 1,
+                'message': 'Expected an identifier.',
+              },
+            ],
+          }),
+        );
+        Timer(const Duration(milliseconds: 20), () {
+          if (!stop.isCompleted) {
+            stop.complete();
+          }
+        });
+        return 1;
+      },
+    ).run(['start']);
+
+    expect(code, 0);
+    expect(out.toString(), contains('Generating...'));
     expect(
       err.toString().trim(),
       'Error in lib/user_model.dart:4: Expected an identifier.',

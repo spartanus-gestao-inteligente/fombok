@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fombok/src/cli/ansi_colors.dart';
 import 'package:fombok/src/cli/watch_formatter.dart';
+import 'package:fombok/src/config/fombok_build_diary.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -63,8 +64,8 @@ void main() {
       snapshot: snapshot,
     );
 
-    test('passes the first build through, then prints yellow generating and '
-        'green generated files', () {
+    test('prints yellow generating and green generated files from the '
+        'snapshot', () {
       final snapshots = <Map<String, String>>[
         const {'lib/fombok_generated/models/a.generated.dart': '1:10'},
         const {
@@ -74,18 +75,8 @@ void main() {
       ];
       final fmt = formatter(snapshot: () => snapshots.removeAt(0));
 
-      fmt.addStdoutLine('  0s fombok:fombok_source on 3 inputs: 3 fixed');
-      fmt.addStdoutLine('Built with build_runner/aot in 1s; wrote 2 outputs.');
-      expect(out.toString(), contains('fombok:fombok_source'));
-      expect(out.toString(), contains('Built with build_runner'));
-      expect(out.toString(), isNot(contains('\x1b[')));
-
-      out.clear();
-      fmt.addStdoutLine('');
-      fmt.addStdoutLine('Starting build #2.');
-      fmt.addStdoutLine('  0s fombok:fombok_source on 3 inputs; lib/a.dart');
-      fmt.addStdoutLine('  0s fombok:fombok_source on 3 inputs: 2 output');
-      fmt.addStdoutLine('Built with build_runner/aot in 0s; wrote 4 outputs.');
+      fmt.beginBuild();
+      fmt.finishBuild(exitCode: 0);
 
       final text = out.toString();
       expect(text, contains('\x1b[33mGenerating...\x1b[0m'));
@@ -102,120 +93,126 @@ void main() {
           '\x1b[32m  lib/fombok_generated/models/b.generated.dart\x1b[0m',
         ),
       );
-      expect(text, isNot(contains('fombok:fombok_source')));
-      expect(text, isNot(contains('Starting build')));
-      expect(text, isNot(contains('Built with build_runner')));
       expect(err.toString(), isEmpty);
     });
 
-    test('prints one red line with file and line on a syntax error and keeps '
-        'formatting the next build', () {
-      final snapshots = <Map<String, String>>[
-        const {},
-        const {},
-        const {'lib/fombok_generated/models/user.generated.dart': '10:200'},
-      ];
-      final fmt = formatter(snapshot: () => snapshots.removeAt(0));
+    test('reports a build with no changed files in green', () {
+      final fmt = formatter(snapshot: () => const {});
+      fmt.beginBuild();
+      fmt.finishBuild(exitCode: 0);
+      expect(out.toString(), contains('\x1b[32mNo files changed.\x1b[0m'));
+      expect(err.toString(), isEmpty);
+    });
 
-      fmt.addStdoutLine('Built with build_runner/aot in 0s; wrote 1 outputs.');
-      out.clear();
-
-      fmt.addStdoutLine('Starting build #2.');
-      fmt.addStdoutLine('E fombok:fombok_source on lib/models/user.dart:');
-      fmt.addStdoutLine('  14:3: Expected an identifier.');
-      fmt.addStdoutLine('  14:3: A function body must be provided.');
-      fmt.addStdoutLine('  And 1 more.');
-      fmt.addStdoutLine(
-        'Failed to build with build_runner/aot in 0s; wrote 0 outputs.',
+    test('prints one red line from the diary with file and line', () {
+      final fmt = formatter(snapshot: () => const {});
+      fmt.beginBuild();
+      fmt.finishBuild(
+        exitCode: 1,
+        diary: FombokBuildDiary.failure(const <FombokBuildDiaryError>[
+          FombokBuildDiaryError(
+            file: 'lib/models/user.dart',
+            line: 14,
+            column: 3,
+            message: 'Expected an identifier.',
+          ),
+          FombokBuildDiaryError(
+            file: 'lib/models/user.dart',
+            line: 14,
+            column: 3,
+            message: 'A function body must be provided.',
+          ),
+        ]),
       );
-
       expect(out.toString(), contains('\x1b[33mGenerating...\x1b[0m'));
       expect(
         err.toString().trim(),
         '\x1b[31mError in lib/models/user.dart:14: Expected an identifier.\x1b[0m',
       );
-      expect(err.toString(), isNot(contains('And 1 more')));
-      expect(err.toString(), isNot(contains('Failed to build')));
-      expect(err.toString(), isNot(contains('A function body')));
+    });
 
-      out.clear();
-      err.clear();
-      fmt.addStdoutLine('Starting build #3.');
-      fmt.addStdoutLine('  0s fombok:fombok_source on 3 inputs: 1 output');
-      fmt.addStdoutLine('Built with build_runner/aot in 0s; wrote 1 outputs.');
-      expect(out.toString(), contains('Generating...'));
-      expect(out.toString(), contains('Generated 1 file:'));
-      expect(
-        out.toString(),
-        contains('lib/fombok_generated/models/user.generated.dart'),
+    test('prints an error without location and a generic failure without '
+        'diary entries', () {
+      final fmt = formatter(snapshot: () => const {});
+      fmt.beginBuild();
+      fmt.finishBuild(
+        exitCode: 1,
+        diary: FombokBuildDiary.failure(const <FombokBuildDiaryError>[
+          FombokBuildDiaryError(message: 'Failed to read fombok.yaml.'),
+        ]),
       );
-      expect(err.toString(), isEmpty);
+      expect(
+        err.toString().trim(),
+        '\x1b[31mError: Failed to read fombok.yaml.\x1b[0m',
+      );
+
+      err.clear();
+      final fmt2 = formatter(snapshot: () => const {});
+      fmt2.beginBuild();
+      fmt2.finishBuild(exitCode: 2);
+      expect(err.toString().trim(), '\x1b[31mBuild failed.\x1b[0m');
+
+      err.clear();
+      final fmt3 = formatter(snapshot: () => const {});
+      fmt3.beginBuild();
+      fmt3.finishBuild(
+        exitCode: 2,
+        diary: FombokBuildDiary.failure(const <FombokBuildDiaryError>[]),
+      );
+      expect(err.toString().trim(), '\x1b[31mBuild failed.\x1b[0m');
+    });
+
+    test('prefers the first diary error that names a file', () {
+      final fmt = formatter(snapshot: () => const {});
+      fmt.beginBuild();
+      fmt.finishBuild(
+        exitCode: 1,
+        diary: FombokBuildDiary.failure(const <FombokBuildDiaryError>[
+          FombokBuildDiaryError(message: 'Generic failure.'),
+          FombokBuildDiaryError(
+            file: 'lib/models/user.dart',
+            line: 7,
+            message: 'Expected to find }.',
+          ),
+        ]),
+      );
+      expect(
+        err.toString().trim(),
+        '\x1b[31mError in lib/models/user.dart:7: Expected to find }.\x1b[0m',
+      );
     });
 
     test('prints plain text when colors are disabled', () {
       final snapshots = <Map<String, String>>[
         const {},
         const {'lib/fombok_generated/a.generated.dart': '1:1'},
+        const {},
       ];
       final fmt = formatter(
         colors: false,
         snapshot: () => snapshots.removeAt(0),
       );
-      fmt.addStdoutLine('Built with build_runner in 0s; wrote 0 outputs.');
-      out.clear();
-      fmt.addStdoutLine('Starting build #2.');
-      fmt.addStdoutLine('Built with build_runner in 0s; wrote 1 outputs.');
+      fmt.beginBuild();
+      fmt.finishBuild(exitCode: 0);
 
       expect(out.toString(), contains('Generating...'));
       expect(out.toString(), contains('Generated 1 file:'));
       expect(out.toString(), isNot(contains('\x1b[')));
-    });
 
-    test('reports a build with no changed files in green', () {
-      final fmt = formatter(snapshot: () => const {});
-      fmt.addStdoutLine('Built with build_runner in 0s; wrote 0 outputs.');
-      out.clear();
-      fmt.addStdoutLine('Starting build #2.');
-      fmt.addStdoutLine('Built with build_runner in 0s; wrote 0 outputs.');
-      expect(out.toString(), contains('\x1b[32mNo files changed.\x1b[0m'));
-    });
-
-    test('prefers the error location that exists in the project', () {
-      final fmt = FombokWatchFormatter(
-        out: out,
-        err: err,
-        colors: const FombokAnsi(enabled: true),
-        snapshot: () => const {},
-        isErrorLocation: (path, line) =>
-            path == 'lib/models/user.dart' && line == 14,
+      err.clear();
+      fmt.beginBuild();
+      fmt.finishBuild(
+        exitCode: 1,
+        diary: FombokBuildDiary.failure(const <FombokBuildDiaryError>[
+          FombokBuildDiaryError(
+            file: 'lib/a.dart',
+            line: 1,
+            message: 'Broken.',
+          ),
+        ]),
       );
-      fmt.addStdoutLine('Built with build_runner in 0s; wrote 0 outputs.');
-      out.clear();
-      fmt.addStdoutLine('Starting build #2.');
-      fmt.addStdoutLine('E fombok:fombok_source on lib/models/client.dart:');
-      fmt.addStdoutLine('  14:1: Expected an identifier.');
-      fmt.addStdoutLine('E fombok:fombok_source on lib/models/user.dart:');
-      fmt.addStdoutLine('  14:1: Expected an identifier.');
-      fmt.addStdoutLine('Failed to build with build_runner in 0s; wrote 0.');
-      expect(
-        err.toString().trim(),
-        '\x1b[31mError in lib/models/user.dart:14: Expected an identifier.\x1b[0m',
-      );
-    });
-
-    test('recognizes a direct dart file:line compiler error', () {
-      final fmt = formatter(snapshot: () => const {});
-      fmt.addStdoutLine('Built with build_runner in 0s; wrote 0 outputs.');
-      out.clear();
-      fmt.addStdoutLine('Starting build #2.');
-      fmt.addStderrLine(
-        'lib/models/user.dart:14:3: Error: Expected an identifier.',
-      );
-      fmt.addStdoutLine('Failed to build with build_runner in 0s; wrote 0.');
-      expect(
-        err.toString().trim(),
-        '\x1b[31mError in lib/models/user.dart:14: Expected an identifier.\x1b[0m',
-      );
+      expect(err.toString(), contains('Error in lib/a.dart:1: Broken.'));
+      expect(err.toString(), isNot(contains('\x1b[')));
     });
 
     test(
