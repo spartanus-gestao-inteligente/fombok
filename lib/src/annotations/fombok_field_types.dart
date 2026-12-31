@@ -35,6 +35,8 @@
 /// ```
 library;
 
+import 'package:fombok/src/locale/phone/fombok_phone_type.dart';
+
 /// Binds the field to a CPF, the Brazilian individual document.
 ///
 /// The Dart field type must be `String` or `String?`. The mask is
@@ -91,13 +93,21 @@ class Cnpj {
 class Phone {
   /// Creates the phone binding annotation.
   ///
-  /// [locale] selects the numbering plan (`pt-BR` by default), [message] is
-  /// the local message key shown on violation, [optional] marks an empty
+  /// [locale] selects the numbering plan (`pt-BR` by default). [ddi] includes
+  /// the country calling code prefix (`+55`, `+1` and so on; false by
+  /// default). [ddd] includes the area code (the DDD in Brazil; true by
+  /// default; false starts at the subscriber number). [type] restricts to
+  /// mobile or landline (null accepts both, the current behavior). [message]
+  /// is the local message key shown on violation, [optional] marks an empty
   /// value as acceptable and [messageBack] hands the message to the back end
-  /// instead (decision 0068; cannot be combined with [message]).
+  /// instead (decision 0068; cannot be combined with [message]). The DDI,
+  /// DDD and type parameters follow decision 0078.
   const Phone({
     this.locale = 'pt-BR',
     this.localeField,
+    this.ddi = false,
+    this.ddd = true,
+    this.type,
     this.message,
     this.optional = false,
     this.messageBack = false,
@@ -110,6 +120,17 @@ class Phone {
   /// tag at runtime (for example `'locale'`, decision 0072). When informed it
   /// wins over [locale].
   final String? localeField;
+
+  /// Whether the field includes the country calling code prefix (`+55`,
+  /// `+1`), false by default (decision 0078).
+  final bool ddi;
+
+  /// Whether the field includes the area code (DDD in Brazil), true by
+  /// default; false starts at the subscriber number (decision 0078).
+  final bool ddd;
+
+  /// Mobile or landline restriction; null accepts both types (decision 0078).
+  final FombokPhoneType? type;
 
   /// Optional custom message key. Null lets the consumer choose the wording.
   final String? message;

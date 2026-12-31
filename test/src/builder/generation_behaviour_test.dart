@@ -221,6 +221,21 @@ class DynamicRuleModel {
 }
 ''';
 
+const String phoneOptionsModel = '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class PhoneOptionsModel {
+  PhoneOptionsModel({this.mobile, this.landline});
+
+  @Phone(ddi: true, type: FombokPhoneType.mobile)
+  final String? mobile;
+
+  @Phone(locale: 'pt-BR', ddd: false, type: FombokPhoneType.landline)
+  final String? landline;
+}
+''';
+
 const String brokenLocaleFieldModel = '''
 import 'package:fombok/fombok.dart';
 
@@ -310,6 +325,7 @@ void main() {
     project.delete('lib/example/loose_model.dart');
     project.delete('lib/example/message_back_model.dart');
     project.delete('lib/example/dynamic_rule_model.dart');
+    project.delete('lib/example/phone_options_model.dart');
     project.delete('lib/example/broken_locale_field.dart');
     project.delete('lib/example/conflicting_email_message_back.dart');
     project.delete('lib/example/conflicting_notnull_message_back.dart');
@@ -373,8 +389,8 @@ void main() {
         expect(code, contains("datePattern: 'dd/MM/yyyy'"));
         expect(code, contains("placeholder: '000.000.000-00'"));
         expect(code, contains("placeholder: '0,00'"));
-        expect(code, contains("placeholder: '00/00/0000'"));
-        expect(code, contains("placeholder: 'voce@exemplo.com'"));
+        expect(code, contains("placeholder: 'dd/MM/yyyy'"));
+        expect(code, contains("placeholder: 'fombok@email.com'"));
         expect(code, contains('FombokConstraint.notNull()'));
         expect(code, contains('FombokConstraint.size(min: 5, max: 120)'));
         expect(
@@ -573,6 +589,28 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('@Phone ddi, ddd and type options are emitted in the descriptor', () async {
+      project.write('lib/example/phone_options_model.dart', phoneOptionsModel);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/phone_options_model.dart'),
+      ]);
+
+      final result = await project.generate();
+      expect(result.succeeded, isTrue, reason: result.describe);
+      final code = project.generatedText(
+        'validations/example__phone_options_model.generated.dart',
+      );
+      expect(code, contains('phoneDdi: true'));
+      expect(code, contains('phoneType: FombokPhoneType.mobile'));
+      expect(code, contains('phoneDdd: false'));
+      expect(code, contains('phoneType: FombokPhoneType.landline'));
+      expect(code, contains('ddi: true'));
+      expect(code, contains('ddd: false'));
+      expect(code, contains('type: FombokPhoneType.mobile'));
+      expect(code, contains("placeholder: '+00 (00) 00000-0000'"));
+      expect(code, contains("placeholder: '0000-0000'"));
     });
 
     test('message and messageBack true on a type annotation is an error', () async {
@@ -1141,7 +1179,7 @@ void _extraTests() {
       expect(code, contains("currency: 'USD'"));
       expect(code, contains("pattern: 'MM/dd/yyyy'"));
       expect(code, contains("placeholder: '(000) 000-0000'"));
-      expect(code, contains("placeholder: '00000-0000'"));
+      expect(code, contains("placeholder: '00000'"));
       expect(code, contains("placeholder: '0.00'"));
       expect(code, contains('FombokSsnRule'));
       expect(code, contains('FombokPostalCodeRule'));

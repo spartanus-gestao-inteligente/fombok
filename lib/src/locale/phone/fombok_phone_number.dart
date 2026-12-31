@@ -3,7 +3,10 @@ import '../../vendor/phone_numbers_parser/src/iso_codes/iso_code.dart';
 import '../../vendor/phone_numbers_parser/src/metadata/metadata_finder.dart';
 import '../../vendor/phone_numbers_parser/src/metadata/models/phone_metadata_formats.dart';
 import '../../vendor/phone_numbers_parser/src/phone_number.dart';
+import '../../vendor/phone_numbers_parser/src/validation/phone_number_type.dart';
 import '../fombok_locale.dart';
+import 'fombok_phone_profile.dart';
+import 'fombok_phone_type.dart';
 import 'phone_as_you_type.dart';
 
 /// The phone number value object of decision 0032, built on the libphonenumber
@@ -30,9 +33,15 @@ class FombokPhoneNumber {
   /// Parses [input] for [locale], returning null when the number is not valid
   /// for that region.
   ///
-  /// The value carries the locale and exposes the national, international and
-  /// E.164 forms plus the country calling code and the area code.
-  static FombokPhoneNumber? tryParse(String input, {required FombokLocale locale}) {
+  /// [type] restricts the check to mobile or landline; null accepts both
+  /// (decision 0078). The value carries the locale and exposes the national,
+  /// international and E.164 forms plus the country calling code and the area
+  /// code.
+  static FombokPhoneNumber? tryParse(
+    String input, {
+    required FombokLocale locale,
+    FombokPhoneType? type,
+  }) {
     final isoCode = IsoCode.values.byName(locale.countryCode);
     try {
       final parsed = PhoneNumber.parse(
@@ -43,6 +52,10 @@ class FombokPhoneNumber {
       if (parsed.isoCode != isoCode || !parsed.isValid()) {
         return null;
       }
+      final vendorType = _vendorType(type);
+      if (vendorType != null && !parsed.isValid(type: vendorType)) {
+        return null;
+      }
       return FombokPhoneNumber._(parsed, locale);
     } on Object {
       return null;
@@ -51,26 +64,143 @@ class FombokPhoneNumber {
 
   /// Whether [input] is a valid phone number for [locale], per the vendored
   /// libphonenumber metadata.
-  static bool isValid(String input, {required FombokLocale locale}) =>
-      tryParse(input, locale: locale) != null;
+  ///
+  /// [type] restricts the check to mobile or landline; null accepts both.
+  static bool isValid(
+    String input, {
+    required FombokLocale locale,
+    FombokPhoneType? type,
+  }) => tryParse(input, locale: locale, type: type) != null;
 
   /// Formats [input] while the user types for [locale] (AsYouType behavior).
   ///
   /// Partial input is accepted and every digit the user types is kept; only
-  /// the formatting is applied.
+  /// the formatting is applied. [ddi] prefixes the country calling code,
+  /// [ddd] includes the area code (false formats the subscriber only) and
+  /// [type] selects the mobile or landline subscriber shape (decision 0078).
   static String formatAsYouType(
     String input, {
     required FombokLocale locale,
-  }) =>
-      FombokPhoneAsYouType.format(
-        input,
-        IsoCode.values.byName(locale.countryCode),
-      );
+    bool ddi = false,
+    bool ddd = true,
+    FombokPhoneType? type,
+  }) {
+    final profile = fombokPhoneProfileFor(locale);
+    final isoCode = IsoCode.values.byName(locale.countryCode);
+    if (!ddd) {
+      var digits = _digitsOnly(input);
+      if (ddi) {
+        digits = _stripDdiDigits(input, digits, profile);
+      }
+      if (digits.isEmpty) {
+        return '';
+      }
+      final template = profile.subscriberTemplateForInput(type, digits);
+      final maskedDigits = digits.length > _templateDigits(template)
+          ? digits.substring(0, _templateDigits(template))
+          : digits;
+      final masked = _applyPhoneTemplate(maskedDigits, template);
+      return ddi ? '+${profile.countryCode} $masked' : masked;
+    }
+    if (!ddi) {
+      return FombokPhoneAsYouType.format(input, isoCode);
+    }
+    var digits = _digitsOnly(input);
+    if (digits.isEmpty) {
+      return '';
+    }
+    digits = _stripDdiDigits(input, digits, profile);
+    if (digits.isEmpty) {
+      return '';
+    }
+    final national = FombokPhoneAsYouType.format(digits, isoCode);
+    return '+${profile.countryCode} $national';
+  }
 
   /// The typing mask of the phone field: same behavior as
   /// [formatAsYouType].
-  static String mask(String input, {required FombokLocale locale}) =>
-      formatAsYouType(input, locale: locale);
+  static String mask(
+    String input, {
+    required FombokLocale locale,
+    bool ddi = false,
+    bool ddd = true,
+    FombokPhoneType? type,
+  }) => formatAsYouType(input, locale: locale, ddi: ddi, ddd: ddd, type: type);
+
+  /// Describes the type of this parsed number: `mobile`, `landline` or
+  /// `both` when the metadata matches both patterns.
+  String describeType() {
+    final mobile = _phone.isValid(type: PhoneNumberType.mobile);
+    final landline = _phone.isValid(type: PhoneNumberType.fixedLine);
+    if (mobile && landline) {
+      return 'both';
+    }
+    if (mobile) {
+      return 'mobile';
+    }
+    if (landline) {
+      return 'landline';
+    }
+    return 'unknown';
+  }
+
+  static PhoneNumberType? _vendorType(FombokPhoneType? type) => switch (type) {
+    FombokPhoneType.mobile => PhoneNumberType.mobile,
+    FombokPhoneType.landline => PhoneNumberType.fixedLine,
+    null => null,
+  };
+
+  static String _digitsOnly(String input) =>
+      input.replaceAll(RegExp(r'[^0-9]'), '');
+
+  static String _stripDdiDigits(
+    String input,
+    String digits,
+    FombokPhoneProfile profile,
+  ) {
+    if (digits.isEmpty) {
+      return digits;
+    }
+    final trimmed = input.trimLeft();
+    if (trimmed.startsWith('+')) {
+      if (digits.startsWith(profile.countryCode)) {
+        final rest = digits.substring(profile.countryCode.length);
+        return rest;
+      }
+      return digits;
+    }
+    if (digits.length > _maxNationalDigits(profile) &&
+        digits.startsWith(profile.countryCode)) {
+      return digits.substring(profile.countryCode.length);
+    }
+    return digits;
+  }
+
+  static int _maxNationalDigits(FombokPhoneProfile profile) {
+    final full = profile.mobilePlaceholder;
+    final digits = full.replaceAll(RegExp(r'[^0]'), '').length;
+    final landline =
+        profile.landlinePlaceholder.replaceAll(RegExp(r'[^0]'), '').length;
+    return digits > landline ? digits : landline;
+  }
+
+  static int _templateDigits(String template) =>
+      template.replaceAll(RegExp(r'[^0]'), '').length;
+
+  static String _applyPhoneTemplate(String digits, String template) {
+    final buffer = StringBuffer();
+    var index = 0;
+    for (var i = 0; i < template.length && index < digits.length; i++) {
+      final char = template[i];
+      if (char == '0') {
+        buffer.write(digits[index]);
+        index++;
+      } else if (index < digits.length) {
+        buffer.write(char);
+      }
+    }
+    return buffer.toString();
+  }
 
   /// The country calling code, DDI, for example `55` for Brazil.
   String get countryCallingCode => _phone.countryCode;

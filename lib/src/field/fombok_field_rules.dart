@@ -14,6 +14,10 @@ import 'package:fombok/src/locale/email.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:fombok/src/locale/locale_defaults.dart';
 import 'package:fombok/src/locale/phone/fombok_phone_number.dart';
+import 'package:fombok/src/locale/phone/fombok_phone_profile.dart';
+import 'package:fombok/src/locale/phone/fombok_phone_type.dart';
+
+export '../locale/phone/fombok_phone_type.dart';
 import 'package:fombok/src/locale/postal_code.dart';
 import 'package:fombok/src/money/money.dart';
 
@@ -154,49 +158,261 @@ abstract final class FombokCnpjRule {
 }
 
 /// Phone rule built on [FombokPhoneNumber]: libphonenumber validation and the
-/// AsYouType formatter, parameterized by the locale of `@Phone`.
+/// AsYouType formatter, parameterized by the locale of `@Phone` and by the
+/// DDI, DDD and type options of decision 0078.
 abstract final class FombokPhoneRule {
   /// Formats [raw] as the user types for [locale], default `pt-BR`.
-  static String formatInput(String raw, {String locale = 'pt-BR'}) =>
-      FombokPhoneNumber.formatAsYouType(raw, locale: _localeOf(locale));
+  static String formatInput(
+    String raw, {
+    String locale = 'pt-BR',
+    bool ddi = false,
+    bool ddd = true,
+    FombokPhoneType? type,
+  }) => FombokPhoneNumber.formatAsYouType(
+    raw,
+    locale: _localeOf(locale),
+    ddi: ddi,
+    ddd: ddd,
+    type: type,
+  );
 
-  /// Parses [raw] to its digits when it is a valid phone number for [locale],
-  /// or null otherwise.
-  static String? parse(String raw, {String locale = 'pt-BR'}) {
+  /// Parses [raw] to its digits when it is a valid phone number for [locale]
+  /// and the options, or null otherwise.
+  static String? parse(
+    String raw, {
+    String locale = 'pt-BR',
+    bool ddi = false,
+    bool ddd = true,
+    FombokPhoneType? type,
+  }) {
     final loc = _localeOf(locale);
-    if (!FombokPhoneNumber.isValid(raw, locale: loc)) {
-      return null;
+    for (final candidate in _phoneCandidates(
+      raw,
+      loc,
+      ddi: ddi,
+      ddd: ddd,
+      type: type,
+    )) {
+      if (FombokPhoneNumber.tryParse(candidate, locale: loc, type: type) !=
+          null) {
+        return _digitsOnly(raw);
+      }
     }
-    return _digitsOnly(raw);
+    return null;
   }
 
-  /// Formats [value] in the national format of [locale], or returns the raw
+  /// Formats [value] in the display format of [locale], or returns the raw
   /// text when it does not parse.
-  static String formatOutput(Object? value, {String locale = 'pt-BR'}) {
+  static String formatOutput(
+    Object? value, {
+    String locale = 'pt-BR',
+    bool ddi = false,
+    bool ddd = true,
+    FombokPhoneType? type,
+  }) {
     if (value == null) return '';
     final raw = value.toString();
-    final parsed = FombokPhoneNumber.tryParse(raw, locale: _localeOf(locale));
-    return parsed?.national ?? raw;
+    final loc = _localeOf(locale);
+    if (!ddi && ddd && type == null) {
+      final parsed = FombokPhoneNumber.tryParse(raw, locale: loc);
+      return parsed?.national ?? raw;
+    }
+    var candidates = _phoneCandidates(
+      raw,
+      loc,
+      ddi: ddi,
+      ddd: ddd,
+      type: type,
+    );
+    if (candidates.isEmpty && ddi) {
+      // A stored value is the national digits; format it with the DDI
+      // prefix for the initial value of the field.
+      final profile = fombokPhoneProfileFor(loc);
+      var digits = _digitsOnly(raw);
+      if (digits.length > _maxPlaceholderDigits(profile) &&
+          digits.startsWith(profile.countryCode)) {
+        digits = digits.substring(profile.countryCode.length);
+      }
+      if (digits.isNotEmpty) {
+        candidates = [digits];
+      }
+    }
+    for (final candidate in candidates) {
+      if (FombokPhoneNumber.tryParse(candidate, locale: loc, type: type) !=
+          null) {
+        if (ddd) {
+          return formatInput(
+            candidate,
+            locale: locale,
+            ddi: ddi,
+            ddd: true,
+            type: type,
+          );
+        }
+        return formatInput(
+          _subscriberDigitsOf(candidate, loc, type),
+          locale: locale,
+          ddi: ddi,
+          ddd: false,
+          type: type,
+        );
+      }
+    }
+    return raw;
   }
 
-  /// Whether [raw] is a valid phone number for [locale].
-  static bool isValid(String raw, {String locale = 'pt-BR'}) =>
-      FombokPhoneNumber.isValid(raw, locale: _localeOf(locale));
+  /// Whether [raw] is a valid phone number for [locale] and the options.
+  static bool isValid(
+    String raw, {
+    String locale = 'pt-BR',
+    bool ddi = false,
+    bool ddd = true,
+    FombokPhoneType? type,
+  }) => validate(
+    raw,
+    locale: locale,
+    ddi: ddi,
+    ddd: ddd,
+    type: type,
+  ).isEmpty;
 
-  /// Validates [value] for [locale], returning `phone.format`, `phone.invalid`
-  /// or an empty list.
-  static List<String> validate(Object? value, {String locale = 'pt-BR'}) {
+  /// Validates [value] for [locale] and the options, returning
+  /// `phone.format`, `phone.invalid`, `phone.mobile` or `phone.landline`, or
+  /// an empty list.
+  static List<String> validate(
+    Object? value, {
+    String locale = 'pt-BR',
+    bool ddi = false,
+    bool ddd = true,
+    FombokPhoneType? type,
+  }) {
     if (value == null || value.toString().trim().isEmpty) {
       return const [];
     }
+    final raw = value.toString();
     final loc = _localeOf(locale);
-    if (FombokPhoneNumber.isValid(value.toString(), locale: loc)) {
-      return const [];
+    final candidates = _phoneCandidates(
+      raw,
+      loc,
+      ddi: ddi,
+      ddd: ddd,
+      type: type,
+    );
+    for (final candidate in candidates) {
+      if (FombokPhoneNumber.tryParse(candidate, locale: loc, type: type) !=
+          null) {
+        return const [];
+      }
     }
-    final digits = _digitsOnly(value.toString());
-    return digits.length < 10
+    if (type != null) {
+      for (final candidate in candidates) {
+        if (FombokPhoneNumber.tryParse(candidate, locale: loc) != null) {
+          return ['phone.${type.name}'];
+        }
+      }
+    }
+    final profile = fombokPhoneProfileFor(loc);
+    final digits = _nationalDigitsForLength(raw, profile, ddi: ddi);
+    return digits.length < profile.minNationalDigits
         ? const ['phone.format']
         : const ['phone.invalid'];
+  }
+
+  static List<String> _phoneCandidates(
+    String raw,
+    FombokLocale locale, {
+    required bool ddi,
+    required bool ddd,
+    FombokPhoneType? type,
+  }) {
+    var digits = _digitsOnly(raw);
+    if (digits.isEmpty) {
+      return const [];
+    }
+    final profile = fombokPhoneProfileFor(locale);
+    if (ddi) {
+      final trimmed = raw.trimLeft();
+      if (trimmed.startsWith('+')) {
+        if (!digits.startsWith(profile.countryCode)) {
+          return const [];
+        }
+        digits = digits.substring(profile.countryCode.length);
+        if (digits.isEmpty) {
+          return const [];
+        }
+      } else if (digits.length > _maxPlaceholderDigits(profile) &&
+          digits.startsWith(profile.countryCode)) {
+        digits = digits.substring(profile.countryCode.length);
+      } else {
+        return const [];
+      }
+    }
+    if (ddd) {
+      return [digits];
+    }
+    final result = <String>[];
+    final types = type == null
+        ? const [FombokPhoneType.mobile, FombokPhoneType.landline]
+        : [type];
+    for (final candidateType in types) {
+      final template = profile.subscriberTemplateFor(candidateType);
+      if (digits.length == FombokPhoneProfile.templateDigits(template)) {
+        final combined = '${profile.subscriberPrefix(candidateType)}$digits';
+        if (!result.contains(combined)) {
+          result.add(combined);
+        }
+      }
+    }
+    return result;
+  }
+
+  static int _maxPlaceholderDigits(FombokPhoneProfile profile) {
+    final mobile = profile.mobilePlaceholder
+        .replaceAll(RegExp(r'[^0]'), '')
+        .length;
+    final landline = profile.landlinePlaceholder
+        .replaceAll(RegExp(r'[^0]'), '')
+        .length;
+    return mobile > landline ? mobile : landline;
+  }
+
+  static String _nationalDigitsForLength(
+    String raw,
+    FombokPhoneProfile profile, {
+    required bool ddi,
+  }) {
+    var digits = _digitsOnly(raw);
+    if (ddi) {
+      if (raw.trimLeft().startsWith('+')) {
+        if (digits.startsWith(profile.countryCode)) {
+          digits = digits.substring(profile.countryCode.length);
+        }
+      } else if (digits.length > _maxPlaceholderDigits(profile) &&
+          digits.startsWith(profile.countryCode)) {
+        digits = digits.substring(profile.countryCode.length);
+      }
+    }
+    return digits;
+  }
+
+  static String _subscriberDigitsOf(
+    String candidate,
+    FombokLocale locale,
+    FombokPhoneType? type,
+  ) {
+    final profile = fombokPhoneProfileFor(locale);
+    final prefixes = <String>[
+      if (type == null || type == FombokPhoneType.mobile)
+        profile.subscriberPrefix(FombokPhoneType.mobile),
+      if (type == null || type == FombokPhoneType.landline)
+        profile.subscriberPrefix(FombokPhoneType.landline),
+    ];
+    for (final prefix in prefixes) {
+      if (candidate.startsWith(prefix)) {
+        return candidate.substring(prefix.length);
+      }
+    }
+    return candidate;
   }
 }
 

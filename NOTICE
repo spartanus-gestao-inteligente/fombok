@@ -135,3 +135,22 @@ mix_annotations 2.2.0
       annotation package).
     - No logic change.
 --------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+Reference material not vendored
+  The following projects were used only as algorithm or conformance references.
+  No source file of them is copied into Fombok.
+
+dlibphonenumber 1.1.79
+  Upstream: https://github.com/superakabo/dlibphonenumber
+  Licence: Apache License 2.0
+  Use: reference for the number type, example number and national destination
+  code length algorithms. The implementation in Fombok adapts those algorithms
+  over the phone_numbers_parser metadata already vendored above; no
+  dlibphonenumber source is vendored.
+
+CNPJ and CPF validation libraries surveyed for conformance
+  all_br_validations (MIT), all_validations_br, validador_cpf_cnpj (MIT),
+  cpf_cnpj_validator_new, validar_brasileiro and validart_br. Fombok already
+  validates the numeric and the 2026 alphanumeric CNPJ (IN RFB 2.229/2024), so
+  no snippet from those libraries is adopted.

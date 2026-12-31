@@ -4,6 +4,33 @@
 
 ### Corrections from the usertest review
 
+- Decision 0078: `@Phone` gains `ddi` (bool, default false), `ddd` (bool, default
+  true) and `type` (`FombokPhoneType?`, `mobile` or `landline`, default null
+  accepts both). The new `FombokPhoneType` enum maps to the vendored
+  `PhoneNumberType.mobile` and `PhoneNumberType.fixedLine`. Placeholder, mask,
+  parse and validation follow the three options, the country calling code
+  length and the metadata example numbers; with `ddd: false` the subscriber
+  mask and validation use the country area prefix. `FombokFieldDescriptor`
+  carries `phoneDdi`, `phoneDdd` and `phoneType`, and the generator validates
+  and emits them with the matching placeholder. The parameterless behavior is
+  unchanged. dlibphonenumber 1.1.79 (Apache 2.0) is credited in NOTICE as an
+  algorithm reference only.
+- Decision 0079: placeholder refinements. CNPJ shows `AA.AAA.AAA/AAAA-00`
+  (numeric and 2026 alphanumeric validation unchanged), email is
+  `fombok@email.com` in every locale, the date placeholder shows the pattern
+  letters of the locale (`dd/MM/yyyy`, `MM/dd/yyyy`, `yyyy/MM/dd`,
+  `yyyy-MM-dd`), and the `en` postal code placeholder is `00000` (ZIP+4 and UK
+  postcode remain accepted). The document placeholders keep their real
+  formats; the surveyed Dart CPF/CNPJ libraries are recorded as conformance
+  references in NOTICE, not vendored.
+- Decision 0080: the default validation messages in English are recorded as
+  the standard table of `FombokFieldDescriptor.defaultMessageFor`
+  (`Required field`, `Invalid length`, `Invalid format`, `Invalid email
+  address`, `Invalid CPF`, `Invalid CNPJ`, `Invalid phone number`, `Invalid
+  postal code`, `Invalid amount`, `Invalid date`, the document messages and
+  `Invalid value`). The `phone.mobile` and `phone.landline` codes fall under
+  the `phone` prefix. The messageBack channel of decision 0068 is unchanged.
+
 - Decision 0077: FombokTextField keeps its state across list recycling and
   clears local errors on edit. The widget mixes in `AutomaticKeepAliveClientMixin`
   so the internal controller, text and validation state survive when a lazy

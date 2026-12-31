@@ -163,10 +163,13 @@ use their short Bean Validation and type names, and an annotated class without
   (`FombokCpf`, `FombokCnpj`, `FombokMoney`, `FombokSsn`, `FombokEin`,
   `FombokDni`, `FombokNie`, `FombokSiren`, `FombokSiret`,
   `FombokJpCorporateNumber` and `FombokCnUnifiedSocialCreditCode`).
-  `@Phone(locale: ...)` and `@PostalCode(locale: ...)` take the locale tag,
-  `@Money(currency: ..., scale: ...)` takes the currency and scale and
-  `@Date(locale: ..., pattern: ...)` takes the display locale (default `pt-BR`)
-  and an optional explicit pattern. The wire value of a date is always ISO-8601
+  `@Phone(locale: ..., localeField: ..., ddi: ..., ddd: ..., type: ...)` and
+  `@PostalCode(locale: ...)` take the locale tag; `@Phone` also takes the
+  country calling code (`ddi`, false by default), the area code (`ddd`, true
+  by default) and the `FombokPhoneType` (`mobile` or `landline`, null accepts
+  both) of decision 0078. `@Money(currency: ..., scale: ...)` takes the
+  currency and scale and `@Date(locale: ..., pattern: ...)` takes the display
+  locale (default `pt-BR`) and an optional explicit pattern. The wire value of a date is always ISO-8601
   (`yyyy-MM-dd`), whatever the locale; the mask is only the display format.
   `@Email` is the single email annotation: it validates the format with the
   global rule of decision 0032 and brings the field binding at the same time.
@@ -393,29 +396,32 @@ over the default.
 | Type | Condition | Placeholder |
 | --- | --- | --- |
 | `cpf` | all locales | `000.000.000-00` |
-| `cnpj` | numeric and 2026 alphanumeric mask | `00.000.000/0000-00` |
-| `phone` | `pt-BR` | `(00) 00000-0000` |
-| `phone` | `en` | `(000) 000-0000` |
-| `phone` | `es` | `000 00 00 00` |
-| `phone` | `fr` | `00 00 00 00 00` |
-| `phone` | `ja` | `000-0000-0000` |
-| `phone` | `zh` | `000 0000 0000` |
+| `cnpj` | numeric and 2026 alphanumeric mask | `AA.AAA.AAA/AAAA-00` |
+| `phone` | `pt-BR` default/mobile | `(00) 00000-0000` |
+| `phone` | `pt-BR` landline | `(00) 0000-0000` |
+| `phone` | `en` (both types) | `(000) 000-0000` |
+| `phone` | `es` (both types) | `000 00 00 00` |
+| `phone` | `fr` (both types) | `00 00 00 00 00` |
+| `phone` | `ja` mobile | `000-0000-0000` |
+| `phone` | `ja` landline | `00-0000-0000` |
+| `phone` | `zh` (both types) | `000 0000 0000` |
 | `postalCode` | `pt-BR` | `00000-000` |
-| `postalCode` | `en` | `00000-0000` |
+| `postalCode` | `en` | `00000` |
 | `postalCode` | `es` | `00000` |
 | `postalCode` | `fr` | `00000` |
 | `postalCode` | `ja` | `000-0000` |
 | `postalCode` | `zh` | `000000` |
-| `date` | `dd/MM/yyyy` or `MM/dd/yyyy` | `00/00/0000` |
-| `date` | `yyyy/MM/dd` | `0000/00/00` |
-| `date` | `yyyy-MM-dd` | `0000-00-00` |
-| `date` | any custom pattern with `yyyy`, `MM` and `dd` | tokens replaced by `0000`, `00` and `00` |
+| `date` | `dd/MM/yyyy` | `dd/MM/yyyy` |
+| `date` | `MM/dd/yyyy` | `MM/dd/yyyy` |
+| `date` | `yyyy/MM/dd` | `yyyy/MM/dd` |
+| `date` | `yyyy-MM-dd` | `yyyy-MM-dd` |
+| `date` | any custom pattern with `yyyy`, `MM` and `dd` | the pattern letters as typed |
 | `money` | `BRL`, scale 2 | `0,00` |
 | `money` | `USD`, scale 2 | `0.00` |
 | `money` | `EUR`, scale 2 | `0,00` |
 | `money` | `JPY`, scale 0 | `0` |
 | `money` | other currency or scale | zero with the currency decimal separator and the scale digits |
-| `email` | all locales | `voce@exemplo.com` |
+| `email` | all locales | `fombok@email.com` |
 | `ssn` | all locales | `000-00-0000` |
 | `ein` | all locales | `00-0000000` |
 | `dni` | all locales | `00000000-A` |
@@ -425,6 +431,18 @@ over the default.
 | `jpCorporateNumber` | all locales | `0000000000000` |
 | `cnUnifiedSocialCreditCode` | all locales | `000000000000000000` |
 | `text` | all locales | no default placeholder |
+
+`@Phone` options (decision 0078): `ddi: true` prefixes `+` plus as many zeros
+as the country calling code has digits (`+0` for the United States, `+00` for
+Brazil, Spain, France, Japan and China); `ddd: false` removes the area code
+group (`00000-0000` for a Brazilian mobile, `0000-0000` for a Brazilian
+landline, `000-0000` for the United States); `type: FombokPhoneType.mobile` or
+`FombokPhoneType.landline` selects the type format and validation while null
+accepts both. The validation and the mask follow the same options, including a
+`phone.mobile` or `phone.landline` violation when the number belongs to the
+other type. The sample numbers and the country code lengths come from the
+vendored libphonenumber metadata (`metadata_by_iso_code.dart`,
+`metadata_examples_by_iso_code.dart` and `metadata_formats_by_iso_code.dart`).
 
 ```dart
 Column(

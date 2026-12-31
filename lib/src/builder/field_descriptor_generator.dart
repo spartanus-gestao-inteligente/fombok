@@ -22,6 +22,7 @@ import 'package:fombok/src/field/fombok_pattern_limits.dart';
 import 'package:fombok/src/field/fombok_placeholders.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:fombok/src/locale/locale_defaults.dart';
+import 'package:fombok/src/locale/phone/fombok_phone_type.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'fombok_generation_exception.dart';
@@ -402,6 +403,28 @@ class FombokFieldDescriptorGenerator {
       );
     }
 
+    final phoneDdi = kind == 'phone'
+        ? (binding?.getField('ddi')?.toBoolValue() ?? false)
+        : false;
+    final phoneDdd = kind == 'phone'
+        ? (binding?.getField('ddd')?.toBoolValue() ?? true)
+        : true;
+    String? phoneTypeName;
+    if (kind == 'phone') {
+      final typeValue = binding?.getField('type');
+      if (typeValue != null && !typeValue.isNull) {
+        final name = _enumMemberName(typeValue);
+        if (name != 'mobile' && name != 'landline') {
+          throw FombokGenerationException(
+            '$sourcePath: @Phone on $className.$fieldName has an unknown '
+            'type "$name". Use FombokPhoneType.mobile or '
+            'FombokPhoneType.landline (decision 0078).',
+          );
+        }
+        phoneTypeName = name;
+      }
+    }
+
     final localeArg = kind == 'phone' || kind == 'postalCode'
         ? localeText
         : null;
@@ -409,13 +432,19 @@ class FombokFieldDescriptorGenerator {
     final nonDefaultMoney =
         currency != null && (currency != 'BRL' || scale != 2);
     final nonDefaultDate = datePattern != null && datePattern != 'dd/MM/yyyy';
+    final nonDefaultPhone =
+        kind == 'phone' &&
+        (phoneDdi || !phoneDdd || phoneTypeName != null);
     final descriptorName = _descriptorName(lowerPrefix, className, fieldName);
 
     String formatterRef;
     String parserRef;
     String outputRef;
     String validatorRef;
-    if (nonDefaultLocale || nonDefaultMoney || nonDefaultDate) {
+    if (nonDefaultLocale ||
+        nonDefaultMoney ||
+        nonDefaultDate ||
+        nonDefaultPhone) {
       final inputName = _topLevelName(
         lowerPrefix,
         className,
@@ -447,6 +476,11 @@ class FombokFieldDescriptorGenerator {
           'scale: $scale',
         ],
         if (nonDefaultDate) "pattern: '${_dartString(datePattern)}'",
+        if (kind == 'phone') ...<String>[
+          if (phoneDdi) 'ddi: true',
+          if (!phoneDdd) 'ddd: false',
+          if (phoneTypeName != null) 'type: FombokPhoneType.$phoneTypeName',
+        ],
       ].join(', ');
       final topLevel = StringBuffer()
         ..write('String $inputName(String raw) =>\n')
@@ -506,6 +540,15 @@ class FombokFieldDescriptorGenerator {
     if (kind == 'phone' || kind == 'postalCode') {
       buffer.write("  locale: '${_dartString(localeArg ?? 'pt-BR')}',\n");
     }
+    if (kind == 'phone' && phoneDdi) {
+      buffer.write('  phoneDdi: true,\n');
+    }
+    if (kind == 'phone' && !phoneDdd) {
+      buffer.write('  phoneDdd: false,\n');
+    }
+    if (kind == 'phone' && phoneTypeName != null) {
+      buffer.write('  phoneType: FombokPhoneType.$phoneTypeName,\n');
+    }
     if (localeField != null) {
       buffer.write("  localeField: '${_dartString(localeField)}',\n");
     }
@@ -519,6 +562,13 @@ class FombokFieldDescriptorGenerator {
             datePattern: datePattern,
             currency: currency,
             scale: scale,
+            phoneDdi: phoneDdi,
+            phoneDdd: phoneDdd,
+            phoneType: switch (phoneTypeName) {
+              'mobile' => FombokPhoneType.mobile,
+              'landline' => FombokPhoneType.landline,
+              _ => null,
+            },
           )
         : null;
     if (placeholder != null) {
@@ -534,6 +584,17 @@ class FombokFieldDescriptorGenerator {
     }
     buffer.write(');\n');
     return buffer.toString();
+  }
+
+  String? _enumMemberName(DartObject value) {
+    final variable = value.variable;
+    if (variable != null && variable.name != null) {
+      return variable.name;
+    }
+    final match = RegExp(
+      r'\.([A-Za-z_$][A-Za-z0-9_$]*)$',
+    ).firstMatch(value.toString());
+    return match?.group(1);
   }
 
   bool _validateFieldReference(FieldElement field, String name) {

@@ -10,6 +10,8 @@ library;
 
 import 'package:fombok/src/locale/fombok_locale.dart';
 import 'package:fombok/src/locale/locale_defaults.dart';
+import 'package:fombok/src/locale/phone/fombok_phone_profile.dart';
+import 'package:fombok/src/locale/phone/fombok_phone_type.dart';
 
 /// Default placeholder of a field type for an optional locale and rule
 /// parameters (decision 0070).
@@ -25,16 +27,19 @@ String? fombokDefaultPlaceholder({
   String? datePattern,
   String? currency,
   int? scale,
+  bool phoneDdi = false,
+  bool phoneDdd = true,
+  FombokPhoneType? phoneType,
 }) {
   switch (type) {
     case 'cpf':
       return '000.000.000-00';
     case 'cnpj':
-      return '00.000.000/0000-00';
+      return 'AA.AAA.AAA/AAAA-00';
     case 'phone':
-      return _phonePlaceholder(locale);
+      return _phonePlaceholder(locale, phoneDdi, phoneDdd, phoneType);
     case 'email':
-      return 'voce@exemplo.com';
+      return 'fombok@email.com';
     case 'postalCode':
       return _postalCodePlaceholder(locale);
     case 'money':
@@ -66,18 +71,20 @@ String? fombokDefaultPlaceholder({
 FombokLocale _localeOf(String? tag) =>
     FombokLocale.tryParse(tag ?? 'pt-BR') ?? FombokLocale.ptBr;
 
-String _phonePlaceholder(String? locale) => switch (_localeOf(locale)) {
-  FombokLocale.ptBr => '(00) 00000-0000',
-  FombokLocale.en => '(000) 000-0000',
-  FombokLocale.es => '000 00 00 00',
-  FombokLocale.fr => '00 00 00 00 00',
-  FombokLocale.ja => '000-0000-0000',
-  FombokLocale.zh => '000 0000 0000',
-};
+String _phonePlaceholder(
+  String? locale,
+  bool ddi,
+  bool ddd,
+  FombokPhoneType? type,
+) => fombokPhoneProfileFor(_localeOf(locale)).placeholder(
+  ddi: ddi,
+  ddd: ddd,
+  type: type,
+);
 
 String _postalCodePlaceholder(String? locale) => switch (_localeOf(locale)) {
   FombokLocale.ptBr => '00000-000',
-  FombokLocale.en => '00000-0000',
+  FombokLocale.en => '00000',
   FombokLocale.es => '00000',
   FombokLocale.fr => '00000',
   FombokLocale.ja => '000-0000',
@@ -85,11 +92,7 @@ String _postalCodePlaceholder(String? locale) => switch (_localeOf(locale)) {
 };
 
 String _datePlaceholder(String? locale, String? datePattern) {
-  final pattern = datePattern ?? _localeOf(locale).datePattern;
-  return pattern
-      .replaceAll('yyyy', '0000')
-      .replaceAll('MM', '00')
-      .replaceAll('dd', '00');
+  return datePattern ?? _localeOf(locale).datePattern;
 }
 
 String _moneyPlaceholder(String? currency, int? scale) {

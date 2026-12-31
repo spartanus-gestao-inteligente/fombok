@@ -28,6 +28,7 @@ export 'src/locale/email.dart';
 export 'src/locale/fombok_locale.dart';
 export 'src/locale/locale_defaults.dart';
 export 'src/locale/phone/fombok_phone_number.dart';
+export 'src/locale/phone/fombok_phone_type.dart';
 export 'src/locale/postal_code.dart';
 export 'src/money/money.dart';
 // HTTP annotations of the Fombok HTTP client (decision 0052). Dio itself is

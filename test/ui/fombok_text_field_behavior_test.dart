@@ -195,6 +195,52 @@ void main() {
       }
     });
 
+    testWidgets('phone with ddi prefixes the country code and keeps the '
+        'caret at the end while typing', (tester) async {
+      final descriptor = FombokFieldDescriptor(
+        className: 'PhoneOrder',
+        fieldName: 'phone',
+        type: FombokFieldType.phone,
+        optional: true,
+        inputFormatter: FombokPhoneRule.formatInput,
+        parser: FombokPhoneRule.parse,
+        outputFormatter: FombokPhoneRule.formatOutput,
+        validator: FombokPhoneRule.validate,
+        locale: 'pt-BR',
+        phoneDdi: true,
+        phoneType: FombokPhoneType.mobile,
+      );
+      FombokFieldDescriptorRegistry.register(descriptor);
+      robot = FombokTextFieldRobot(tester);
+      await robot.pump(descriptor);
+      await tester.showKeyboard(find.byKey(FombokTextFieldRobot.fieldKey));
+
+      var index = 0;
+      for (final digit in '11987654321'.split('')) {
+        final next = '${robot.shownText}$digit';
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: next,
+            selection: TextSelection.collapsed(offset: next.length),
+          ),
+        );
+        await tester.pump();
+        index++;
+        if (index == 1) {
+          expect(
+            robot.textController.selection.baseOffset,
+            robot.shownText.length,
+            reason: 'caret after the first digit, not inside the DDI prefix',
+          );
+        }
+      }
+      expect(robot.shownText, '+55 (11) 98765-4321');
+      expect(
+        robot.textController.selection.baseOffset,
+        greaterThanOrEqualTo(robot.shownText.indexOf('4321')),
+      );
+    });
+
     testWidgets('email and plain text have no mask', (tester) async {
       robot = FombokTextFieldRobot(tester);
       await robot.pump(descriptorFor(FombokFieldType.email, fieldName: 'mail'));

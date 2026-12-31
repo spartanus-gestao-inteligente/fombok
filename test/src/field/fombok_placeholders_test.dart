@@ -5,8 +5,8 @@ void main() {
   group('fombokDefaultPlaceholder (decision 0070)', () {
     test('document and email placeholders follow the type mask', () {
       expect(fombokDefaultPlaceholder(type: 'cpf'), '000.000.000-00');
-      expect(fombokDefaultPlaceholder(type: 'cnpj'), '00.000.000/0000-00');
-      expect(fombokDefaultPlaceholder(type: 'email'), 'voce@exemplo.com');
+      expect(fombokDefaultPlaceholder(type: 'cnpj'), 'AA.AAA.AAA/AAAA-00');
+      expect(fombokDefaultPlaceholder(type: 'email'), 'fombok@email.com');
       expect(fombokDefaultPlaceholder(type: 'ssn'), '000-00-0000');
       expect(fombokDefaultPlaceholder(type: 'ein'), '00-0000000');
       expect(fombokDefaultPlaceholder(type: 'dni'), '00000000-A');
@@ -50,7 +50,7 @@ void main() {
     test('postal code placeholder follows the locale', () {
       const expected = <String, String>{
         'pt-BR': '00000-000',
-        'en': '00000-0000',
+        'en': '00000',
         'es': '00000',
         'fr': '00000',
         'ja': '000-0000',
@@ -65,30 +65,111 @@ void main() {
       }
     });
 
-    test('date placeholder follows the pattern and the locale', () {
+    test('date placeholder follows the pattern and the locale in letters', () {
       expect(
         fombokDefaultPlaceholder(type: 'date', datePattern: 'dd/MM/yyyy'),
-        '00/00/0000',
+        'dd/MM/yyyy',
       );
       expect(
         fombokDefaultPlaceholder(type: 'date', datePattern: 'MM/dd/yyyy'),
-        '00/00/0000',
+        'MM/dd/yyyy',
       );
       expect(
         fombokDefaultPlaceholder(type: 'date', datePattern: 'yyyy/MM/dd'),
-        '0000/00/00',
+        'yyyy/MM/dd',
       );
       expect(
         fombokDefaultPlaceholder(type: 'date', datePattern: 'yyyy-MM-dd'),
-        '0000-00-00',
+        'yyyy-MM-dd',
       );
       expect(
         fombokDefaultPlaceholder(type: 'date', locale: 'ja'),
-        '0000/00/00',
+        'yyyy/MM/dd',
       );
       expect(
         fombokDefaultPlaceholder(type: 'date', locale: 'zh'),
-        '0000-00-00',
+        'yyyy-MM-dd',
+      );
+      expect(
+        fombokDefaultPlaceholder(type: 'date', locale: 'en'),
+        'MM/dd/yyyy',
+      );
+      expect(
+        fombokDefaultPlaceholder(type: 'date', locale: 'pt-BR'),
+        'dd/MM/yyyy',
+      );
+    });
+
+    test('phone placeholder follows ddi, ddd and type (decision 0078)', () {
+      expect(
+        fombokDefaultPlaceholder(
+          type: 'phone',
+          locale: 'pt-BR',
+          phoneDdi: true,
+          phoneType: FombokPhoneType.mobile,
+        ),
+        '+00 (00) 00000-0000',
+      );
+      expect(
+        fombokDefaultPlaceholder(
+          type: 'phone',
+          locale: 'pt-BR',
+          phoneDdi: true,
+          phoneType: FombokPhoneType.landline,
+        ),
+        '+00 (00) 0000-0000',
+      );
+      expect(
+        fombokDefaultPlaceholder(
+          type: 'phone',
+          locale: 'en',
+          phoneDdi: true,
+          phoneType: FombokPhoneType.mobile,
+        ),
+        '+0 (000) 000-0000',
+      );
+      expect(
+        fombokDefaultPlaceholder(
+          type: 'phone',
+          locale: 'pt-BR',
+          phoneDdd: false,
+          phoneType: FombokPhoneType.mobile,
+        ),
+        '00000-0000',
+      );
+      expect(
+        fombokDefaultPlaceholder(
+          type: 'phone',
+          locale: 'pt-BR',
+          phoneDdd: false,
+          phoneType: FombokPhoneType.landline,
+        ),
+        '0000-0000',
+      );
+      expect(
+        fombokDefaultPlaceholder(
+          type: 'phone',
+          locale: 'en',
+          phoneDdd: false,
+        ),
+        '000-0000',
+      );
+      expect(
+        fombokDefaultPlaceholder(
+          type: 'phone',
+          locale: 'ja',
+          phoneType: FombokPhoneType.landline,
+        ),
+        '00-0000-0000',
+      );
+      expect(
+        fombokDefaultPlaceholder(
+          type: 'phone',
+          locale: 'ja',
+          phoneDdi: true,
+          phoneType: FombokPhoneType.mobile,
+        ),
+        '+00 000-0000-0000',
       );
     });
 

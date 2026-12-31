@@ -323,6 +323,9 @@ class FombokFieldDescriptor {
     this.placeholder,
     this.localeField,
     this.currencyField,
+    this.phoneDdi = false,
+    this.phoneDdd = true,
+    this.phoneType,
   });
 
   /// Name of the model class that declares the field.
@@ -387,6 +390,17 @@ class FombokFieldDescriptor {
   /// currency code at runtime for a money field (decision 0072).
   final String? currencyField;
 
+  /// Whether a phone field includes the country calling code (decision 0078).
+  final bool phoneDdi;
+
+  /// Whether a phone field includes the area code (decision 0078). True by
+  /// default, preserving the parameterless behavior.
+  final bool phoneDdd;
+
+  /// Mobile or landline restriction of a phone field, or null for both
+  /// (decision 0078).
+  final FombokPhoneType? phoneType;
+
   /// Locale tag resolved from [localeField] when present, otherwise [locale]
   /// or `pt-BR`.
   String get resolvedLocaleTag {
@@ -436,6 +450,10 @@ class FombokFieldDescriptor {
 
   bool get _dynamicCurrency => currencyField != null;
 
+  bool get _staticPhoneOptions =>
+      type == FombokFieldType.phone &&
+      (phoneDdi || !phoneDdd || phoneType != null);
+
   /// Whether the field shows back-end validation messages when they arrive.
   bool get capturesServerMessages => messageBack || messageBackAll;
 
@@ -449,6 +467,9 @@ class FombokFieldDescriptor {
         datePattern: _dynamicLocale ? resolvedDatePattern : datePattern,
         currency: _dynamicCurrency ? resolvedCurrency : currency,
         scale: _dynamicCurrency ? resolvedScale : scale,
+        phoneDdi: phoneDdi,
+        phoneDdd: phoneDdd,
+        phoneType: phoneType,
       );
 
   /// Human readable English message for a violation code when the annotation
@@ -510,7 +531,7 @@ class FombokFieldDescriptor {
     for (final constraint in constraints) {
       violations.addAll(constraint.check(value));
     }
-    final typed = _dynamicLocale || _dynamicCurrency
+    final typed = _dynamicLocale || _dynamicCurrency || _staticPhoneOptions
         ? _dynamicValidate(value)
         : validator(value);
     for (final code in typed) {
@@ -528,6 +549,9 @@ class FombokFieldDescriptor {
     FombokFieldType.phone => FombokPhoneRule.validate(
       value,
       locale: resolvedLocaleTag,
+      ddi: phoneDdi,
+      ddd: phoneDdd,
+      type: phoneType,
     ),
     FombokFieldType.postalCode => FombokPostalCodeRule.validate(
       value,
@@ -547,11 +571,14 @@ class FombokFieldDescriptor {
 
   /// Formats [value] for display with the output formatter of the type.
   String format(Object? value) {
-    if (_dynamicLocale || _dynamicCurrency) {
+    if (_dynamicLocale || _dynamicCurrency || _staticPhoneOptions) {
       return switch (type) {
         FombokFieldType.phone => FombokPhoneRule.formatOutput(
           value,
           locale: resolvedLocaleTag,
+          ddi: phoneDdi,
+          ddd: phoneDdd,
+          type: phoneType,
         ),
         FombokFieldType.postalCode => FombokPostalCodeRule.formatOutput(
           value,
@@ -574,11 +601,14 @@ class FombokFieldDescriptor {
 
   /// Formats [raw] as the user types with the input formatter of the type.
   String formatInput(String raw) {
-    if (_dynamicLocale || _dynamicCurrency) {
+    if (_dynamicLocale || _dynamicCurrency || _staticPhoneOptions) {
       return switch (type) {
         FombokFieldType.phone => FombokPhoneRule.formatInput(
           raw,
           locale: resolvedLocaleTag,
+          ddi: phoneDdi,
+          ddd: phoneDdd,
+          type: phoneType,
         ),
         FombokFieldType.postalCode => FombokPostalCodeRule.formatInput(
           raw,
@@ -601,11 +631,14 @@ class FombokFieldDescriptor {
 
   /// Parses [raw] to the canonical wire value, or null when incomplete.
   String? parse(String raw) {
-    if (_dynamicLocale || _dynamicCurrency) {
+    if (_dynamicLocale || _dynamicCurrency || _staticPhoneOptions) {
       return switch (type) {
         FombokFieldType.phone => FombokPhoneRule.parse(
           raw,
           locale: resolvedLocaleTag,
+          ddi: phoneDdi,
+          ddd: phoneDdd,
+          type: phoneType,
         ),
         FombokFieldType.postalCode => FombokPostalCodeRule.parse(
           raw,

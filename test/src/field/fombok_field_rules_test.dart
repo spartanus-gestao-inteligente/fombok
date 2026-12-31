@@ -188,6 +188,182 @@ void main() {
     });
   });
 
+  group('FombokPhoneRule options ddi, ddd and type (0078)', () {
+    test('ddi prefixes the actual country code and keeps national format', () {
+      expect(
+        FombokPhoneRule.formatInput('11987654321', ddi: true),
+        '+55 (11) 98765-4321',
+      );
+      expect(
+        FombokPhoneRule.formatInput('1', ddi: true),
+        '+55 1',
+      );
+      expect(
+        FombokPhoneRule.formatInput('4155552671', locale: 'en', ddi: true),
+        '+1 (415) 555-2671',
+      );
+      expect(
+        FombokPhoneRule.formatInput('612345678', locale: 'es', ddi: true),
+        '+34 612 34 56 78',
+      );
+      expect(
+        FombokPhoneRule.formatInput('09012345678', locale: 'ja', ddi: true),
+        '+81 090-1234-5678',
+      );
+      expect(
+        FombokPhoneRule.formatInput('13800138000', locale: 'zh', ddi: true),
+        '+86 138 0013 8000',
+      );
+      expect(
+        FombokPhoneRule.formatOutput('11987654321', ddi: true),
+        '+55 (11) 98765-4321',
+      );
+    });
+
+    test('ddd false formats and validates the subscriber only', () {
+      expect(
+        FombokPhoneRule.formatInput(
+          '987654321',
+          ddd: false,
+          type: FombokPhoneType.mobile,
+        ),
+        '98765-4321',
+      );
+      expect(
+        FombokPhoneRule.formatInput(
+          '34567890',
+          ddd: false,
+          type: FombokPhoneType.landline,
+        ),
+        '3456-7890',
+      );
+      expect(
+        FombokPhoneRule.formatInput('5552671', locale: 'en', ddd: false),
+        '555-2671',
+      );
+      expect(
+        FombokPhoneRule.validate(
+          '961234567',
+          ddd: false,
+          type: FombokPhoneType.mobile,
+        ),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate(
+          '23456789',
+          ddd: false,
+          type: FombokPhoneType.landline,
+        ),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate('12345678', locale: 'fr', ddd: false),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate('12345678', locale: 'ja', ddd: false,
+            type: FombokPhoneType.mobile),
+        isEmpty,
+      );
+    });
+
+    test('type restricts validation and reports the type code', () {
+      expect(
+        FombokPhoneRule.validate(
+          '(11) 98765-4321',
+          type: FombokPhoneType.mobile,
+        ),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate(
+          '(11) 3456-7890',
+          type: FombokPhoneType.landline,
+        ),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate(
+          '(11) 98765-4321',
+          type: FombokPhoneType.landline,
+        ),
+        ['phone.landline'],
+      );
+      expect(
+        FombokPhoneRule.validate(
+          '(11) 3456-7890',
+          type: FombokPhoneType.mobile,
+        ),
+        ['phone.mobile'],
+      );
+      expect(
+        FombokPhoneRule.parse('(11) 98765-4321', type: FombokPhoneType.mobile),
+        '11987654321',
+      );
+      expect(
+        FombokPhoneRule.parse('(11) 3456-7890', type: FombokPhoneType.mobile),
+        isNull,
+      );
+    });
+
+    test('ddi true validates international forms and rejects missing DDI', () {
+      expect(
+        FombokPhoneRule.validate('+55 (11) 98765-4321', ddi: true),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate('+5511987654321', ddi: true),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate('+34 612 34 56 78', locale: 'es', ddi: true),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate('+1 (415) 555-2671', locale: 'en', ddi: true),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate(
+          '+55 (11) 98765-4321',
+          ddi: true,
+          type: FombokPhoneType.mobile,
+        ),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.parse('+55 (11) 98765-4321', ddi: true),
+        '5511987654321',
+      );
+      expect(
+        FombokPhoneRule.validate('(11) 98765-4321', ddi: true),
+        isNotEmpty,
+      );
+      expect(
+        FombokPhoneRule.validate('+34 612 34 56 78', ddi: true),
+        isNotEmpty,
+      );
+    });
+
+    test('describeType identifies mobile, landline and both', () {
+      expect(
+        FombokPhoneNumber.tryParse(
+          '(11) 98765-4321',
+          locale: FombokLocale.ptBr,
+        )!.describeType(),
+        'mobile',
+      );
+      expect(
+        FombokPhoneNumber.tryParse(
+          '(11) 3456-7890',
+          locale: FombokLocale.ptBr,
+        )!.describeType(),
+        'landline',
+      );
+    });
+  });
+
   group('locale and attribute parameters (0035)', () {
     test('phone uses the locale of the annotation', () {
       expect(

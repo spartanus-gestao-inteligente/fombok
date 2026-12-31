@@ -20,6 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:fombok/src/field/fombok_field_descriptor.dart';
 import 'package:fombok/src/field/fombok_field_registry.dart';
 import 'package:fombok/src/field/fombok_model_values.dart';
+import 'package:fombok/src/locale/phone/fombok_phone_profile.dart';
 import 'package:fombok/src/field/fombok_server_errors.dart';
 
 /// When the validation error of a [FombokTextField] fires (decision 0067).
@@ -109,9 +110,19 @@ class FombokFieldInputFormatter extends TextInputFormatter {
         : rawOffset > newValue.text.length
         ? newValue.text.length
         : rawOffset;
-    final significantLeft = _significant
+    var significantLeft = _significant
         .allMatches(newValue.text.substring(0, clamped))
         .length;
+    if (descriptor.type == FombokFieldType.phone &&
+        descriptor.phoneDdi &&
+        !newValue.text.trimLeft().startsWith('+')) {
+      // The formatter inserts the country calling code digits as a fixed
+      // prefix, so the caret must skip those digits on the first edit
+      // (decision 0078).
+      significantLeft += fombokPhoneProfileForTag(
+        descriptor.resolvedLocaleTag,
+      ).countryCode.length;
+    }
     var newOffset = masked.length;
     if (descriptor.type == FombokFieldType.money) {
       // Money is filled from the right: leading zeros of the mask (as in
