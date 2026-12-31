@@ -269,13 +269,20 @@ void main() {
       expect(find.text('529.982.247-25'), findsOneWidget);
     });
 
-    testWidgets('uses the type default placeholder as hintText', (
-      tester,
-    ) async {
+    String? hintTextOf(WidgetTester tester) {
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      final hint = textField.decoration?.hint;
+      if (hint is ExcludeSemantics && hint.child is Text) {
+        return (hint.child! as Text).data;
+      }
+      return textField.decoration?.hintText;
+    }
+
+    testWidgets('uses the type default placeholder as an excluded hint '
+        'widget', (tester) async {
       await tester.pumpWidget(_app(_field(_cpfDescriptor())));
 
-      final textField = tester.widget<TextField>(find.byType(TextField));
-      expect(textField.decoration?.hintText, '000.000.000-00');
+      expect(hintTextOf(tester), '000.000.000-00');
     });
 
     testWidgets('the placeholder parameter overrides the descriptor default', (
@@ -285,8 +292,7 @@ void main() {
         _app(_field(_cpfDescriptor(), placeholder: 'CPF do titular')),
       );
 
-      final textField = tester.widget<TextField>(find.byType(TextField));
-      expect(textField.decoration?.hintText, 'CPF do titular');
+      expect(hintTextOf(tester), 'CPF do titular');
     });
 
     testWidgets('a required field fails validation while empty', (
@@ -339,4 +345,32 @@ void main() {
       expect(find.byType(TextFormField), findsOneWidget);
     });
   });
+
+    testWidgets('the hint is excluded from semantics and a wrapping label '
+        'names the input', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          Semantics(
+            label: 'CPF',
+            child: _field(_cpfDescriptor()),
+          ),
+        ),
+      );
+      final editable = find.descendant(
+        of: find.byType(TextField),
+        matching: find.byType(EditableText),
+      );
+      final empty = tester.getSemantics(editable);
+      expect(empty.label, 'CPF');
+      expect(empty.flagsCollection.isTextField, isTrue);
+      expect(find.bySemanticsLabel('000.000.000-00'), findsNothing);
+
+      await tester.enterText(find.byType(TextFormField), '52998224725');
+      await tester.pump();
+      final filled = tester.getSemantics(editable);
+      expect(filled.label, 'CPF');
+      expect(filled.value, '529.982.247-25');
+      handle.dispose();
+    });
 }

@@ -229,9 +229,9 @@ abstract final class FombokPhoneRule {
       // prefix for the initial value of the field.
       final profile = fombokPhoneProfileFor(loc);
       var digits = _digitsOnly(raw);
-      if (digits.length > _maxPlaceholderDigits(profile) &&
+      if (digits.length > profile.maxNationalDigits &&
           digits.startsWith(profile.countryCode)) {
-        digits = digits.substring(profile.countryCode.length);
+        digits = fombokStripCountryCodeDigits(raw, digits, profile);
       }
       if (digits.isNotEmpty) {
         candidates = [digits];
@@ -336,13 +336,13 @@ abstract final class FombokPhoneRule {
         if (!digits.startsWith(profile.countryCode)) {
           return const [];
         }
-        digits = digits.substring(profile.countryCode.length);
+        digits = fombokStripCountryCodeDigits(raw, digits, profile);
         if (digits.isEmpty) {
           return const [];
         }
-      } else if (digits.length > _maxPlaceholderDigits(profile) &&
+      } else if (digits.length > profile.maxNationalDigits &&
           digits.startsWith(profile.countryCode)) {
-        digits = digits.substring(profile.countryCode.length);
+        digits = fombokStripCountryCodeDigits(raw, digits, profile);
       } else {
         return const [];
       }
@@ -366,16 +366,6 @@ abstract final class FombokPhoneRule {
     return result;
   }
 
-  static int _maxPlaceholderDigits(FombokPhoneProfile profile) {
-    final mobile = profile.mobilePlaceholder
-        .replaceAll(RegExp(r'[^0]'), '')
-        .length;
-    final landline = profile.landlinePlaceholder
-        .replaceAll(RegExp(r'[^0]'), '')
-        .length;
-    return mobile > landline ? mobile : landline;
-  }
-
   static String _nationalDigitsForLength(
     String raw,
     FombokPhoneProfile profile, {
@@ -385,11 +375,11 @@ abstract final class FombokPhoneRule {
     if (ddi) {
       if (raw.trimLeft().startsWith('+')) {
         if (digits.startsWith(profile.countryCode)) {
-          digits = digits.substring(profile.countryCode.length);
+          digits = fombokStripCountryCodeDigits(raw, digits, profile);
         }
-      } else if (digits.length > _maxPlaceholderDigits(profile) &&
+      } else if (digits.length > profile.maxNationalDigits &&
           digits.startsWith(profile.countryCode)) {
-        digits = digits.substring(profile.countryCode.length);
+        digits = fombokStripCountryCodeDigits(raw, digits, profile);
       }
     }
     return digits;

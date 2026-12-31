@@ -204,9 +204,12 @@ TextInputType fombokKeyboardTypeFor(FombokFieldDescriptor descriptor) {
 /// descriptor and no locale: both come from the model.
 ///
 /// The widget has no label of its own (decision 0070): the caller places a
-/// normal Flutter `Text` above the field. The placeholder comes from the
-/// generated descriptor ([FombokFieldDescriptor.resolvedPlaceholder]) unless
-/// [placeholder] overrides it.
+/// normal Flutter `Text` above the field and wraps the field in
+/// `Semantics(label: ...)` so the visible label is the accessible name of the
+/// input (decision 0082). The placeholder comes from the generated descriptor
+/// ([FombokFieldDescriptor.resolvedPlaceholder]) unless [placeholder]
+/// overrides it; it is drawn as an `ExcludeSemantics` hint widget so the
+/// placeholder never becomes the accessible name (decision 0082).
 ///
 /// ```dart
 /// Column(
@@ -502,6 +505,21 @@ class _FombokTextFieldState extends State<FombokTextField>
     final serverMessage = showsServerMessage
         ? FombokServerErrors.messageFor(widget.modelKey, widget.field)
         : null;
+    final hintText = widget.placeholder ?? descriptor.resolvedPlaceholder;
+    final theme = Theme.of(context);
+    final hintStyle =
+        theme.inputDecorationTheme.hintStyle ??
+        theme.textTheme.bodyLarge?.copyWith(color: theme.hintColor);
+    final hintWidget = hintText == null || hintText.isEmpty
+        ? null
+        : ExcludeSemantics(
+            child: Text(
+              hintText,
+              style: hintStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          );
     return TextFormField(
       key: _fieldKey,
       controller: _controller,
@@ -516,9 +534,7 @@ class _FombokTextFieldState extends State<FombokTextField>
       forceErrorText: serverMessage,
       onChanged: (raw) => _handleChanged(descriptor, raw),
       onSaved: widget.onSaved,
-      decoration: InputDecoration(
-        hintText: widget.placeholder ?? descriptor.resolvedPlaceholder,
-      ),
+      decoration: InputDecoration(hint: hintWidget),
     );
   }
 }

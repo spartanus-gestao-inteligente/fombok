@@ -58,6 +58,12 @@ class FombokPhoneProfile {
   /// placeholder, for example `00` for Brazil and `0` for the United States.
   String get ddiZeros => '0' * countryCode.length;
 
+  /// Longest national digit count between the mobile and landline shapes.
+  int get maxNationalDigits =>
+      templateDigits(mobilePlaceholder) >= templateDigits(landlinePlaceholder)
+      ? templateDigits(mobilePlaceholder)
+      : templateDigits(landlinePlaceholder);
+
   /// Full national placeholder of [type], or the mobile one when null.
   String fullPlaceholder(FombokPhoneType? type) => type == FombokPhoneType.landline
       ? landlinePlaceholder
@@ -170,3 +176,35 @@ FombokPhoneProfile fombokPhoneProfileFor(FombokLocale locale) => switch (locale)
 /// The profile for a locale tag, defaulting to `pt-BR`.
 FombokPhoneProfile fombokPhoneProfileForTag(String? tag) =>
     fombokPhoneProfileFor(FombokLocale.tryParse(tag ?? 'pt-BR') ?? FombokLocale.ptBr);
+
+/// Removes the country calling code from [digits] when the input carries it,
+/// including a repeated copy typed next to the mask prefix (decision 0082).
+///
+/// A leading `+` means the input is international; one copy of the country
+/// code is removed and a duplicated copy is removed while the remaining
+/// digits exceed the longest national shape. Without `+`, a leading country
+/// code is removed only when the digits are longer than the longest national
+/// shape, so a national number whose area code equals the country code keeps
+/// its digits.
+String fombokStripCountryCodeDigits(
+  String input,
+  String digits,
+  FombokPhoneProfile profile,
+) {
+  var result = digits;
+  if (result.isEmpty) {
+    return result;
+  }
+  final startsWithPlus = input.trimLeft().startsWith('+');
+  if (startsWithPlus) {
+    if (!result.startsWith(profile.countryCode)) {
+      return result;
+    }
+    result = result.substring(profile.countryCode.length);
+  }
+  while (result.length > profile.maxNationalDigits &&
+      result.startsWith(profile.countryCode)) {
+    result = result.substring(profile.countryCode.length);
+  }
+  return result;
+}

@@ -257,7 +257,13 @@ class FombokTextFieldRobot {
       tester.widget<TextField>(_textField).decoration;
 
   /// The hint shown in the empty field.
-  String? get hintText => decoration?.hintText;
+  String? get hintText {
+    final hint = decoration?.hint;
+    if (hint is ExcludeSemantics && hint.child is Text) {
+      return (hint.child! as Text).data;
+    }
+    return decoration?.hintText;
+  }
 
   /// Runs the validators of the form and lets the error text rebuild.
   Future<bool> validateForm() async {

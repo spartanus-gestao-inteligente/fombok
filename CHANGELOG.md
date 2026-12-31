@@ -4,6 +4,15 @@
 
 ### Corrections from the usertest review
 
+- Decision 0082: r3 accessibility and polish fixes. `FombokTextField` draws
+  its hint as an `ExcludeSemantics` widget, so the placeholder never becomes
+  the accessible name of the input; the caller associates the visible label
+  with `Semantics(label: ...)`. The phone mask normalizes a country calling
+  code typed or pasted next to the mask prefix instead of duplicating it. The
+  usertest labels every input with its visible label through `LabeledField`,
+  shows the saved ViaCEP notice only in `pt-BR`, uses readable document labels
+  on the locale hint line and tests the new semantics and DDI normalization.
+
 - Decision 0081: security review fixes from Richard. `@Pattern` now rejects
   ambiguous repetition as well as nested quantifiers (`^(a|aa)+$`,
   `^(?:a|aa)*$`, `^(a|ab)+$`, `(a?)+`, `(?:a?){2,}`, `{m,}`), in generation

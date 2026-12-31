@@ -301,13 +301,19 @@ Column(
   field annotation of the model (the binding message or the constraint
   message).
 - `placeholder`: optional hint shown inside the empty field through
-  `InputDecoration.hintText`. When omitted the field uses the default
-  placeholder of the descriptor type and locale (decision 0070). When informed
+  an `ExcludeSemantics` hint widget (decision 0082), so the placeholder is
+  visible but never becomes the accessible name of the input. The caller
+  associates the visible label with `Semantics(label: ...)` around the field.
+  When omitted the field uses the default placeholder of the descriptor type
+  and locale (decision 0070). When informed
   it wins over the default. The hint is the only decoration text the widget
   manages: it has no built-in label. The caller owns the label with a normal
   Flutter widget (a `Text` above the field, a `ListTile`, a custom layout or
   any other choice), which keeps the label free to follow the application
-  style (decision 0070).
+  style (decision 0070). Wrap the field in `Semantics(label: ...)` with the
+  visible label so the input accessible name is that label and never the
+  placeholder (decision 0082); the hint is rendered through an
+  `ExcludeSemantics` widget for the same reason.
 - `controller`, `initialValue`, `enabled`, `onChanged` and `onSaved` keep
   their usual roles. When the widget owns the controller it shows
   `initialValue` formatted with the descriptor; an external controller keeps
@@ -402,8 +408,8 @@ moves it into the padding zero of `0,01` (decision 0073).
 The generated descriptor carries the placeholder of the type and locale
 (`FombokFieldDescriptor.placeholder`), and `FombokFieldDescriptor.resolvedPlaceholder`
 derives the same default when a manually built descriptor omits it. The
-widget passes it as `InputDecoration.hintText`, so a screen needs no manual
-placeholder. The override is the optional `placeholder` parameter of
+widget passes it as an `ExcludeSemantics` hint widget, so a screen needs no
+manual placeholder and the hint never becomes the accessible name of the input. The override is the optional `placeholder` parameter of
 `FombokTextField`; `FombokTextField(..., placeholder: 'CPF do titular')` wins
 over the default.
 
@@ -448,7 +454,9 @@ over the default.
 
 `@Phone` options (decision 0078): `ddi: true` prefixes `+` plus as many zeros
 as the country calling code has digits (`+0` for the United States, `+00` for
-Brazil, Spain, France, Japan and China); `ddd: false` removes the area code
+Brazil, Spain, France, Japan and China), and a country calling code typed or
+pasted next to the mask prefix is normalized so it is not duplicated (decision
+0082); `ddd: false` removes the area code
 group (`00000-0000` for a Brazilian mobile, `0000-0000` for a Brazilian
 landline, `000-0000` for the United States); `type: FombokPhoneType.mobile` or
 `FombokPhoneType.landline` selects the type format and validation while null

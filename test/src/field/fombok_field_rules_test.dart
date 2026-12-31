@@ -268,6 +268,30 @@ void main() {
       );
     });
 
+    test('accepts and normalizes a DDI typed next to the mask prefix', () {
+      expect(
+        FombokPhoneRule.formatInput('+55 5511987654321', ddi: true),
+        '+55 (11) 98765-4321',
+      );
+      expect(
+        FombokPhoneRule.formatInput('5511987654321', ddi: true),
+        '+55 (11) 98765-4321',
+      );
+      expect(
+        FombokPhoneRule.formatInput('+5511987654321', ddi: true),
+        '+55 (11) 98765-4321',
+      );
+      expect(
+        FombokPhoneRule.validate('+55 (11) 98765-4321', ddi: true),
+        isEmpty,
+      );
+      expect(
+        FombokPhoneRule.formatInput('+55 55 99123-4567', ddi: true),
+        '+55 (55) 99123-4567',
+        reason: 'a real area code 55 is kept',
+      );
+    });
+
     test('type restricts validation and reports the type code', () {
       expect(
         FombokPhoneRule.validate(

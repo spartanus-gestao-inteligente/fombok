@@ -157,32 +157,7 @@ class FombokPhoneNumber {
     String input,
     String digits,
     FombokPhoneProfile profile,
-  ) {
-    if (digits.isEmpty) {
-      return digits;
-    }
-    final trimmed = input.trimLeft();
-    if (trimmed.startsWith('+')) {
-      if (digits.startsWith(profile.countryCode)) {
-        final rest = digits.substring(profile.countryCode.length);
-        return rest;
-      }
-      return digits;
-    }
-    if (digits.length > _maxNationalDigits(profile) &&
-        digits.startsWith(profile.countryCode)) {
-      return digits.substring(profile.countryCode.length);
-    }
-    return digits;
-  }
-
-  static int _maxNationalDigits(FombokPhoneProfile profile) {
-    final full = profile.mobilePlaceholder;
-    final digits = full.replaceAll(RegExp(r'[^0]'), '').length;
-    final landline =
-        profile.landlinePlaceholder.replaceAll(RegExp(r'[^0]'), '').length;
-    return digits > landline ? digits : landline;
-  }
+  ) => fombokStripCountryCodeDigits(input, digits, profile);
 
   static int _templateDigits(String template) =>
       template.replaceAll(RegExp(r'[^0]'), '').length;
