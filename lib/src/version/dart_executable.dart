@@ -8,7 +8,7 @@ library;
 
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'flutter_sdk_root.dart';
 
 /// Absolute path of the Dart executable to run the project tools with.
 String fombokDartExecutable() {
@@ -30,46 +30,10 @@ String fombokDartExecutable() {
 }
 
 String? _dartFromFlutterRoot() {
-  for (final key in const ['FLUTTER_ROOT', 'FLUTTER_HOME']) {
-    final value = Platform.environment[key];
-    if (value == null || value.trim().isEmpty) {
-      continue;
-    }
-    final candidate = _dartInRoot(Directory(value));
+  final root = fombokTrustedFlutterRoot();
+  if (root != null) {
+    final candidate = fombokDartInFlutterRoot(Directory(root));
     if (candidate != null) {
-      return candidate;
-    }
-  }
-  var directory = Directory(Platform.resolvedExecutable).parent;
-  for (var i = 0; i < 10; i++) {
-    final candidate = _dartInRoot(directory);
-    if (candidate != null) {
-      return candidate;
-    }
-    final parent = directory.parent;
-    if (parent.path == directory.path) {
-      break;
-    }
-    directory = parent;
-  }
-  return null;
-}
-
-String? _dartInRoot(Directory root) {
-  final looksLikeFlutter =
-      File(p.join(root.path, 'bin', 'cache', 'flutter.version.json'))
-          .existsSync() ||
-      File(p.join(root.path, 'version')).existsSync();
-  if (!looksLikeFlutter) {
-    return null;
-  }
-  final candidates = <String>[
-    p.join(root.path, 'bin', 'cache', 'dart-sdk', 'bin', 'dart'),
-    p.join(root.path, 'bin', 'cache', 'dart-sdk', 'bin', 'dart.exe'),
-    p.join(root.path, 'bin', 'cache', 'dart-sdk', 'bin', 'dart.bat'),
-  ];
-  for (final candidate in candidates) {
-    if (File(candidate).existsSync()) {
       return candidate;
     }
   }

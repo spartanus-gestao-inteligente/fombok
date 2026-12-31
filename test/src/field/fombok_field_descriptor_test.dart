@@ -122,9 +122,18 @@ void main() {
       expect(constraint.check('a' * 256), isEmpty);
     });
 
-    test('a nested quantifier pattern is rejected without running it', () {
-      const constraint = FombokConstraint.pattern(r'^(a+)+$');
-      expect(constraint.check('aaaa'), ['pattern']);
+    test('a nested quantifier or ambiguous repetition pattern is rejected '
+        'without running it', () {
+      for (final regexp in const [
+        r'^(a+)+$',
+        r'^(a|aa)+$',
+        r'^(?:a|ab)*$',
+        r'(a?)+',
+        r'(?:a?){2,}',
+      ]) {
+        final constraint = FombokConstraint.pattern(regexp);
+        expect(constraint.check('a' * 40), ['pattern'], reason: regexp);
+      }
     });
   });
 

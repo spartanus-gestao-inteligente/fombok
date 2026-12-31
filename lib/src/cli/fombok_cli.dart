@@ -7,6 +7,7 @@ import 'package:fombok/src/cli/editor_visibility.dart';
 import 'package:fombok/src/cli/generated_artifact_cleaner.dart';
 import 'package:fombok/src/cli/pubspec_editor.dart';
 import 'package:fombok/src/cli/source_reference_cleaner.dart';
+import 'package:fombok/src/util/safe_file_writer.dart';
 import 'package:fombok/src/cli/watch_formatter.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
@@ -232,7 +233,7 @@ Usage:
         names: present,
         constraint: '^$fombokPackageVersion',
       );
-      pubspec.writeAsStringSync(edit.content);
+      FombokSafeFileWriter.writeString(projectRoot.path, pubspec.path, edit.content);
       _out.writeln(
         'Removed ${edit.removed.join(', ')} and '
         '${edit.added ? 'added fombok ^$fombokPackageVersion' : 'kept fombok'}.',
@@ -295,7 +296,7 @@ Usage:
         names: const [],
         constraint: '^$fombokPackageVersion',
       );
-      pubspec.writeAsStringSync(edit.content);
+      FombokSafeFileWriter.writeString(projectRoot.path, pubspec.path, edit.content);
       _out.writeln('Added fombok ^$fombokPackageVersion.');
     } else {
       _out.writeln(
@@ -335,7 +336,7 @@ Usage:
     final withBuildRunner = PubspecEditor.parse(pubspecText)
         .ensureDevDependency('build_runner', '^2.17.1');
     if (withBuildRunner.changed) {
-      pubspec.writeAsStringSync(withBuildRunner.content);
+      FombokSafeFileWriter.writeString(projectRoot.path, pubspec.path, withBuildRunner.content);
       _out.writeln('Added build_runner to dev_dependencies.');
     }
 
@@ -349,7 +350,9 @@ Usage:
     if (FombokBuildYamlMerger.alreadyMerged(existingBuild)) {
       _out.writeln('build.yaml already enables the Fombok builders.');
     } else {
-      buildYamlFile.writeAsStringSync(
+      FombokSafeFileWriter.writeString(
+        projectRoot.path,
+        buildYamlFile.path,
         FombokBuildYamlMerger.merge(existingBuild),
       );
       _out.writeln(

@@ -711,9 +711,11 @@ class FombokFieldDescriptorGenerator {
       if (fombokPatternHasNestedQuantifier(regexp)) {
         throw FombokGenerationException(
           '$sourcePath: @Pattern on $className.$fieldName has a nested '
-          'quantifier (a repeated group repeated again), which can freeze the '
-          'UI isolate with a hostile input. Rewrite the pattern without the '
-          'nested repetition (decision 0069).',
+          'quantifier or ambiguous repetition (a repeated group repeated '
+          'again, or a repeated group containing alternation or an optional '
+          'item), which can freeze the UI isolate with a hostile input. '
+          'Rewrite the pattern without the ambiguous repetition (decision 0069 '
+          'and decision 0081).',
         );
       }
       try {
@@ -796,8 +798,35 @@ class FombokFieldDescriptorGenerator {
       value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
 }
 
-String _dartString(String value) => value
-    .replaceAll(r'\', r'\\')
-    .replaceAll("'", r"\'")
-    .replaceAll(r'$', r'\$')
-    .replaceAll('\n', r'\n');
+String _dartString(String value) {
+  final buffer = StringBuffer();
+  for (final rune in value.runes) {
+    switch (rune) {
+      case 0x5C:
+        buffer.write(r'\\');
+      case 0x27:
+        buffer.write(r"\'");
+      case 0x24:
+        buffer.write(r'\$');
+      case 0x0A:
+        buffer.write(r'\n');
+      case 0x0D:
+        buffer.write(r'\r');
+      case 0x09:
+        buffer.write(r'\t');
+      case 0x08:
+        buffer.write(r'\b');
+      case 0x0C:
+        buffer.write(r'\f');
+      default:
+        if (rune < 0x20 || rune == 0x7F || rune == 0x2028 || rune == 0x2029) {
+          buffer.write(
+            '\\u${rune.toRadixString(16).padLeft(4, '0')}',
+          );
+        } else {
+          buffer.writeCharCode(rune);
+        }
+    }
+  }
+  return buffer.toString();
+}

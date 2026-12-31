@@ -808,4 +808,25 @@ generated_files_visible: false
       'Error in lib/user_model.dart:4: Expected an identifier.',
     );
   });
+
+  test(
+    'start -g refuses a pubspec symbolic link outside the project',
+    () async {
+      final outside = Directory.systemTemp.createTempSync(
+        'fombok_cli_outside_',
+      );
+      addTearDown(() => outside.deleteSync(recursive: true));
+      final outsidePubspec = File(p.join(outside.path, 'pubspec.yaml'))
+        ..writeAsStringSync(_projectPubspec);
+      final pubspec = File(p.join(project.path, 'pubspec.yaml'));
+      pubspec.deleteSync();
+      Link(pubspec.path).createSync(outsidePubspec.path);
+
+      await expectLater(
+        cli(out: StringBuffer(), err: StringBuffer()).run(['start', '-g']),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(outsidePubspec.readAsStringSync(), _projectPubspec);
+    },
+  );
 }

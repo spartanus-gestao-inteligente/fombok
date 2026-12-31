@@ -32,6 +32,10 @@ dart_mappable_builder 4.11.0
     - Per field wire keys and mapping hooks can be supplied by the Fombok
       builder from fombok.yaml (the override map and the currency hook of
       @FombokMoney), instead of only from annotations.
+    - Record and class mapper field elements add the safe `_dartKeyLiteral`
+      helper (`class_mapper_field_element.dart` and
+      `record_mapper_field_element.dart`) to escape `\`, `'`, `$`, newline and
+      carriage return in generated wire keys (decision 0069).
     - No other logic change inside the element, generator or utility classes.
 --------------------------------------------------------------------------------
 retrofit 4.10.0
@@ -42,7 +46,8 @@ retrofit 4.10.0
     - Import paths rewritten to package:fombok/src/vendor/dio/.
     - Obsolete final modifiers removed from three const constructor
       parameters, because the Dart 3.13 language version rejects them.
-    - No behavioural change.
+    - `lib/src/vendor/retrofit/http.dart` renames the `RestApi` annotation to
+      `FombokApi` (`@FombokApi()`), with no alias, by decision 0075.
 --------------------------------------------------------------------------------
 retrofit_generator 10.2.6
   Upstream: https://github.com/trevorwang/retrofit.dart
@@ -62,6 +67,10 @@ retrofit_generator 10.2.6
     - The generated client constructor creates the vendored Dio internally
       when no Dio instance is passed, so a consumer never imports a vendor
       path, and its API annotations are exported from package:fombok/fombok.dart.
+    - Added HTTP QUERY (RFC 10008) generation in the generator annotation
+      scan, method dispatch and request options helper, and added the
+      `mappedModelTypes` option with `_isFombokMappedType` routing so mapped
+      Fombok models serialize through the generated mapper (decision 0062).
 --------------------------------------------------------------------------------
 dio 5.11.1
   Upstream: https://github.com/cfug/dio

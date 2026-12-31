@@ -25,6 +25,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../util/safe_file_writer.dart';
+
 /// What one source cleanup pass changed and what still needs manual work.
 class FombokSourceCleanupResult {
   const FombokSourceCleanupResult({
@@ -93,7 +95,11 @@ class FombokSourceCleaner {
           content = _migrateRestApiAnnotations(content, changes);
         }
         if (changes.isNotEmpty) {
-          file.writeAsStringSync(content);
+          FombokSafeFileWriter.writeString(
+            projectRoot.path,
+            file.path,
+            content,
+          );
           cleaned[relative] = List<String>.unmodifiable(changes);
         }
       }

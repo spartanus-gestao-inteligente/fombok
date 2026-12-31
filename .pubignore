@@ -20,3 +20,4 @@ example/android/local.properties
 example/linux/flutter/ephemeral/
 example/linux/build/
 example/web/.dart_tool/
+graphify-out/

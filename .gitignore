@@ -7,3 +7,6 @@ pubspec.lock
 # `fombok start`. It is never committed (decision 0039).
 lib/fombok_generated/
 example/lib/fombok_generated/
+
+# Local knowledge graph artifact (not part of the package, decision 0081).
+graphify-out/

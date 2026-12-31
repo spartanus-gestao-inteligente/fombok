@@ -12,6 +12,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../util/safe_file_writer.dart';
+
 /// What one cleanup pass removed and cleaned.
 class FombokCleanupResult {
   const FombokCleanupResult({
@@ -96,7 +98,11 @@ class FombokGeneratedCleaner {
         kept.add(line);
       }
       if (changed) {
-        file.writeAsStringSync(kept.join('\n'));
+        FombokSafeFileWriter.writeString(
+          projectRoot.path,
+          file.path,
+          kept.join('\n'),
+        );
         cleanedSources[relative] = removedDirectives;
       }
     }

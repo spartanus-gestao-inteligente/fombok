@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'fombok_config.dart';
 import 'fombok_config_exception.dart';
 import 'fombok_config_parser.dart';
+import '../util/safe_file_writer.dart';
 import 'fombok_config_template.dart';
 
 /// Reads and writes `fombok.yaml` on disk, for the CLI.
@@ -37,7 +38,11 @@ class FombokConfigFile {
     if (file.existsSync()) {
       return false;
     }
-    file.writeAsStringSync(fombokConfigTemplate);
+    FombokSafeFileWriter.writeString(
+      projectRoot.path,
+      file.path,
+      fombokConfigTemplate,
+    );
     return true;
   }
 }

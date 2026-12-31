@@ -15,6 +15,12 @@ library;
 /// annotation opts in (`messageBack: true` or `@MessageBack`, decision 0068).
 /// Editing the field calls [clearField], so the server message disappears
 /// from that field.
+///
+/// The channel is process wide, so the application MUST clear it at the
+/// session and screen boundaries: call [clear] on logout, on user or tenant
+/// change, and call [clearModel] when a form or screen is opened or disposed
+/// (decisions 0068 and 0081). Otherwise a message from one session or screen
+/// could stay visible in another.
 abstract final class FombokServerErrors {
   static final Map<String, String> _messages = <String, String>{};
   static final List<void Function()> _listeners = <void Function()>[];
@@ -99,7 +105,8 @@ abstract final class FombokServerErrors {
   }
 
   /// Removes every message of [modelKey]. Notifies listeners only when at
-  /// least one message was present.
+  /// least one message was present. Call it when a form opens or closes and
+  /// before submitting a new request (decisions 0068 and 0081).
   static void clearModel(String modelKey) {
     final prefix = '$modelKey.';
     final before = _messages.length;
@@ -109,7 +116,8 @@ abstract final class FombokServerErrors {
     }
   }
 
-  /// Removes every stored message across every model.
+  /// Removes every stored message across every model. Call it on logout, on
+  /// account or tenant change and when leaving a session (decision 0081).
   static void clear() {
     if (_messages.isEmpty) {
       return;

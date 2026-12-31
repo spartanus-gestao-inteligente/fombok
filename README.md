@@ -83,7 +83,11 @@ first generation pass output.
 The CLI asks for confirmation before changing a project where Fombok is absent
 (or where the replaced libraries are present), and it runs `pub` and
 `build_runner` with the Dart executable of the Flutter SDK that is running it,
-never with a `dart` found on the PATH. The first generation pass runs
+never with a `dart` found on the PATH. The Flutter root from `FLUTTER_ROOT` or
+`FLUTTER_HOME` is accepted only when it matches the SDK that owns the running
+executable (decision 0081). File writes of the CLI, the editor visibility
+settings and the config template resolve real paths and refuse symbolic links
+or targets outside the project root. The first generation pass runs
 `dart run build_runner build` without `--delete-conflicting-outputs`, so it
 never deletes an existing `.dart` file (decision 0069).
 
@@ -178,8 +182,11 @@ use their short Bean Validation and type names, and an annotated class without
   constraint replaces the violation code shown under the field. `@Pattern` is
   checked synchronously on the UI isolate: the text is limited to 256
   characters and the generator rejects a nested quantifier (a repeated group
-  repeated again, such as `^(\w+)+$`), which can freeze the frame with a
-  hostile input (decision 0069).
+  repeated again, such as `^(\w+)+$`) and an ambiguous repetition (a
+  quantified group containing alternation or an optional item, such as
+  `^(a|aa)+$`, `^(?:a|ab)*$`, `(a?)+` or `(?:a?){2,}`), which can freeze the
+  frame with a hostile input. The runtime pattern cache applies the same
+  rejection as defense in depth (decisions 0069 and 0081).
 
 The back end and the database remain the source of truth for validation. The
 model annotations and the form validator mirror the rule on the client, they
@@ -373,6 +380,13 @@ accepts more than one message for the same field and `clearModel` clears one
 model. A field name must be plain (no dot): a dotted key is ignored so one
 model can never overwrite the message of another model (decision 0069). The channel is pure Dart and is exported by `package:fombok/fombok.dart`
 and `package:fombok/ui.dart`.
+
+The server error channel is process wide. The application must clear it at
+session and screen boundaries: call `FombokServerErrors.clear()` on logout, on
+an account or tenant change, and call `FombokServerErrors.clearModel(modelKey)`
+when a form or screen opens or closes and before a new request (decisions 0068
+and 0081). This keeps a message from one session or form from appearing in
+another.
 
 
 ### Money mask and caret (decision 0073)
@@ -589,14 +603,18 @@ length limits. It does not check existence, does not query MX records and does
 not call a verification service. Anything beyond format is out of scope
 permanently.
 
-### Privacy note on the SSN
+### Privacy note on personal and company documents
 
-A United States Social Security Number has **no check digit**. The `FombokSsn`
-validator confirms structure only, following the SSA exclusions; it cannot
-confirm that the number was issued. Collecting an SSN carries privacy
-obligations: collect it only when a legal or business requirement demands it,
-protect it as sensitive personal data, do not log it and follow the privacy
-law that applies to your users (for example LGPD or GDPR).
+The document validators cover CPF, CNPJ, SSN, EIN, DNI, NIE, SIREN, SIRET,
+Japanese corporate number and Chinese unified social credit code. Most of them
+confirm structure only (check digits, allowed prefixes and lengths); they
+cannot confirm that the document was issued or belongs to a person. Collect
+these identifiers only when a legal or business requirement demands it, under
+a valid legal basis, protect them as personal or sensitive data, do not log
+them, limit retention and access, and follow the privacy law that applies to
+your users (for example LGPD in Brazil or GDPR in the European Union). A
+company document can also identify an individual (sole proprietor, partner or
+signatory), so handle it with the same care.
 
 ## Mix and the generated chaining
 

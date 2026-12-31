@@ -11,6 +11,15 @@ void main() {
         r'(?:a+)+',
         r'((a+)+)+',
         r'(a+){2,}',
+        r'^(a|aa)+$',
+        r'^(?:a|aa)*$',
+        r'^(a|ab)+$',
+        r'^(a|aa){2,}$',
+        r'(a?)+',
+        r'(?:a?){2,}',
+        r'((a|aa))+',
+        r'((ab)?)+',
+        r'^((a+))+$',
       ]) {
         expect(
           fombokPatternHasNestedQuantifier(pattern),

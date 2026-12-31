@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../config/fombok_config.dart';
+import '../util/safe_file_writer.dart';
 
 /// Outcome of one visibility pass.
 class FombokEditorVisibilityResult {
@@ -51,7 +52,7 @@ class FombokEditorVisibility {
       if (!hide) {
         return false;
       }
-      _write(file, _vsCodeWithFolder(folder));
+      _write(root, file, _vsCodeWithFolder(folder));
       return true;
     }
     final original = _read(file);
@@ -59,7 +60,7 @@ class FombokEditorVisibility {
     if (updated == null || updated == original) {
       return false;
     }
-    _write(file, updated);
+    _write(root, file, updated);
     return true;
   }
 
@@ -152,7 +153,7 @@ class FombokEditorVisibility {
           '    <orderEntry type="sourceFolder" forTests="false" />\n'
           '  </component>\n'
           '</module>\n';
-      _write(iml, content);
+      _write(root, iml, content);
       _ensureModulesXml(root, projectName);
       return true;
     }
@@ -160,7 +161,7 @@ class FombokEditorVisibility {
       final original = _read(iml);
       final updated = _editIml(original, folder, hide);
       if (updated != original) {
-        _write(iml, updated);
+        _write(root, iml, updated);
         changed = true;
       }
     }
@@ -203,6 +204,7 @@ class FombokEditorVisibility {
       }
       if (text.contains('</modules>')) {
         _write(
+          root,
           file,
           text.replaceFirst('</modules>', '$moduleLine\n    </modules>'),
         );
@@ -210,6 +212,7 @@ class FombokEditorVisibility {
       }
     }
     _write(
+      root,
       file,
       '<?xml version="1.0" encoding="UTF-8"?>\n'
       '<project version="4">\n'
@@ -541,10 +544,8 @@ class FombokEditorVisibility {
 
   static String _read(String path) => File(path).readAsStringSync();
 
-  static void _write(String path, String content) {
-    final file = File(path);
-    file.parent.createSync(recursive: true);
-    file.writeAsStringSync(content);
+  static void _write(String root, String path, String content) {
+    FombokSafeFileWriter.writeString(root, path, content);
   }
 
   static Directory? _directory(String path) {

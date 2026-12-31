@@ -4,6 +4,19 @@
 
 ### Corrections from the usertest review
 
+- Decision 0081: security review fixes from Richard. `@Pattern` now rejects
+  ambiguous repetition as well as nested quantifiers (`^(a|aa)+$`,
+  `^(?:a|aa)*$`, `^(a|ab)+$`, `(a?)+`, `(?:a?){2,}`, `{m,}`), in generation
+  and in the runtime pattern cache. NOTICE records the `RestApi` to
+  `FombokApi` rename, HTTP QUERY and mapped model routing in
+  retrofit_generator, and `_dartKeyLiteral` in dart_mappable_builder. CLI
+  writes resolve real paths and refuse symbolic links or targets outside the
+  project root; Flutter SDK roots from `FLUTTER_ROOT`/`FLUTTER_HOME` are
+  accepted only when they match the executing SDK; generated descriptor
+  strings escape carriage returns and control characters; `graphify-out/` is
+  excluded from the package; `FombokServerErrors` documents session and screen
+  cleanup; the README privacy note covers every supported document type.
+
 - Decision 0078: `@Phone` gains `ddi` (bool, default false), `ddd` (bool, default
   true) and `type` (`FombokPhoneType?`, `mobile` or `landline`, default null
   accepts both). The new `FombokPhoneType` enum maps to the vendored

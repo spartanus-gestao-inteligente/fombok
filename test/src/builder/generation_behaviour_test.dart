@@ -236,6 +236,28 @@ class PhoneOptionsModel {
 }
 ''';
 
+const String ambiguousPatternModel = r'''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class AmbiguousPattern {
+  AmbiguousPattern({required this.value});
+  @Pattern(r'^(a|aa)+$')
+  final String value;
+}
+''';
+
+const String controlMessageModel = r'''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class ControlMessageModel {
+  ControlMessageModel({this.name});
+  @NotNull(message: 'line1\rline2\x01')
+  final String? name;
+}
+''';
+
 const String brokenLocaleFieldModel = '''
 import 'package:fombok/fombok.dart';
 
@@ -326,6 +348,8 @@ void main() {
     project.delete('lib/example/message_back_model.dart');
     project.delete('lib/example/dynamic_rule_model.dart');
     project.delete('lib/example/phone_options_model.dart');
+    project.delete('lib/example/ambiguous_pattern.dart');
+    project.delete('lib/example/control_message.dart');
     project.delete('lib/example/broken_locale_field.dart');
     project.delete('lib/example/conflicting_email_message_back.dart');
     project.delete('lib/example/conflicting_notnull_message_back.dart');
@@ -591,26 +615,71 @@ void main() {
       );
     });
 
-    test('@Phone ddi, ddd and type options are emitted in the descriptor', () async {
-      project.write('lib/example/phone_options_model.dart', phoneOptionsModel);
-      enableOnly(const <IsolatedClassEntry>[
-        IsolatedClassEntry(path: 'lib/example/phone_options_model.dart'),
-      ]);
+    test(
+      '@Phone ddi, ddd and type options are emitted in the descriptor',
+      () async {
+        project.write(
+          'lib/example/phone_options_model.dart',
+          phoneOptionsModel,
+        );
+        enableOnly(const <IsolatedClassEntry>[
+          IsolatedClassEntry(path: 'lib/example/phone_options_model.dart'),
+        ]);
 
+        final result = await project.generate();
+        expect(result.succeeded, isTrue, reason: result.describe);
+        final code = project.generatedText(
+          'validations/example__phone_options_model.generated.dart',
+        );
+        expect(code, contains('phoneDdi: true'));
+        expect(code, contains('phoneType: FombokPhoneType.mobile'));
+        expect(code, contains('phoneDdd: false'));
+        expect(code, contains('phoneType: FombokPhoneType.landline'));
+        expect(code, contains('ddi: true'));
+        expect(code, contains('ddd: false'));
+        expect(code, contains('type: FombokPhoneType.mobile'));
+        expect(code, contains("placeholder: '+00 (00) 00000-0000'"));
+        expect(code, contains("placeholder: '0000-0000'"));
+      },
+    );
+
+    test('an ambiguous repetition pattern stops the generation', () async {
+      project.write(
+        'lib/example/ambiguous_pattern.dart',
+        ambiguousPatternModel,
+      );
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/ambiguous_pattern.dart'),
+      ]);
+      final result = await project.generate();
+      expect(result.succeeded, isFalse);
+      expect(result.output, contains('lib/example/ambiguous_pattern.dart'));
+      expect(result.output, contains('AmbiguousPattern.value'));
+      expect(result.output, contains('@Pattern'));
+      expect(result.output, contains('ambiguous repetition'));
+      expect(result.output, contains('decision 0069'));
+      expect(result.output, contains('decision 0081'));
+      expect(
+        project.hasGenerated(
+          'validations/example__ambiguous_pattern.generated.dart',
+        ),
+        isFalse,
+      );
+    });
+
+    test('a carriage return and a control character in a message are escaped '
+        'in the generated literal', () async {
+      project.write('lib/example/control_message.dart', controlMessageModel);
+      enableOnly(const <IsolatedClassEntry>[
+        IsolatedClassEntry(path: 'lib/example/control_message.dart'),
+      ]);
       final result = await project.generate();
       expect(result.succeeded, isTrue, reason: result.describe);
       final code = project.generatedText(
-        'validations/example__phone_options_model.generated.dart',
+        'validations/example__control_message.generated.dart',
       );
-      expect(code, contains('phoneDdi: true'));
-      expect(code, contains('phoneType: FombokPhoneType.mobile'));
-      expect(code, contains('phoneDdd: false'));
-      expect(code, contains('phoneType: FombokPhoneType.landline'));
-      expect(code, contains('ddi: true'));
-      expect(code, contains('ddd: false'));
-      expect(code, contains('type: FombokPhoneType.mobile'));
-      expect(code, contains("placeholder: '+00 (00) 00000-0000'"));
-      expect(code, contains("placeholder: '0000-0000'"));
+      expect(code, contains(r"message: 'line1\rline2\u0001'"));
+      expect(code, isNot(contains('\r\n')));
     });
 
     test('message and messageBack true on a type annotation is an error', () async {
@@ -1214,10 +1283,8 @@ void _extraTests() {
     timeout: generationTestTimeout,
   );
 
-  test(
-    'a FombokApi client generates the implementation and routes a mapped model body through toMap',
-    () async {
-      project.write('lib/example/body_client.dart', '''
+  test('a FombokApi client generates the implementation and routes a mapped model body through toMap', () async {
+    project.write('lib/example/body_client.dart', '''
 import 'package:fombok/fombok.dart';
 
 import 'user_model.dart';
@@ -1228,24 +1295,22 @@ abstract class BodyApi {
   Future<User> create(@Body() User body);
 }
 ''');
-      project.writeConfig(entries: const <IsolatedClassEntry>[]);
-      final result = await project.generate();
-      expect(result.succeeded, isTrue, reason: result.describe);
-      expect(
-        result.output,
-        isNot(contains('must provide a `toJson()` method')),
-        reason:
-            'A Fombok mapped @Body model must not trigger the generator '
-            'warning; Fombok routes it through the generated toMap.',
-      );
-      final code = project.generatedText(
-        'api/example__body_client.generated.dart',
-      );
-      expect(code, contains('class BodyApiFombokClient implements BodyApi'));
-      expect(code, contains('final _data = body.toMap();'));
-    },
-    timeout: generationTestTimeout,
-  );
+    project.writeConfig(entries: const <IsolatedClassEntry>[]);
+    final result = await project.generate();
+    expect(result.succeeded, isTrue, reason: result.describe);
+    expect(
+      result.output,
+      isNot(contains('must provide a `toJson()` method')),
+      reason:
+          'A Fombok mapped @Body model must not trigger the generator '
+          'warning; Fombok routes it through the generated toMap.',
+    );
+    final code = project.generatedText(
+      'api/example__body_client.generated.dart',
+    );
+    expect(code, contains('class BodyApiFombokClient implements BodyApi'));
+    expect(code, contains('final _data = body.toMap();'));
+  }, timeout: generationTestTimeout);
 
   test(
     'Date derives the mask from the locale and all document annotations export',
