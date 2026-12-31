@@ -4,6 +4,16 @@
 
 ### Corrections from the usertest review
 
+- Decision 0083: the watcher wrapper no longer loads the analyzer. The
+  Fombok builders, which already parse every source under `lib/` inside
+  `build_runner`, write the eligible file paths, before the `exclude` list, to
+  `.dart_tool/fombok/discovered.json`. `fombok start` reads that manifest,
+  applies the current `fombok.yaml` exclusions and `classes` entries and checks
+  each path with a plain file stat. When the manifest is absent or invalid, a
+  light text scanner without the analyzer provides the startup report. The
+  `fombok start -g` path and the streaming formatter of decision 0076 are
+  unchanged.
+
 - Decision 0082: r3 accessibility and polish fixes. `FombokTextField` draws
   its hint as an `ExcludeSemantics` widget, so the placeholder never becomes
   the accessible name of the input; the caller associates the visible label

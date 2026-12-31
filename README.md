@@ -80,6 +80,15 @@ ANSI support and `NO_COLOR` is absent or empty. Redirected output, tests and
 other non TTY sinks receive plain text. `fombok start -g` keeps its normal
 first generation pass output.
 
+The watcher wrapper does not load the analyzer (decision 0083). The builders,
+which already parse the sources inside `build_runner`, write the eligible file
+paths to `.dart_tool/fombok/discovered.json`. `fombok start` reads that
+manifest, applies the current `exclude` list and `classes` entries of
+`fombok.yaml` and checks each path with a plain file stat. When the manifest
+does not exist yet, as in the first `fombok start` of a project that has not
+generated with this version, a light text scanner finds the models without the
+analyzer; the next build writes the manifest.
+
 The CLI asks for confirmation before changing a project where Fombok is absent
 (or where the replaced libraries are present), and it runs `pub` and
 `build_runner` with the Dart executable of the Flutter SDK that is running it,

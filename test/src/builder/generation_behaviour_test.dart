@@ -17,6 +17,9 @@
 /// checked to carry a message a developer can act on.
 library;
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/isolated_fombok_project.dart';
@@ -356,6 +359,7 @@ void main() {
     project.delete('lib/example/override_target.dart');
     project.delete('lib/example/money_currency_injection.dart');
     project.delete('lib/example/nested_pattern.dart');
+    project.delete('lib/example/manifest_probe.dart');
   });
 
   void enableOnly(List<IsolatedClassEntry> entries) =>
@@ -1388,5 +1392,50 @@ generated_files_visible: false
     );
     expect(code, isNot(contains('class UserApiFombokClient')));
     expect(code, contains('generate.client: false'));
+  }, timeout: generationTestTimeout);
+
+  test('the builder writes the discovery manifest before the exclude list '
+      '(0083)', () async {
+    project.write('lib/example/manifest_probe.dart', '''
+class ManifestProbe {
+  ManifestProbe({required this.id});
+  final String id;
+}
+''');
+    final result = await project.generate();
+    expect(result.succeeded, isTrue, reason: result.describe);
+    final manifestFile = File(
+      project.path('.dart_tool/fombok/discovered.json'),
+    );
+    expect(manifestFile.existsSync(), isTrue);
+    final decoded =
+        jsonDecode(manifestFile.readAsStringSync()) as Map<String, dynamic>;
+    expect(decoded['version'], 1);
+    final files = (decoded['files'] as List<dynamic>).cast<String>();
+    expect(files, contains('lib/example/manifest_probe.dart'));
+    expect(files, contains('lib/example/order_model.dart'));
+    expect(
+      files,
+      contains('lib/src/config/fombok_config.dart'),
+      reason:
+          'The manifest holds every eligible file before the exclude list of '
+          'fombok.yaml, so the watcher applies the current configuration.',
+    );
+    expect(
+      files.any((path) => path.startsWith('lib/fombok_generated/')),
+      isFalse,
+    );
+    expect(
+      files.any(
+        (path) =>
+            path.endsWith('.g.dart') || path.endsWith('.generated.dart'),
+      ),
+      isFalse,
+    );
+    expect(
+      project.hasGenerated('models/example__manifest_probe.generated.dart'),
+      isTrue,
+      reason: 'The new model is still generated.',
+    );
   }, timeout: generationTestTimeout);
 }

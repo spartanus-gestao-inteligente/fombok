@@ -13,6 +13,7 @@ import 'package:build/build.dart';
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_parser.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
+import 'package:fombok/src/config/fombok_discovery_manifest.dart';
 import 'package:fombok/src/config/fombok_model_discovery.dart';
 import 'package:fombok/src/naming/fombok_generated_names.dart';
 import 'package:fombok/src/ui/chaining/fombok_chaining_generator.dart';
@@ -183,6 +184,7 @@ class FombokSourceBuilder implements Builder {
     );
     final config = FombokConfigParser.parse(configText);
     final resolved = FombokModelDiscovery.resolve(Directory.current, config);
+    _writeDiscoveryManifest(Directory.current, resolved);
     if (!resolved.enabledPaths.contains(input.path)) {
       return;
     }
@@ -408,6 +410,7 @@ class FombokRegistryBuilder implements Builder {
     );
 
     final resolved = FombokModelDiscovery.resolve(Directory.current, config);
+    _writeDiscoveryManifest(Directory.current, resolved);
     for (final conflict in resolved.excludedConflicts) {
       log.warning(
         'fombok.yaml: "$conflict" is listed in classes and also in exclude. '
@@ -488,6 +491,7 @@ Builder fombokSourceBuilderFromProject() {
     return FombokSourceBuilder(FombokGenerateSection.defaultFolder, const {});
   }
   final resolved = FombokModelDiscovery.resolve(Directory.current, config);
+  _writeDiscoveryManifest(Directory.current, resolved);
   final extensions = <String, List<String>>{};
   for (final path in resolved.enabledPaths) {
     final profile = FombokModelDiscovery.profileOfFile(Directory.current, path);
@@ -506,8 +510,19 @@ Builder fombokSourceBuilderFromProject() {
 /// Builds the registry builder from the current project configuration.
 Builder fombokRegistryBuilderFromProject() {
   final config = readProjectConfig();
-  return FombokRegistryBuilder(
-    config?.generate.folder ?? FombokGenerateSection.defaultFolder,
-    mix: config?.generate.mix ?? false,
-  );
+  if (config == null) {
+    return FombokRegistryBuilder(FombokGenerateSection.defaultFolder);
+  }
+  final resolved = FombokModelDiscovery.resolve(Directory.current, config);
+  _writeDiscoveryManifest(Directory.current, resolved);
+  return FombokRegistryBuilder(config.generate.folder, mix: config.generate.mix);
+}
+
+/// Records the analyzer eligible files in `.dart_tool/fombok/discovered.json`
+/// so the CLI reads discovery without the analyzer (decision 0083).
+void _writeDiscoveryManifest(
+  Directory projectRoot,
+  FombokProjectConfig resolved,
+) {
+  FombokDiscoveryManifest(files: resolved.eligiblePaths).write(projectRoot);
 }

@@ -11,8 +11,9 @@ import 'package:fombok/src/util/safe_file_writer.dart';
 import 'package:fombok/src/cli/watch_formatter.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
+import 'package:fombok/src/config/fombok_config_resolver.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
-import 'package:fombok/src/config/fombok_model_discovery.dart';
+import 'package:fombok/src/config/fombok_project_config.dart';
 import 'package:fombok/src/version/dart_executable.dart';
 import 'package:fombok/src/version/fombok_bundle.dart';
 import 'package:fombok/src/version/fombok_version_floor_exception.dart';
@@ -315,7 +316,6 @@ Usage:
     }
 
     final installedConfig = FombokConfigFile.read(projectRoot);
-    FombokModelDiscovery.resolve(projectRoot, installedConfig);
     final visibility = FombokEditorVisibility.apply(
       projectRoot.path,
       installedConfig,
@@ -415,7 +415,9 @@ Usage:
     }
 
     final config = FombokConfigFile.read(projectRoot);
-    final resolved = FombokModelDiscovery.resolve(projectRoot, config);
+    // Decision 0083: the builder manifest keeps the analyzer out of the
+    // watcher wrapper. Without a manifest yet, a light text scanner runs.
+    final resolved = FombokConfigResolver.resolve(projectRoot, config);
     FombokEditorVisibility.apply(projectRoot.path, config);
     _reportConfig(resolved);
     if (resolved.missingEntries.isNotEmpty) {

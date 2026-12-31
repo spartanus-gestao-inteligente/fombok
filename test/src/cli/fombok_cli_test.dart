@@ -829,4 +829,134 @@ generated_files_visible: false
       expect(outsidePubspec.readAsStringSync(), _projectPubspec);
     },
   );
+
+  group('start discovery without the analyzer (decision 0083)', () {
+    void writeInstalledProject({
+      required List<String> classes,
+      List<String> exclude = const <String>[],
+    }) {
+      File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^1.0.0
+''');
+      final entries = classes
+          .map((path) => '  - path: $path')
+          .join('\n');
+      final exclusions = exclude.map((path) => '  - $path').join('\n');
+      File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
+version: 1
+classes:
+${entries.isEmpty ? '  []' : entries}
+exclude:
+${exclusions.isEmpty ? '  []' : exclusions}
+generate:
+  folder: lib/fombok_generated
+  mix: false
+generated_files_visible: false
+''');
+    }
+
+    void writeLibFile(String relative, String content) {
+      final file = File(p.join(project.path, relative));
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(content);
+    }
+
+    void writeManifest(List<String> files) {
+      final file = File(
+        p.join(project.path, '.dart_tool', 'fombok', 'discovered.json'),
+      );
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync('''
+{
+  "version": 1,
+  "files": [${files.map((path) => '"$path"').join(', ')}]
+}
+''');
+    }
+
+    test('reads the manifest and applies exclude and stat', () async {
+      writeInstalledProject(
+        classes: const <String>[],
+        exclude: const <String>['lib/models/legacy.dart'],
+      );
+      writeLibFile('lib/models/user.dart', 'class User { User(); final int id = 1; }\n');
+      writeLibFile('lib/models/legacy.dart', 'class Legacy { Legacy(); final int id = 1; }\n');
+      writeLibFile('lib/models/unlisted.dart', 'class Unlisted { Unlisted(); final int id = 1; }\n');
+      writeManifest(const <String>[
+        'lib/models/user.dart',
+        'lib/models/legacy.dart',
+        'lib/models/gone.dart',
+      ]);
+
+      final out = StringBuffer();
+      final code = await cli(out: out, err: StringBuffer()).run(['start']);
+
+      expect(code, 0, reason: out.toString());
+      final text = out.toString();
+      expect(text, contains('Fombok will generate 1 file(s):'));
+      expect(text, contains('  lib/models/user.dart'));
+      expect(text, isNot(contains('lib/models/legacy.dart')));
+      expect(text, isNot(contains('lib/models/gone.dart')));
+      expect(
+        text,
+        isNot(contains('lib/models/unlisted.dart')),
+        reason: 'With a manifest present the watcher never scans the sources.',
+      );
+    });
+
+    test('falls back to the light scanner without a manifest', () async {
+      writeInstalledProject(classes: const <String>[]);
+      writeLibFile('lib/models/user.dart', '''
+class User {
+  User({required this.id});
+  final String id;
+}
+''');
+      writeLibFile('lib/widgets/card.dart', '''
+class CardView extends StatelessWidget {
+  const CardView({super.key});
+  final String title = '';
+}
+''');
+
+      final out = StringBuffer();
+      final code = await cli(out: out, err: StringBuffer()).run(['start']);
+
+      expect(code, 0, reason: out.toString());
+      final text = out.toString();
+      expect(text, contains('Fombok will generate 1 file(s):'));
+      expect(text, contains('  lib/models/user.dart'));
+      expect(text, isNot(contains('lib/widgets/card.dart')));
+      expect(
+        File(
+          p.join(project.path, '.dart_tool', 'fombok', 'discovered.json'),
+        ).existsSync(),
+        isFalse,
+        reason: 'The watcher only reads the manifest; the builder writes it.',
+      );
+    });
+
+    test('a manifest path with a missing classes entry stops before watch', () async {
+      writeInstalledProject(
+        classes: const <String>['lib/models/gone.dart'],
+      );
+      writeLibFile(
+        'lib/models/user.dart',
+        'class User { User(); final int id = 1; }\n',
+      );
+      writeManifest(const <String>['lib/models/user.dart']);
+
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final code = await cli(out: out, err: err).run(['start']);
+
+      expect(code, 66);
+      expect(err.toString(), contains('lib/models/gone.dart'));
+      expect(commands, isEmpty);
+    });
+  });
 }

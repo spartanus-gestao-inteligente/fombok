@@ -4,6 +4,10 @@
 /// source under `lib/`, outside the generated folder and generated files, is
 /// discovered and generated. `fombok.yaml` lists what must be excluded and the
 /// optional per file overrides.
+///
+/// This analyzer based module belongs to the builder only (decision 0083).
+/// The CLI reads the manifest written by the builder and never imports this
+/// file.
 library;
 
 import 'dart:io';
@@ -13,122 +17,50 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:path/path.dart' as p;
 
 import 'fombok_config.dart';
+import 'fombok_config_resolver.dart';
+import 'fombok_project_config.dart';
+import 'fombok_source_profile.dart';
 
-/// Which generated categories one enabled source file produces (decision
-/// 0067).
-class FombokSourceProfile {
-  const FombokSourceProfile({
-    this.hasModels = false,
-    this.hasEnums = false,
-    this.hasValidations = false,
-    this.hasApi = false,
-  });
+export 'fombok_project_config.dart';
+export 'fombok_source_profile.dart';
 
-  /// Whether the file declares a public class that receives a mapper.
-  final bool hasModels;
-
-  /// Whether the file declares a public enum that receives a codec.
-  final bool hasEnums;
-
-  /// Whether a public class carries annotated fields that receive field
-  /// descriptors.
-  final bool hasValidations;
-
-  /// Whether the file declares a public `@FombokApi` client.
-  final bool hasApi;
-
-  /// Whether no category is produced.
-  bool get isEmpty => !hasModels && !hasEnums && !hasValidations && !hasApi;
-}
-
-/// The resolved configuration of one project: the raw file plus the files that
-/// are enabled after discovery and exclusions.
-class FombokProjectConfig {
-  const FombokProjectConfig({
-    required this.config,
-    required this.enabledPaths,
-    required this.discoveredPaths,
-    required this.missingEntries,
-  });
-
-  final FombokConfig config;
-
-  /// Files that are generated, sorted, already free of exclusions and of the
-  /// generated folder.
-  final List<String> enabledPaths;
-
-  /// Eligible files found by scanning `lib/` before exclusions.
-  final List<String> discoveredPaths;
-
-  /// `classes` entries whose file does not exist and is not excluded.
-  final List<String> missingEntries;
-
-  /// Entries of `classes` that are also in `exclude`; exclude wins
-  /// (decision 0043).
-  List<String> get excludedConflicts => [
-    for (final entry in config.classes)
-      if (config.isExcluded(entry.path)) FombokConfig.normalisePath(entry.path),
-  ];
-
-  /// The entry of [path]: its `classes` override when present, otherwise the
-  /// default entry.
-  FombokClassEntry entryFor(String path) {
-    final normalised = FombokConfig.normalisePath(path);
-    return config.entryFor(normalised) ?? FombokClassEntry(path: normalised);
-  }
-}
-
-/// Discovers the models of a project and resolves the configuration.
+/// Discovers the models of a project with the analyzer.
 class FombokModelDiscovery {
   const FombokModelDiscovery._();
 
   /// Generated source suffixes that are never candidate models.
-  static const List<String> generatedFileSuffixes = <String>[
-    '.g.dart',
-    '.freezed.dart',
-    '.generated.dart',
-    '.mocks.dart',
-  ];
+  static const List<String> generatedFileSuffixes = fombokGeneratedFileSuffixes;
 
   /// Resolves [config] against the files of [projectRoot].
   static FombokProjectConfig resolve(
     Directory projectRoot,
     FombokConfig config,
   ) {
-    final discovered = discover(projectRoot, config);
-    final explicit = <String>[];
-    for (final entry in config.classes) {
-      final path = FombokConfig.normalisePath(entry.path);
-      if (!explicit.contains(path)) {
-        explicit.add(path);
-      }
-    }
-    final missing = <String>[
-      for (final path in explicit)
-        if (!config.isExcluded(path) &&
-            !_inGeneratedFolder(path, config) &&
-            !File(p.join(projectRoot.path, path)).existsSync())
-          path,
-    ];
-    final enabled = <String>{...discovered, ...explicit}.where((path) {
-      if (config.isExcluded(path) || _inGeneratedFolder(path, config)) {
-        return false;
-      }
-      if (missing.contains(path)) {
-        return false;
-      }
-      return true;
-    }).toList()..sort();
-    return FombokProjectConfig(
-      config: config,
-      enabledPaths: List<String>.unmodifiable(enabled),
-      discoveredPaths: List<String>.unmodifiable(discovered),
-      missingEntries: List<String>.unmodifiable(missing),
+    final candidates = discoverCandidates(projectRoot, config);
+    return FombokConfigResolver.resolveFromCandidates(
+      projectRoot,
+      config,
+      candidates,
     );
   }
 
-  /// Scans `lib/` of [projectRoot] and returns the eligible files, sorted.
+  /// Scans `lib/` of [projectRoot] and returns the analyzer eligible files
+  /// after the `exclude` list of [config], sorted.
   static List<String> discover(Directory projectRoot, FombokConfig config) {
+    final candidates = discoverCandidates(projectRoot, config);
+    return <String>[
+      for (final path in candidates)
+        if (!config.isExcluded(path)) path,
+    ];
+  }
+
+  /// Scans `lib/` of [projectRoot] and returns every analyzer eligible file,
+  /// sorted and before the `exclude` list of [config]. The builder records
+  /// this list in the discovery manifest (decision 0083).
+  static List<String> discoverCandidates(
+    Directory projectRoot,
+    FombokConfig config,
+  ) {
     final lib = Directory(p.join(projectRoot.path, 'lib'));
     if (!lib.existsSync()) {
       return const <String>[];
@@ -144,13 +76,10 @@ class FombokModelDiscovery {
       if (!relative.endsWith('.dart')) {
         continue;
       }
-      if (_inGeneratedFolder(relative, config)) {
+      if (fombokIsInGeneratedFolder(relative, config)) {
         continue;
       }
       if (generatedFileSuffixes.any(relative.endsWith)) {
-        continue;
-      }
-      if (config.isExcluded(relative)) {
         continue;
       }
       final String source;
@@ -329,20 +258,6 @@ class FombokModelDiscovery {
         name.endsWith('State') ||
         name.endsWith('ChangeNotifier')) {
       return true;
-    }
-    return false;
-  }
-
-  static bool _inGeneratedFolder(String path, FombokConfig config) {
-    final normalised = FombokConfig.normalisePath(path);
-    final folder = FombokConfig.normalisePath(config.generate.folder);
-    if (normalised == folder || normalised.startsWith('$folder/')) {
-      return true;
-    }
-    for (final segment in normalised.split('/')) {
-      if (segment == 'fombok_generated' || segment.endsWith('_generated')) {
-        return true;
-      }
     }
     return false;
   }
