@@ -919,72 +919,66 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets(
-      'header buttons have no state overlay and use a focus underline',
-      (tester) async {
-        final descriptor = _dateDescriptor(className: 'CalendarHeaderFocus');
-        await _pumpField(
-          tester,
-          descriptor,
-          initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
-          arrowColor: 0xFF445566,
-        );
-        await _openCalendar(tester, descriptor);
+    testWidgets('header buttons have transparent overlays and no focus mark', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarHeaderFocus');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        arrowColor: 0xFF445566,
+      );
+      await _openCalendar(tester, descriptor);
 
-        List<BoxBorder?> headerBorders(String keyValue) {
-          final boxes = tester.widgetList<DecoratedBox>(
-            find.descendant(
-              of: find.byKey(ValueKey(keyValue)),
-              matching: find.byType(DecoratedBox),
-            ),
-          );
-          return boxes
-              .map(
-                (box) => box.decoration is BoxDecoration
-                    ? (box.decoration as BoxDecoration).border
-                    : null,
-              )
-              .where((border) => border != null)
-              .toList();
-        }
+      List<BoxBorder?> headerBorders(String keyValue) {
+        final boxes = tester.widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byKey(ValueKey(keyValue)),
+            matching: find.byType(DecoratedBox),
+          ),
+        );
+        return boxes
+            .map(
+              (box) => box.decoration is BoxDecoration
+                  ? (box.decoration as BoxDecoration).border
+                  : null,
+            )
+            .where((border) => border != null)
+            .toList();
+      }
 
-        final monthInk = tester.widget<InkWell>(
-          find.byKey(const ValueKey('fombok_calendar_month')),
-        );
-        expect(
-          monthInk.overlayColor?.resolve({WidgetState.focused}),
-          Colors.transparent,
-        );
-        expect(monthInk.splashColor, Colors.transparent);
-        expect(monthInk.highlightColor, Colors.transparent);
-        expect(monthInk.hoverColor, Colors.transparent);
-        expect(monthInk.focusColor, Colors.transparent);
-        expect(_focusedKey(), 'fombok_calendar_month');
-        final monthBorders = headerBorders('fombok_calendar_month');
-        expect(monthBorders, hasLength(1));
-        final monthBorder = monthBorders.single! as Border;
-        expect(monthBorder.bottom.color, const Color(0xFF445566));
-        expect(monthBorder.bottom.width, 1.5);
-        expect(headerBorders('fombok_calendar_year'), isEmpty);
+      final monthInk = tester.widget<InkWell>(
+        find.byKey(const ValueKey('fombok_calendar_month')),
+      );
+      expect(
+        monthInk.overlayColor?.resolve({WidgetState.focused}),
+        Colors.transparent,
+      );
+      expect(
+        monthInk.overlayColor?.resolve({WidgetState.hovered}),
+        Colors.transparent,
+      );
+      expect(monthInk.splashColor, Colors.transparent);
+      expect(monthInk.highlightColor, Colors.transparent);
+      expect(monthInk.hoverColor, Colors.transparent);
+      expect(monthInk.focusColor, Colors.transparent);
+      expect(_focusedKey(), 'fombok_calendar_month');
+      expect(headerBorders('fombok_calendar_month'), isEmpty);
+      expect(headerBorders('fombok_calendar_year'), isEmpty);
 
-        await _pressTab(tester);
-        expect(_focusedKey(), 'fombok_calendar_year');
-        expect(headerBorders('fombok_calendar_month'), isEmpty);
-        final yearBorders = headerBorders('fombok_calendar_year');
-        expect(yearBorders, hasLength(1));
-        expect(
-          (yearBorders.single! as Border).bottom.color,
-          const Color(0xFF445566),
-        );
-        final yearInk = tester.widget<InkWell>(
-          find.byKey(const ValueKey('fombok_calendar_year')),
-        );
-        expect(
-          yearInk.overlayColor?.resolve({WidgetState.focused}),
-          Colors.transparent,
-        );
-      },
-    );
+      await _pressTab(tester);
+      expect(_focusedKey(), 'fombok_calendar_year');
+      expect(headerBorders('fombok_calendar_month'), isEmpty);
+      expect(headerBorders('fombok_calendar_year'), isEmpty);
+      final yearInk = tester.widget<InkWell>(
+        find.byKey(const ValueKey('fombok_calendar_year')),
+      );
+      expect(
+        yearInk.overlayColor?.resolve({WidgetState.focused}),
+        Colors.transparent,
+      );
+    });
 
     testWidgets('Escape closes only the dialog once in normal mode (W-04)', (
       tester,

@@ -389,10 +389,11 @@ arrow stops at the minimum selectable month, matching the year grid page
 bounds. The selected day, month and year are marked by the contour of the
 chosen mark style only, with no translucent fill, and the day, month and year
 cells have no focus or hover state overlay (no grey tint). The month and year
-header buttons also have no grey focus/hover state overlay: when focused they
-show a subtle underline in the arrow color. The Previous and Next arrow
-buttons have no grey focus, hover or splash overlay either, keeping the same
-tooltip, accessible name, Tab, Enter/Space and actions.
+header buttons also have no grey focus/hover state overlay and no extra focus
+indicator; the only visual selection mark is the selected-cell contour. The
+Previous and Next arrow buttons have no grey focus, hover or splash overlay
+either, keeping the same tooltip, accessible name, Tab, Enter/Space and
+actions.
 
 ## FombokTextField
 

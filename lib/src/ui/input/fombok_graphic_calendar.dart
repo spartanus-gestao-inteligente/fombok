@@ -538,41 +538,23 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     required EdgeInsets padding,
     required String text,
   }) {
-    return ListenableBuilder(
-      listenable: focusNode,
-      builder: (context, _) {
-        final focused = focusNode.hasFocus;
-        return InkWell(
-          key: key,
-          focusNode: focusNode,
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
-          overlayColor: const WidgetStatePropertyAll<Color?>(
-            Colors.transparent,
-          ),
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
-          focusColor: Colors.transparent,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: focused
-                ? BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: widget.arrowColor, width: 1.5),
-                    ),
-                  )
-                : const BoxDecoration(),
-            child: Padding(
-              padding: padding,
-              child: Text(
-                text,
-                style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-        );
-      },
+    return InkWell(
+      key: key,
+      focusNode: focusNode,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      overlayColor: const WidgetStatePropertyAll<Color?>(Colors.transparent),
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      focusColor: Colors.transparent,
+      child: Padding(
+        padding: padding,
+        child: Text(
+          text,
+          style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
+      ),
     );
   }
 
