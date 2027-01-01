@@ -1,8 +1,10 @@
 # Changelog
 
+Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at Spartanus Gestão Inteligente.
+
 ## 1.0.0
 
-### Corrections from the usertest review
+### Corrections from the reference application review
 
 - Documentation: the README documents every current feature with examples
   (annotations, model and enum mapping, `FombokTextField` parameters, graphic
@@ -10,7 +12,7 @@
   `@FombokApi` HTTP client, CLI, configuration, generated folders, privacy and
   credits), the Jackson/Spring Boot data contract, supported back-end stacks
   and audience, resource measurements for the development watcher/generator,
-  code and effort estimates (human and AI agent), and the verified platforms;
+  code and effort estimate for an experienced human Flutter developer, and the verified platforms;
   `pubspec.yaml` description and topics were updated and pending P-019 was
   closed by decision 0092.
 
@@ -76,7 +78,7 @@
   the accessible name of the input; the caller associates the visible label
   with `Semantics(label: ...)`. The phone mask normalizes a country calling
   code typed or pasted next to the mask prefix instead of duplicating it. The
-  usertest labels every input with its visible label through `LabeledField`,
+  the reference application labels every input with its visible label through `LabeledField`,
   shows the saved ViaCEP notice only in `pt-BR`, uses readable document labels
   on the locale hint line and tests the new semantics and DDI normalization.
 
@@ -126,7 +128,7 @@
   list such as `ListView` scrolls the item out of view. A local error already
   shown from a previous submit, blur or typing validation is revalidated as
   the user edits the field and disappears when the value becomes valid. The
-  usertest forms moved to a non recycled `SingleChildScrollView` with a
+  the reference application forms moved to a non recycled `SingleChildScrollView` with a
   `Column`, the date field keeps its initial value updated, icon only buttons
   and extended FABs expose their accessible labels, and widget tests cover
   scrolling to Salvar with every value preserved, local error clearing and the
@@ -195,7 +197,7 @@ features (decision 0064).
   removed, the descriptor has no label field, the widget sets no decoration
   label, and the label is entirely a normal Flutter widget chosen by the
   caller (for example a `Text` above the field). The default placeholder
-  above stays as the hint. Usertest wraps the fields with its own
+  above stays as the hint. The reference application wraps the fields with its own
   `LabeledField` Flutter widget and the example uses a `Text` above the
   field.
 

@@ -1,5 +1,7 @@
 # Architecture of Fombok
 
+Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at Spartanus Gestão Inteligente.
+
 Fombok is one package with two entrypoints and a set of vendored libraries.
 This document explains which folders are vendored, what was changed and why,
 and where the generated output lives, so a maintainer does not have to

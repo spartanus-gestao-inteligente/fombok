@@ -39,6 +39,903 @@ structure or the state management.
   discovery and overrides, generated folders, editor hiding, version floor
   and licence notices.
 
+## Requirements
+
+The effective version floor is the current Flutter stable release and later
+only. This build requires **Flutter 3.50.4** and **Dart 3.14.4** or newer. An
+older SDK stops with one readable line that names the required version and the
+version found. The floor is raised deliberately when a new Flutter stable
+becomes the reference.
+
+The package resolves on the ten stable releases before that floor, down to
+**Flutter 3.47.4** and **Dart 3.13.3**: `flutter pub get` succeeds there, and
+`fombok start -g`, `fombok start` and the generator then refuse with the same
+floor message instead of pub failing during version solving. On Flutter 3.50.4
+and later everything runs.
+
+## Quick start in three steps
+
+1. Add the package to the project:
+
+   ```sh
+   flutter pub add fombok
+   ```
+
+2. Run the installer once. It warns about `dart_mappable`, `retrofit`, `dio`
+   and their builders `dart_mappable_builder` and `retrofit_generator`, asks
+   for confirmation, removes them, replaces them with Fombok, adds
+   `build_runner`, writes `fombok.yaml` and `build.yaml` and runs the first
+   generation pass:
+
+   ```sh
+   dart run fombok start -g
+   ```
+
+3. Nothing needs to be listed: Fombok discovers every eligible model under
+   `lib/` and generates it automatically (decision 0060). `fombok.yaml` only
+   lists what must be excluded and the optional per file adjustments:
+
+   ```yaml
+   exclude:
+     - lib/legacy_thing.dart
+     - lib/widgets
+
+   classes:
+     - path: lib/features/user_model.dart
+       caseStyle: camel
+   ```
+
+Then run `dart run fombok start` to watch the project and regenerate on save.
+Control C ends the watcher; there is no stop command. The generated code lives
+in `lib/fombok_generated/` and the application imports only
+`lib/fombok_generated/fombok_registry.dart`.
+
+## The configuration file
+
+`fombok.yaml` remains the single source of truth for generation, never an
+annotation. Since decision 0060 the default is automatic discovery: Fombok
+generates every eligible model under `lib/`, outside the generated folder and
+generated files (`*.g.dart`, `*.freezed.dart`, `*.generated.dart`,
+`*.mocks.dart`), and the file only lists what to exclude and the optional per
+file adjustments. The schema is documented in the file that `fombok start -g`
+writes:
+
+```yaml
+version: 1
+exclude:
+  - lib/legacy_thing.dart
+  - lib/widgets
+classes:
+  - path: lib/features/user_model.dart
+    caseStyle: camel
+    override:
+      email: emailAddress
+    serializers: [money, date, page]
+generate:
+  folder: lib/fombok_generated
+  mix: false
+  client: true
+generated_files_visible: false
+```
+
+An eligible model is a public, concrete class with a public generative
+constructor and public fields that is not a Widget, State, ChangeNotifier,
+mixin or extension (abstract, sealed and interface classes are skipped). A
+file that declares a public enum is eligible too, including a file that holds
+only enums such as `lib/models/user_status.dart`; its codec (UPPER_SNAKE wire
+value, tolerant read and `fombokUnknown` fallback) is generated automatically
+without a `classes` entry. A file with a class and an enum together generates
+both the mapper and the enum codecs, and a private enum is skipped. A
+file with a public class marked `@FombokApi` is an API client and is generated
+too even though the interface is abstract. The HTTP client annotation is
+`@FombokApi()` (decision 0075). `exclude` accepts a `.dart` file or
+a folder path, and a folder excludes every file below it; `exclude` wins over
+`classes` and the automatic discovery, and the CLI reports the conflict
+instead of generating silently. A `classes` entry is optional and acts as per
+file override (`caseStyle`, `override`, `serializers`). A stale `path` in
+`classes` is a generation error naming the exact file. `caseStyle` applies to
+class fields and defaults to `camel`, the Jackson default; enum wire values
+stay UPPER_SNAKE unless the `override` map replaces one. `override` maps an
+enum member or a class field to its wire value. Override keys and values are
+plain text: quotes (`"` or `'`) and control characters are refused by the
+parser, and the generator escapes `\`, `'`, `$` and line breaks when emitting
+the generated key (decision 0069). `serializers` accepts the
+known Spring contracts `money`, `date` and `page`; any other name is a
+configuration error. `generate.mix` switches the chaining generator and
+`generate.client` switches the API client generator. The old `yes` key is
+still accepted for compatibility and ignored.
+
+## How it was applied in the reference application
+
+The reference application is a Flutter front consuming a Spring Boot backend
+with PostgreSQL. The library is applied across its models, API layer, forms,
+listing screens, calendar screen and validation playground. The shortcuts
+below come from the current application code, trimmed for the README and with
+user-facing strings translated to English; the messages in the annotations
+serve only as examples, the real application shows localized messages.
+
+| Fombok feature | Where it is applied | What it does there |
+| --- | --- | --- |
+| `fombok.yaml` | project root | Excludes infrastructure files, sets `lib/fombok_generated`, enables Mix and the HTTP client, hides generated files in the editor |
+| `@FombokModel` | `lib/models/` (User, UserRequest, Address, AddressRequest, CalendarDatePatch, CalendarTestFields, DocumentNumberFields, PlaygroundFields) | Generates mapper, JSON, `copyWith` and field descriptors |
+| `@FombokEnum` | `lib/models/` (UserStatus, UserRole, UserLocale, Currency, DocumentType) | Generates UPPER_SNAKE codec and open-enum `when` with `fombokUnknown` |
+| Field annotations `@NotNull`, `@Size`, `@Email` | UserRequest, Address, AddressRequest, PlaygroundFields, DocumentNumberFields | Local validation and error messages on the fields |
+| `@Phone` | User, UserRequest, PlaygroundFields | Phone mask, DDI/DDD/type rules, locale from `localeField` or fixed locale |
+| `@PostalCode` | Address, AddressRequest, PlaygroundFields | Postal code mask and country rule, locale from `localeField` or fixed locale |
+| `@Cpf`, `@Cnpj` | User, UserRequest, PlaygroundFields, DocumentNumberFields | Document mask and check digits |
+| `@Ssn`, `@Ein`, `@Dni`, `@Nie`, `@Siren`, `@Siret`, `@JpCorporateNumber`, `@CnUnifiedSocialCreditCode` | DocumentNumberFields | International document masks and rules selected by the document type dropdown |
+| `@Date` | User, UserRequest, CalendarTestFields, PlaygroundFields | Locale date mask and date rule; calendar presentation stays on the widget |
+| `@Money` | User, UserRequest, PlaygroundFields | Money mask, currency and scale, with `currency` or dynamic `currencyField` |
+| `@MessageBack` | UserRequest (email, cpf, birthDate), AddressRequest (cep) | Field shows the back-end message from `FombokServerErrors` |
+| `@FombokApi` | `lib/api/user_api.dart`, `lib/api/address_api.dart` | Generates typed clients for GET, POST, PUT, PATCH and DELETE |
+| `FombokServerErrors` | `user_form_screen.dart`, `address_form_screen.dart` | Clears and fills per-field back-end messages per model |
+| `FombokModelValues` | `user_form_screen.dart`, `address_form_screen.dart`, `calendar_test_screen.dart` | Publishes `locale`, `currency` and calendar locale at runtime |
+| `FombokTextField` | user form, address form, playground, calendar screen | Resolves descriptor by `modelKey` and `field`, masks, validates and parses |
+| Graphic calendar parameters | `calendar_test_screen.dart` | `graphicCalendar`, locale, colors, font family, database type, mark style, icon |
+| `FombokPage` and paging | `user_api.dart`, `address_api.dart`, controllers and list screens | Reads the Spring page envelope and drives the pager |
+| Value objects | models, forms, list tiles | `FombokLocalDate`, `FombokMoney`, `FombokPhoneNumber`, `FombokCpf`, `FombokPostalCodeValue`, document formatters |
+| Generated folders | `lib/fombok_generated/` | Models, enums, validations, API clients, chaining and registry |
+
+### Configuration: fombok.yaml
+
+```yaml
+version: 1
+
+exclude:
+  - lib/api/api_exception.dart
+  - lib/api/api_services.dart
+  - lib/controllers
+
+classes: []
+
+generate:
+  folder: lib/fombok_generated
+  mix: true
+  client: true
+
+generated_files_visible: false
+```
+
+The exclusion list keeps the infrastructure files out of generation; enum-only
+files are discovered automatically; `generate.client: true` generates the HTTP
+clients. At startup the application calls the generated registration:
+
+```dart
+import 'fombok_generated/fombok_registry.dart';
+
+void initializeMappers() {
+  fombokRegisterFieldDescriptors();
+  ModelsUserStatusUserStatusFombokCodec.ensureInitialized();
+  ModelsUserRoleUserRoleFombokCodec.ensureInitialized();
+  ModelsUserLocaleUserLocaleFombokCodec.ensureInitialized();
+  ModelsDocumentTypeDocumentTypeFombokCodec.ensureInitialized();
+  ModelsCurrencyCurrencyFombokCodec.ensureInitialized();
+  UserMapper.ensureInitialized();
+  UserRequestMapper.ensureInitialized();
+  AddressMapper.ensureInitialized();
+  AddressRequestMapper.ensureInitialized();
+  FieldErrorMapper.ensureInitialized();
+  ApiErrorMapper.ensureInitialized();
+  DocumentNumberFieldsMapper.ensureInitialized();
+  PlaygroundFieldsMapper.ensureInitialized();
+}
+```
+
+`main()` calls `initializeMappers()` before `runApp`, and the tests call it
+before using mappers, codecs or `FombokTextField`. The models library imports
+the generated registry once and re-exports it, so the screens never import
+generated files directly.
+
+### Models and field annotations
+
+`User` is the response model. It shows the document, phone, date and money
+rules together with open enums in nullable fields:
+
+```dart
+@FombokModel()
+class User {
+  final int? id;
+  final String name;
+
+  @Email()
+  final String email;
+
+  @Phone(localeField: 'locale')
+  final String phone;
+
+  @Cpf(optional: true)
+  final String? cpf;
+
+  @Date(localeField: 'locale')
+  final FombokLocalDate birthDate;
+
+  final FombokLocalDate? calendarDate;
+
+  @Money(currencyField: 'currency', optional: true)
+  final FombokMoney? income;
+
+  final UserLocale? locale;
+  final Currency? currency;
+  final DocumentType? documentType;
+  final String? documentNumber;
+  final UserStatus? status;
+  final UserRole? role;
+  final String? createdAt;
+  final String? updatedAt;
+  // constructor omitted
+}
+```
+
+`UserRequest` is the form and request body model. It carries the constraints,
+the localized messages and the `@MessageBack` markers:
+
+```dart
+@FombokModel()
+class UserRequest {
+  @NotNull(message: 'Name is required')
+  @Size(min: 1, max: 120, message: 'Name is too long')
+  final String name;
+
+  @NotNull(message: 'Email is required')
+  @Email(message: 'Invalid email')
+  @MessageBack()
+  final String email;
+
+  @NotNull(message: 'Phone is required')
+  @Phone(
+    localeField: 'locale',
+    ddi: true,
+    ddd: true,
+    type: FombokPhoneType.mobile,
+    message: 'Invalid phone',
+  )
+  final String phone;
+
+  @MessageBack()
+  @Cpf(optional: true, message: 'Invalid CPF')
+  final String? cpf;
+
+  @MessageBack()
+  @NotNull(message: 'Birth date is required')
+  @Date(localeField: 'locale', message: 'Invalid date')
+  final FombokLocalDate birthDate;
+
+  final UserLocale locale;
+  final Currency currency;
+  final DocumentType? documentType;
+  final String? documentNumber;
+
+  @Money(currencyField: 'currency', optional: true, message: 'Invalid amount')
+  final FombokMoney? income;
+
+  final UserStatus status;
+  final UserRole role;
+  // constructor omitted
+}
+```
+
+`AddressRequest` applies `@PostalCode` with `localeField`, `@NotNull`,
+`@Size` and `@MessageBack` on the postal code:
+
+```dart
+@FombokModel()
+class AddressRequest {
+  @MessageBack()
+  @NotNull(message: 'Postal code is required')
+  @PostalCode(localeField: 'locale', message: 'Invalid postal code')
+  final String cep;
+
+  @NotNull(message: 'Number is required')
+  @Size(min: 1, max: 20, message: 'Number is too long')
+  final String number;
+
+  final String? complement;
+  final String? street;
+  final String? neighborhood;
+  final String? city;
+  final String? state;
+  final UserLocale locale;
+  // constructor omitted
+}
+```
+
+`DocumentNumberFields` is a validation-only model whose fields cover every
+supported document type; the user form selects the field by
+`field: _documentType!.name`:
+
+```dart
+@FombokModel()
+class DocumentNumberFields {
+  @NotNull(message: 'Document number is required')
+  @Cpf(message: 'Invalid CPF')
+  final String? cpf;
+
+  @NotNull(message: 'Document number is required')
+  @Cnpj(message: 'Invalid CNPJ')
+  final String? cnpj;
+
+  @NotNull(message: 'Document number is required')
+  @Ssn(message: 'Invalid SSN')
+  final String? ssn;
+
+  @NotNull(message: 'Document number is required')
+  @Ein(message: 'Invalid EIN')
+  final String? ein;
+
+  @NotNull(message: 'Document number is required')
+  @Dni(message: 'Invalid DNI')
+  final String? dni;
+
+  @NotNull(message: 'Document number is required')
+  @Nie(message: 'Invalid NIE')
+  final String? nie;
+
+  @NotNull(message: 'Document number is required')
+  @Siren(message: 'Invalid SIREN')
+  final String? siren;
+
+  @NotNull(message: 'Document number is required')
+  @Siret(message: 'Invalid SIRET')
+  final String? siret;
+
+  @NotNull(message: 'Document number is required')
+  @JpCorporateNumber(message: 'Invalid corporate number')
+  final String? jpCorporateNumber;
+
+  @NotNull(message: 'Document number is required')
+  @CnUnifiedSocialCreditCode(message: 'Invalid unified code')
+  final String? cnUnifiedSocialCreditCode;
+  // constructor omitted
+}
+```
+
+`PlaygroundFields` exercises one fixed locale per field, email, CNPJ, CPF,
+JPY money with scale 0 and the date, phone and postal code rules of the six
+locales:
+
+```dart
+@FombokModel()
+class PlaygroundFields {
+  @Cpf(optional: true, message: 'Invalid CPF')
+  final String? cpf;
+
+  @Cnpj(message: 'Invalid CNPJ')
+  @NotNull(message: 'CNPJ is required')
+  final String? cnpj;
+
+  @Email(message: 'Invalid email')
+  @NotNull(message: 'Email is required')
+  final String? email;
+
+  @Money(currency: 'JPY', scale: 0, optional: true, message: 'Invalid amount')
+  final FombokMoney? moneyJpy;
+
+  @Phone(locale: 'pt-BR', message: 'Invalid phone')
+  @NotNull(message: 'Phone is required')
+  final String? phonePtBr;
+  // phoneEn, phoneEs, phoneFr, phoneJa, phoneZh follow the same pattern
+
+  @PostalCode(locale: 'pt-BR', message: 'Invalid postal code')
+  @NotNull(message: 'Postal code is required')
+  final String? postalPtBr;
+  // postalEn, postalEs, postalFr, postalJa, postalZh
+
+  @Date(locale: 'pt-BR', message: 'Invalid date')
+  @NotNull(message: 'Date is required')
+  final String? datePtBr;
+  // dateEn, dateEs, dateFr, dateJa, dateZh
+}
+```
+
+`CalendarTestFields` and `CalendarDatePatch` hold only date rules; the calendar
+look is passed to the widget:
+
+```dart
+@FombokModel()
+class CalendarTestFields {
+  final String locale;
+
+  @Date(localeField: 'locale', optional: true, message: 'Invalid date')
+  final FombokLocalDate? calendarDate;
+
+  @Date(locale: 'pt-BR', optional: true)
+  final FombokLocalDate? colorDefault;
+  // one field per calendar scenario: colors, locales, mark style, database
+}
+
+@FombokModel()
+class CalendarDatePatch {
+  final FombokLocalDate? calendarDate;
+  const CalendarDatePatch({this.calendarDate});
+}
+```
+
+`@Date` carries only the date rule (`locale`, `localeField`, `optional`,
+`message`). Calendar options live on `FombokTextField` (decision 0091).
+
+### Enums and tolerant decoding
+
+Five enums use `@FombokEnum` and serialize as UPPER_SNAKE. None declares
+`fombokUnknown`, so an unknown value decodes to null in the nullable model
+fields:
+
+```dart
+@FombokEnum()
+enum UserStatus { active, pendingPayment, blocked }
+
+@FombokEnum()
+enum UserRole { admin, seller, buyer }
+
+@FombokEnum()
+enum UserLocale { ptBr, en, es, fr, ja, zh }
+
+@FombokEnum()
+enum Currency { brl, usd, eur, jpy, cny }
+
+@FombokEnum()
+enum DocumentType {
+  cpf, cnpj, ssn, ein, dni, nie, siren, siret,
+  jpCorporateNumber, cnUnifiedSocialCreditCode,
+}
+```
+
+The generated open-enum `when` is used in `lib/models/labels.dart`; the
+`fombokUnknown` branch handles a raw value the backend sent and the app does
+not know:
+
+```dart
+extension UserStatusLabel on UserStatus? {
+  String get label => when(
+    active: () => 'Active',
+    pendingPayment: () => 'Pending payment',
+    blocked: () => 'Blocked',
+    fombokUnknown: (_) => 'Unknown',
+  );
+}
+```
+
+### Value objects in models, forms and lists
+
+The application uses Fombok value objects for display and parsing:
+
+```dart
+// User: formatted phone and CPF for display
+String get formattedPhone =>
+    FombokPhoneNumber.tryParse(
+      phone,
+      locale: locale?.fombokLocale ?? FombokLocale.ptBr,
+    )?.national ??
+    phone;
+
+String? get formattedCpf =>
+    cpf == null ? null : (FombokCpf.tryParse(cpf!)?.formatted ?? cpf);
+
+// Address: postal code mask and rule of the address locale
+FombokLocale get _fombokLocale => locale?.fombokLocale ?? FombokLocale.ptBr;
+String get formattedCep => FombokPostalCodeValue.format(cep, _fombokLocale);
+bool get hasValidCep => FombokPostalCodeValue.isValid(cep, _fombokLocale);
+
+// User form: parsed date and parsed money
+final local = parsed == null ? null : FombokLocalDate.parse(parsed);
+final wire = FombokMoneyRule.parse(
+  _incomeText,
+  currency: _currency.code,
+  scale: _currency.scale,
+);
+final money = wire == null ? null : FombokMoney.parse(wire, currency: _currency.code);
+
+// User list tile: date and money output formats
+final birth = FombokDateRule.formatOutput(
+  user.birthDate,
+  pattern: user.locale?.datePattern ?? 'dd/MM/yyyy',
+);
+final income = FombokMoneyRule.formatOutput(
+  user.income,
+  currency: user.currency?.code ?? 'BRL',
+  scale: user.currency?.scale ?? 2,
+);
+```
+
+Document formatters in `labels.dart` switch on `DocumentType` and call
+`FombokCpf.format`, `FombokCnpj.format`, `FombokSsn.format`, `FombokEin.format`,
+`FombokDni.format`, `FombokNie.format`, `FombokSiren.format`,
+`FombokSiret.format`, `FombokJpCorporateNumber.format` and
+`FombokCnUnifiedSocialCreditCode.format`.
+
+### API contracts with @FombokApi
+
+The user API shows `@GET`, `@POST`, `@PUT`, `@PATCH`, `@DELETE`, `@Path`,
+`@Body`, `@Query` and `FombokPage`:
+
+```dart
+@FombokApi()
+abstract class UserApi {
+  @GET('/users')
+  Future<FombokPage<User>> listUsers({
+    @Query('page') required int page,
+    @Query('size') required int size,
+    @Query('sort') required String sort,
+  });
+
+  @GET('/users/{id}')
+  Future<User> getUser(@Path('id') int id);
+
+  @POST('/users')
+  Future<User> createUser(@Body() UserRequest body);
+
+  @PUT('/users/{id}')
+  Future<User> updateUser(@Path('id') int id, @Body() UserRequest body);
+
+  @PATCH('/users/{id}')
+  Future<User> patchUser(@Path('id') int id, @Body() CalendarDatePatch body);
+
+  @DELETE('/users/{id}')
+  Future<void> deleteUser(@Path('id') int id);
+}
+```
+
+The address API adds nested paths and a path parameter on every method:
+
+```dart
+@FombokApi()
+abstract class AddressApi {
+  @GET('/users/{userId}/addresses')
+  Future<FombokPage<Address>> listAddresses(
+    @Path('userId') int userId, {
+    @Query('page') required int page,
+    @Query('size') required int size,
+    @Query('sort') required String sort,
+  });
+
+  @GET('/users/{userId}/addresses/{id}')
+  Future<Address> getAddress(@Path('userId') int userId, @Path('id') int id);
+
+  @POST('/users/{userId}/addresses')
+  Future<Address> createAddress(
+    @Path('userId') int userId,
+    @Body() AddressRequest body,
+  );
+
+  @PUT('/users/{userId}/addresses/{id}')
+  Future<Address> updateAddress(
+    @Path('userId') int userId,
+    @Path('id') int id,
+    @Body() AddressRequest body,
+  );
+
+  @DELETE('/users/{userId}/addresses/{id}')
+  Future<void> deleteAddress(@Path('userId') int userId, @Path('id') int id);
+}
+```
+
+`ApiServices` constructs the generated clients with the configured base URL;
+each client creates its own internal HTTP client and Dio is not exported:
+
+```dart
+factory ApiServices.create({String? baseUrl}) {
+  final url = ApiConfig.normalizeBaseUrl(baseUrl ?? ApiConfig.baseUrl);
+  return ApiServices(
+    users: UserApiFombokClient(baseUrl: url),
+    addresses: AddressApiFombokClient(baseUrl: url),
+  );
+}
+```
+
+The base URL is read from `--dart-define=API_BASE_URL` with
+`http://localhost:8085/api/v1` as the default. HTTP failures surface as the
+error shape thrown by the generated client; `ApiException.from` reads the
+back-end envelope `{code, message, errors: [{field, message}], correlationId}`
+structurally and exposes `errorsByField` for the forms.
+
+### FombokTextField in the forms
+
+The forms use these widget parameters:
+
+| Parameter | Use in the reference application |
+| --- | --- |
+| `key` | Stable test keys and form field identity |
+| `modelKey` | `UserRequest`, `AddressRequest`, `DocumentNumberFields`, `PlaygroundFields`, `CalendarTestFields` |
+| `field` | Field name in the model; `DocumentNumberFields` uses the document type name |
+| `initialValue` | Existing record value on edit, or prepared date and money objects |
+| `enabled` | Locks the address fields when the record is saved |
+| `onChanged` | Clears the local server error and updates parsed date, money or locale state |
+| `onSaved` | Collects the masked text when the form validates and saves |
+| `validateKey` | `FombokValidateKey.typing` in the validation playground |
+| `graphicCalendar` and calendar parameters | Calendar screen, listed in the next subsection |
+
+The visible label sits outside the widget in `LabeledField`; `FombokTextField`
+has no label parameter and draws the locale-aware placeholder supplied by the
+descriptor. A standard field in the user form:
+
+```dart
+FombokTextField(
+  key: _emailKey,
+  modelKey: 'UserRequest',
+  field: 'email',
+  initialValue: user?.email,
+  onChanged: (_) => _clearFieldError('email'),
+  onSaved: (value) => _email = value ?? '',
+)
+```
+
+The date field parses the masked text through `FombokFieldValue.parsed`:
+
+```dart
+FombokTextField(
+  key: _birthDateKey,
+  modelKey: 'UserRequest',
+  field: 'birthDate',
+  initialValue: _dateInitial,
+  onChanged: (value) {
+    final parsed = value.parsed;
+    final local = parsed == null ? null : FombokLocalDate.parse(parsed);
+    _birthDate = local;
+    _dateInitial = local;
+    _clearFieldError('birthDate');
+  },
+)
+```
+
+The money field updates from the parsed amount and applies the selected
+currency:
+
+```dart
+FombokTextField(
+  key: const ValueKey('user_form_income'),
+  modelKey: 'UserRequest',
+  field: 'income',
+  initialValue: user?.income,
+  onChanged: (value) {
+    _incomeText = value.text;
+    final parsed = value.parsed;
+    _income = parsed == null
+        ? null
+        : FombokMoney.parse(parsed, currency: _currency.code);
+    _clearFieldError('income');
+  },
+)
+```
+
+The document number field switches descriptor by the selected document type:
+
+```dart
+FombokTextField(
+  key: ValueKey('user_form_document_number_${_documentType!.name}'),
+  modelKey: 'DocumentNumberFields',
+  field: _documentType!.name,
+  initialValue: user?.documentType == _documentType
+      ? user?.documentNumber
+      : null,
+  onChanged: (_) => _clearFieldError('documentNumber'),
+  onSaved: (value) => _documentNumber = value ?? '',
+)
+```
+
+The address form locks fields after save (`enabled: !_saved`) and validates
+the postal code with the address locale:
+
+```dart
+FombokTextField(
+  key: _cepKey,
+  modelKey: 'AddressRequest',
+  field: 'cep',
+  enabled: !_saved,
+  initialValue: _savedAddress?.cep ?? widget.address?.cep,
+  onChanged: (_) => _clearFieldError('cep'),
+  onSaved: (value) => _cep = value ?? '',
+)
+```
+
+The validation playground triggers validation while typing:
+
+```dart
+FombokTextField(
+  key: key,
+  modelKey: 'PlaygroundFields',
+  field: field,
+  validateKey: FombokValidateKey.typing,
+)
+```
+
+The form saves with `_formKey.currentState!.validate()`, then `save()` runs the
+`onSaved` callbacks, and the form builds `UserRequest` or `AddressRequest`
+from those values. Editing fills `initialValue` from the loaded record;
+optional fields send null when empty.
+
+### Dynamic locale and currency with FombokModelValues
+
+The forms publish the runtime values used by `localeField` and
+`currencyField`:
+
+```dart
+void _publishModelValues() {
+  FombokModelValues.set('UserRequest', 'locale', _locale.code);
+  FombokModelValues.set('UserRequest', 'currency', _currency.code);
+}
+
+FombokModelValues.set('AddressRequest', 'locale', _locale.code);
+FombokModelValues.set('CalendarTestFields', 'locale', value);
+```
+
+`FombokModelValues.clearModel('UserRequest')` runs in `dispose`, and the same
+pattern is used for `AddressRequest` and `CalendarTestFields`. When the user
+changes the locale or currency dropdown, the form updates the state and calls
+`FombokModelValues.set` again; the generated descriptors of the phone, postal
+code, date and money fields resolve the new value and the widgets rebuild
+their mask, rule and placeholder.
+
+### Calendar screen and graphic calendar parameters
+
+The primary calendar field lives in the reference user record as
+`calendarDate` and is saved with `PATCH` through `CalendarDatePatch`:
+
+```dart
+Future<void> _save({bool clear = false}) async {
+  final updated = await widget.api.users.patchUser(
+    widget.userId,
+    CalendarDatePatch(calendarDate: clear ? null : _calendarDate),
+  );
+  setState(() {
+    _calendarDate = updated.calendarDate;
+    _initialValue = updated.calendarDate;
+    _fieldGeneration++;
+  });
+}
+```
+
+Every scenario field passes its calendar configuration on the widget, never on
+the `@Date` annotation:
+
+```dart
+FombokTextField(
+  key: ValueKey('calendar_field_${scenario.field}'),
+  modelKey: 'CalendarTestFields',
+  field: scenario.field,
+  initialValue: initialValue,
+  graphicCalendar: true,
+  calendarLocale: scenario.calendarLocale,
+  calendarBackgroundColor: scenario.backgroundColor,
+  calendarArrowColor: scenario.arrowColor,
+  calendarFontColor: scenario.fontColor,
+  calendarFontFamily: scenario.fontFamily,
+  calendarMarkStyle: scenario.markStyle,
+  databaseType: scenario.databaseType,
+  calendarIcon: scenario.calendarIcon,
+  calendarIconColor: scenario.calendarIconColor,
+)
+```
+
+The scenarios in `CalendarTestScreen` cover the default palette, individual
+and combined colors, all six calendar locales plus `zh-chinese` and
+`zh-lunar`, the `ring`, `double`, `bold` and `sharp` mark styles, the
+`dart`, `postgres`, `mysql`, `mariadb`, `sqlserver` and `oracle` database
+types, the internal icon, the icon colors and the external icon case. The
+primary field drops the locale through `FombokModelValues` and reads the
+selected date from `FombokFieldValue.parsed` into `FombokLocalDate.parse`.
+
+### Back-end validation messages per field
+
+`FombokServerErrors` clears and fills the back-end message channel of a
+model. The form clears it on start, before sending and on dispose, and fills
+it from `errorsByField` when the save fails:
+
+```dart
+FombokServerErrors.clearModel('UserRequest');
+final error = await _controller.saveUser(
+  id: widget.user?.id,
+  request: request,
+);
+if (error == null) {
+  Navigator.of(context).pop<int>(_controller.lastSavedUserId ?? widget.user?.id);
+  return;
+}
+FombokServerErrors.setFrom('UserRequest', error.errorsByField);
+```
+
+The address form remaps the ViaCEP lookup field messages to `cep` before
+calling `FombokServerErrors.setFrom('AddressRequest', raw)`. On the model
+side, `@MessageBack()` marks the fields that render the back-end text: email,
+CPF and birth date in `UserRequest`, postal code in `AddressRequest`. A field
+shows the back-end message under the field and clears it when the user edits
+the value. Local validation runs first and stops an invalid form before the
+request leaves the app.
+
+### Paginated listing with FombokPage
+
+`UserApi.listUsers` and `AddressApi.listAddresses` return `FombokPage<T>`.
+Each controller converts the page into the app `PagedResult`:
+
+```dart
+class UserController extends PagedController<User> {
+  UserController(this._api, {super.pageSize});
+
+  final UserApi _api;
+  static const String _sort = 'name,asc';
+
+  @override
+  Future<PagedResult<User>> fetchPage(int page, int size) async {
+    final pageResult = await _api.listUsers(
+      page: page,
+      size: size,
+      sort: _sort,
+    );
+    return PagedResult<User>(
+      content: pageResult.content,
+      totalElements: pageResult.totalElements,
+      totalPages: pageResult.totalPages,
+      number: pageResult.number,
+      size: pageResult.size,
+    );
+  }
+}
+```
+
+`PagedController.load` keeps the zero-based page, total elements and total
+pages; when a deletion leaves the current page empty it steps back one page
+so the screen never shows an empty page while records exist. `nextPage` and
+`previousPage` guard against boundaries and loading. The list screens wrap the
+content in `ListenableBuilder` and place the pager in `bottomNavigationBar`:
+
+```dart
+bottomNavigationBar: hasItems
+    ? PaginationBar(
+        page: _controller.page,
+        pageCount: _controller.pageCount,
+        totalElements: _controller.totalElements,
+        enabled: !_controller.isLoading,
+        onPrevious: _controller.previousPage,
+        onNext: _controller.nextPage,
+      )
+    : null,
+```
+
+After a save, `loadPageOfUser` or `loadPageOfAddress` scans the pages from the
+first and leaves the list on the page where the saved record appears. A
+delete reloads the current page. `UserController.saveUser` sends `POST` for a
+new record and `PUT` for an existing one; `AddressController.saveAddress`
+does the same with the nested address routes and reloads the current page.
+
+### Generated folders in the reference application
+
+```
+lib/fombok_generated/
+  api/
+    api__address_api.generated.dart
+    api__user_api.generated.dart
+  enums/
+    models__currency.generated.dart
+    models__document_type.generated.dart
+    models__user_locale.generated.dart
+    models__user_role.generated.dart
+    models__user_status.generated.dart
+  models/
+    models__address.generated.dart
+    models__address_request.generated.dart
+    models__api_error.generated.dart
+    models__calendar_date_patch.generated.dart
+    models__calendar_test_fields.generated.dart
+    models__document_number_fields.generated.dart
+    models__page_result.generated.dart
+    models__playground_fields.generated.dart
+    models__user.generated.dart
+    models__user_request.generated.dart
+  validations/
+    models__address.generated.dart
+    models__address_request.generated.dart
+    models__calendar_test_fields.generated.dart
+    models__document_number_fields.generated.dart
+    models__playground_fields.generated.dart
+    models__user.generated.dart
+    models__user_request.generated.dart
+  fombok_chaining.dart
+  fombok_registry.dart
+```
+
+`fombok_registry.dart` imports and re-exports the generated libraries and
+exposes `fombokRegisterFieldDescriptors()`. The application imports the
+registry once, never the individual generated files, and never edits generated
+code by hand; every save on `dart run fombok start` recreates it.
+
 ## Data contract and scope
 
 ### Jackson and Spring Boot data format
@@ -130,56 +1027,7 @@ API who wants less boilerplate, less handwritten code and a client that
 respects the back-end contract. The short positioning is Lombok plus Jackson
 for the Flutter side.
 
-## Requirements
-
-The effective version floor is the current Flutter stable release and later
-only. This build requires **Flutter 3.50.4** and **Dart 3.14.4** or newer. An
-older SDK stops with one readable line that names the required version and the
-version found. The floor is raised deliberately when a new Flutter stable
-becomes the reference.
-
-The package resolves on the ten stable releases before that floor, down to
-**Flutter 3.47.4** and **Dart 3.13.3**: `flutter pub get` succeeds there, and
-`fombok start -g`, `fombok start` and the generator then refuse with the same
-floor message instead of pub failing during version solving. On Flutter 3.50.4
-and later everything runs.
-
-## Quick start in three steps
-
-1. Add the package to the project:
-
-   ```sh
-   flutter pub add fombok
-   ```
-
-2. Run the installer once. It warns about `dart_mappable`, `retrofit`, `dio`
-   and their builders `dart_mappable_builder` and `retrofit_generator`, asks
-   for confirmation, removes them, replaces them with Fombok, adds
-   `build_runner`, writes `fombok.yaml` and `build.yaml` and runs the first
-   generation pass:
-
-   ```sh
-   dart run fombok start -g
-   ```
-
-3. Nothing needs to be listed: Fombok discovers every eligible model under
-   `lib/` and generates it automatically (decision 0060). `fombok.yaml` only
-   lists what must be excluded and the optional per file adjustments:
-
-   ```yaml
-   exclude:
-     - lib/legacy_thing.dart
-     - lib/widgets
-
-   classes:
-     - path: lib/features/user_model.dart
-       caseStyle: camel
-   ```
-
-Then run `dart run fombok start` to watch the project and regenerate on save.
-Control C ends the watcher; there is no stop command. The generated code lives
-in `lib/fombok_generated/` and the application imports only
-`lib/fombok_generated/fombok_registry.dart`.
+## CLI and watcher reference
 
 ### Watcher output
 
@@ -249,61 +1097,6 @@ There is no stop command: Control C stops the watcher and its child process.
 Exit codes are 0 on success, 64 on a bad command or option, 65 on a
 configuration error, 66 on a missing project file and 70 on the version
 floor; external tool failures propagate their own exit code.
-
-## The configuration file
-
-`fombok.yaml` remains the single source of truth for generation, never an
-annotation. Since decision 0060 the default is automatic discovery: Fombok
-generates every eligible model under `lib/`, outside the generated folder and
-generated files (`*.g.dart`, `*.freezed.dart`, `*.generated.dart`,
-`*.mocks.dart`), and the file only lists what to exclude and the optional per
-file adjustments. The schema is documented in the file that `fombok start -g`
-writes:
-
-```yaml
-version: 1
-exclude:
-  - lib/legacy_thing.dart
-  - lib/widgets
-classes:
-  - path: lib/features/user_model.dart
-    caseStyle: camel
-    override:
-      email: emailAddress
-    serializers: [money, date, page]
-generate:
-  folder: lib/fombok_generated
-  mix: false
-  client: true
-generated_files_visible: false
-```
-
-An eligible model is a public, concrete class with a public generative
-constructor and public fields that is not a Widget, State, ChangeNotifier,
-mixin or extension (abstract, sealed and interface classes are skipped). A
-file that declares a public enum is eligible too, including a file that holds
-only enums such as `lib/models/user_status.dart`; its codec (UPPER_SNAKE wire
-value, tolerant read and `fombokUnknown` fallback) is generated automatically
-without a `classes` entry. A file with a class and an enum together generates
-both the mapper and the enum codecs, and a private enum is skipped. A
-file with a public class marked `@FombokApi` is an API client and is generated
-too even though the interface is abstract. The HTTP client annotation is
-`@FombokApi()` (decision 0075). `exclude` accepts a `.dart` file or
-a folder path, and a folder excludes every file below it; `exclude` wins over
-`classes` and the automatic discovery, and the CLI reports the conflict
-instead of generating silently. A `classes` entry is optional and acts as per
-file override (`caseStyle`, `override`, `serializers`). A stale `path` in
-`classes` is a generation error naming the exact file. `caseStyle` applies to
-class fields and defaults to `camel`, the Jackson default; enum wire values
-stay UPPER_SNAKE unless the `override` map replaces one. `override` maps an
-enum member or a class field to its wire value. Override keys and values are
-plain text: quotes (`"` or `'`) and control characters are refused by the
-parser, and the generator escapes `\`, `'`, `$` and line breaks when emitting
-the generated key (decision 0069). `serializers` accepts the
-known Spring contracts `money`, `date` and `page`; any other name is a
-configuration error. `generate.mix` switches the chaining generator and
-`generate.client` switches the API client generator. The old `yes` key is
-still accepted for compatibility and ignored.
 
 ## Annotations, two families
 
@@ -1588,23 +2381,23 @@ application (a Spring Boot backend with PostgreSQL and a Flutter app consuming
 the API), running the `dart run fombok start` watcher with the wrapper that
 reads the discovery manifest and runs one single-shot
 `dart run build_runner build` per save (decisions 0083 and 0084). Machines:
-Linux host with 8 cores and 31.4 GB RAM; macOS VM `lab005` with 8 vCPU and
-16 GiB RAM without Metal; Windows 11 VM with 4 vCPU and 8 GB RAM.
+Linux with 8 cores and 31.4 GB RAM; macOS with 8 vCPU and
+16 GiB RAM; Windows 11 with 4 vCPU and 8 GB RAM.
 
 **Important:** the `build_runner` numbers are a transient peak during the
 build, not resident memory. On Windows the wrapper appears as two Dart
-processes (`dart.exe` 47.6 MB + `dartvm.exe` 59.8 MB = ~107.4 MB), against
+processes (`dart.exe` 47.6 MB + the second Dart process 59.8 MB = ~107.4 MB), against
 about 48 to 50 MB on Linux and macOS.
 
-| Metric (development tooling, test application) | Linux host | macOS VM | Windows 11 VM |
+| Metric (development tooling, test application) | Linux | macOS | Windows 11 |
 | --- | --- | --- | --- |
-| Wrapper RSS at rest | ~49.7 MB (peak 50-60 MB) | ~48.0 MB (peak 49.8-60.4 MB) | ~107.4 MB (2 processes: `dart.exe` 47.6 + `dartvm.exe` 59.8 MB; peak 109.3 MB) |
+| Wrapper RSS at rest | ~49.7 MB (peak 50-60 MB) | ~48.0 MB (peak 49.8-60.4 MB) | ~107.4 MB (2 processes: `dart.exe` 47.6 + second Dart process 59.8 MB; peak 109.3 MB) |
 | `build_runner` RSS during a save | 241-268 MB (initial peak 269 MB) | 249-272 MB (initial peak 218 MB) | 312-326 MB |
 | Total watcher at rest / peak during save | 49.7 / 295-320 MB | 48 / 299-332 MB | 107.4 / 421-435 MB |
 | CPU at rest | 0.60% | 1.17% | 1.56% |
 | Time per save | 1.5-2.1 s (average 1.9 s) | 3.06-3.70 s (average 3.5 s) | 2.87-4.30 s (average 3.5 s) |
 | CPU time per save | ~1.33-1.35 CPU-s (85-89% of one core) | 2.5-2.85 CPU-s (76-82% of one core) | 2.58-3.53 CPU-s (73.5-96.6% of one core) |
-| First generation (existing cache) | 2.69 s | 4.09 s | 40.93 s (first read in the VM; warm cache returns to a few seconds) |
+| First generation (existing cache) | 2.69 s | 4.09 s | 40.93 s (first read on this machine; warm cache returns to a few seconds) |
 | Test application project size on disk | 2.6 GB | 708 MB | 254 MB |
 | `lib/fombok_generated` size | 208 KB | 188 KB | 146 KB |
 | `.dart_tool/build` size | 17 MB | 18 MB | 16.9 MB |
@@ -1616,7 +2409,7 @@ Why these numbers look this way: the watcher wrapper fell from ~137 MB to
 longer loads the analyzer. `build_runner` is single-shot per save, so its
 memory is a transient peak, not a resident cost. Windows shows the highest
 values because of the working set and DLLs of the two processes, a new process
-per save, antivirus scanning the VM and the smaller 4 vCPU / 8 GB VM.
+per save, antivirus scanning files and the smaller 4 vCPU / 8 GB Windows machine.
 
 ### Code and effort estimate
 
@@ -1635,7 +2428,6 @@ Fombok reduces handwritten code by about 40-50%.
 | Effort estimate (test application, same feature parity) | With Fombok | Without Fombok | Estimated saving |
 | --- | --- | --- | --- |
 | Experienced human Flutter developer | 40-70 hours | 90-150 hours | 50-80 hours (~40-55%) |
-| AI agent | not timed | not timed | 8-15 hours (~30-50%) |
 
 The human estimate is an estimate, not a timed measurement: an experienced
 Flutter developer would build the test application with Fombok in about 40 to
@@ -1643,10 +2435,8 @@ Flutter developer would build the test application with Fombok in about 40 to
 formats, dates, money, phone and documents, per-field back-end errors,
 tolerant enums and the HTTP client) in about 90 to 150 hours. The estimated
 saving is 50 to 80 hours, about 40 to 55% of manual effort, and grows in
-systems with more models and screens. The AI-agent estimate is also an
-estimate, not a timed measurement: 8 to 15 hours saved (about 30-50%) for an
-application of this size. The assumptions are parity of features and
-behavior, and that Fombok concentrates in the runtime and generator the
+systems with more models and screens. The assumptions are parity of features
+and behavior, and that Fombok concentrates in the runtime and generator the
 validation, masks, locales, dates, money, documents, tolerant enums,
 `FombokPage` and back-end messages per field. The library has about 19,858 own
 lines (handwritten code plus the generated chaining) and 53,693 vendored
@@ -1662,12 +2452,12 @@ imports, so the web build compiles with no IO code in the bundle.
 
 | Platform | Verified scope | Status |
 | --- | --- | --- |
-| Android | Screen, calendar and generation on the `Pixel_10_Pro_-_MCP_Mobile` AVD | Verified |
+| Android | Screen, calendar and generation on Android | Verified |
 | iOS | Flutter and Dart runtime and widgets, no native code | Verified |
 | Web | Screen, calendar and generation in Chrome | Verified |
-| Windows | Generation in Windows Terminal, screen through the web build in Edge, and resource measurement on the Windows 11 VM | Verified |
-| macOS | Generation and resource measurement; Flutter and Dart runtime on the macOS VM | Verified |
-| Linux | Screen, calendar, generation and resource measurement on the Linux desktop host | Verified |
+| Windows | Generation in Windows Terminal, screen through the web build in Edge, and resource measurement on the Windows 11 | Verified |
+| macOS | Generation and resource measurement; Flutter and Dart runtime on the macOS | Verified |
+| Linux | Screen, calendar, generation and resource measurement on Linux desktop | Verified |
 
 ## Complete library: corrections and maintenance only
 
@@ -1731,6 +2521,17 @@ What it does today:
   and Android Studio.
 - Effective Flutter and Dart version floor enforced at runtime, with
   resolution on the ten stable releases before the floor.
+
+## Support
+
+For support, contact fombok@spartanus.com.br to open a ticket, request support
+or send questions. Maintenance is provided by Spartanus Gestão Inteligente.
+New versions and updates will be released.
+
+## Author
+
+Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at
+Spartanus Gestão Inteligente.
 
 ## Credits
 
