@@ -18,7 +18,7 @@ import 'package:fombok/src/annotations/fombok_constraints.dart' as constraints;
 import 'package:fombok/src/annotations/fombok_message_back.dart';
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
 import 'package:fombok/src/annotations/fombok_model.dart';
-import 'package:fombok/src/date/fombok_calendar_arrow_style.dart';
+import 'package:fombok/src/date/fombok_calendar_mark_style.dart';
 import 'package:fombok/src/date/fombok_database_type.dart';
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
 import 'package:fombok/src/field/fombok_placeholders.dart';
@@ -438,24 +438,24 @@ class FombokFieldDescriptorGenerator {
     int? calendarArrowColor;
     int? calendarFontColor;
     String? calendarFontFamily;
-    String? calendarArrowStyle;
+    String? calendarMarkStyle;
     String? databaseType;
     if (kind == 'date') {
-      final rawCalendarArrowStyle = binding
-          ?.getField('calendarArrowStyle')
+      final rawCalendarMarkStyle = binding
+          ?.getField('calendarMarkStyle')
           ?.toStringValue();
-      if (rawCalendarArrowStyle != null) {
-        final parsedStyle = FombokCalendarArrowStyle.tryParse(
-          rawCalendarArrowStyle,
+      if (rawCalendarMarkStyle != null) {
+        final parsedStyle = FombokCalendarMarkStyle.tryParse(
+          rawCalendarMarkStyle,
         );
         if (parsedStyle == null) {
           throw FombokGenerationException(
             '$sourcePath: @Date on $className.$fieldName has '
-            'calendarArrowStyle "$rawCalendarArrowStyle". Use double '
-            '(default), chevronBold, triangle or circled (decision 0088).',
+            'calendarMarkStyle "$rawCalendarMarkStyle". Use ring (default), '
+            'double, bold or sharp (decision 0089).',
           );
         }
-        calendarArrowStyle = parsedStyle.wireName;
+        calendarMarkStyle = parsedStyle.wireName;
       }
       final rawCalendarFontFamily = binding
           ?.getField('calendarFontFamily')
@@ -673,9 +673,9 @@ class FombokFieldDescriptorGenerator {
           "  calendarFontFamily: '${_dartString(calendarFontFamily)}',\n",
         );
       }
-      if (calendarArrowStyle != null) {
+      if (calendarMarkStyle != null) {
         buffer.write(
-          "  calendarArrowStyle: '${_dartString(calendarArrowStyle)}',\n",
+          "  calendarMarkStyle: '${_dartString(calendarMarkStyle)}',\n",
         );
       }
       if (databaseType != null) {

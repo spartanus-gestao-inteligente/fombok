@@ -127,7 +127,7 @@ class _FombokDatePickerDialog extends StatelessWidget {
           arrowColor: arrowColor,
           fontColor: fontColor,
           fontFamily: descriptor.calendarFontFamily,
-          arrowStyle: descriptor.resolvedArrowStyle,
+          markStyle: descriptor.resolvedMarkStyle,
           showClear: descriptor.optional,
           onSelected: (date) =>
               Navigator.of(dialogContext)
@@ -165,7 +165,7 @@ class _FombokGraphicCalendar extends StatefulWidget {
     required this.arrowColor,
     required this.fontColor,
     required this.onSelected,
-    this.arrowStyle = FombokCalendarArrowStyle.defaultStyle,
+    this.markStyle = FombokCalendarMarkStyle.defaultStyle,
     this.fontFamily,
     this.onClear,
     this.initialDate,
@@ -178,7 +178,7 @@ class _FombokGraphicCalendar extends StatefulWidget {
   final Color arrowColor;
   final Color fontColor;
   final String? fontFamily;
-  final FombokCalendarArrowStyle arrowStyle;
+  final FombokCalendarMarkStyle markStyle;
   final ValueChanged<FombokLocalDate> onSelected;
   final VoidCallback? onClear;
   final FombokLocalDate? initialDate;
@@ -222,11 +222,29 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     }
     _yearPageStart = _clampedPageStart(_viewYear);
     HardwareKeyboard.instance.addHandler(_handleHardwareKey);
+    FocusManager.instance.addEarlyKeyEventHandler(_handleEarlyKey);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _monthHeaderFocus.requestFocus();
       }
     });
+  }
+
+  bool _closing = false;
+
+  /// Closes the dialog once even when Escape arrives through the global
+  /// keyboard handler and the focus system would also route it to the
+  /// default DismissIntent (W-03 and W-04).
+  void _closeWithEscape() {
+    if (_closing || !mounted) {
+      return;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return;
+    }
+    _closing = true;
+    Navigator.of(context).pop();
   }
 
   /// Closes the calendar on Escape through the global keyboard handlers, so
@@ -237,19 +255,42 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
         event.logicalKey != LogicalKeyboardKey.escape) {
       return false;
     }
-    if (!mounted) {
+    if (!mounted || _closing) {
       return false;
     }
     final route = ModalRoute.of(context);
     if (route != null && !route.isCurrent) {
       return false;
     }
-    Navigator.of(context).pop();
+    _closeWithEscape();
     return true;
+  }
+
+  /// Early focus handler that consumes Escape before the focus tree, so the
+  /// default DismissIntent cannot pop the route below after the dialog closed
+  /// (W-04).
+  KeyEventResult _handleEarlyKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    if (_closing) {
+      return KeyEventResult.handled;
+    }
+    if (!mounted) {
+      return KeyEventResult.ignored;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return KeyEventResult.ignored;
+    }
+    _closeWithEscape();
+    return KeyEventResult.handled;
   }
 
   @override
   void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKey);
     HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     _monthHeaderFocus.dispose();
     _yearHeaderFocus.dispose();
@@ -430,7 +471,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     required VoidCallback? onPressed,
   }) {
     final keyValue = (key as ValueKey<String>).value;
-    final style = widget.arrowStyle;
+    final style = widget.markStyle;
     return IconButton(
       key: key,
       tooltip: label,
@@ -576,27 +617,38 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     final semantics = lunar == null
         ? _symbols.formatFullDate(year, month, day)
         : '${_symbols.formatFullDate(year, month, day)}, 农历 ${lunar.fullLabel}';
-    final cell = Container(
-      alignment: Alignment.center,
-      decoration: selected
-          ? BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: widget.arrowColor, width: 1.5),
-            )
-          : null,
-      child: lunar == null
-          ? Text('$day', style: _textStyle(fontSize: 14, color: color))
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('$day', style: _textStyle(fontSize: 12, color: color)),
-                Text(
-                  lunar.cellLabel,
-                  style: _textStyle(fontSize: 8, color: color),
-                ),
-              ],
+    final content = lunar == null
+        ? Text('$day', style: _textStyle(fontSize: 14, color: color))
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$day', style: _textStyle(fontSize: 12, color: color)),
+              Text(
+                lunar.cellLabel,
+                style: _textStyle(fontSize: 8, color: color),
+              ),
+            ],
+          );
+    final cell = selected
+        ? Center(
+            child: CustomPaint(
+              key: ValueKey(
+                'fombok_calendar_day_mark_${widget.markStyle.wireName}_${_fombokIsoKey(year, month, day)}',
+              ),
+              size: const Size.square(36),
+              painter: _FombokSelectionMarkPainter(
+                style: widget.markStyle,
+                color: widget.arrowColor,
+                day: true,
+              ),
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Center(child: content),
+              ),
             ),
-    );
+          )
+        : Center(child: content);
     return Semantics(
       button: true,
       enabled: selectable,
@@ -607,7 +659,69 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
         canRequestFocus: selectable,
         onTap: selectable ? () => _selectDay(year, month, day) : null,
         borderRadius: BorderRadius.circular(20),
+        overlayColor: const WidgetStatePropertyAll<Color?>(Colors.transparent),
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
         child: ExcludeSemantics(child: cell),
+      ),
+    );
+  }
+
+  double _measureTextWidth(String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout();
+    return painter.width;
+  }
+
+  Widget _markContent({
+    required Key markKey,
+    required bool selected,
+    required String text,
+    required TextStyle style,
+    required bool year,
+  }) {
+    final child = Text(text, style: style);
+    if (!selected) {
+      return Center(child: child);
+    }
+    final double width;
+    final double height;
+    final textWidth = _measureTextWidth(text, style);
+    switch (widget.markStyle) {
+      case FombokCalendarMarkStyle.sharp:
+        height = 30;
+        final baseHalf = year ? 30.0 : 23.0;
+        final neededHalf = textWidth / 1.2 + 6;
+        width = 2 * (neededHalf > baseHalf ? neededHalf : baseHalf);
+      case FombokCalendarMarkStyle.ring:
+      case FombokCalendarMarkStyle.double:
+      case FombokCalendarMarkStyle.bold:
+        height = 30;
+        final needed = textWidth + 18;
+        width = needed > 62 ? needed : 62;
+    }
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: CustomPaint(
+          key: markKey,
+          size: Size(width, height),
+          painter: _FombokSelectionMarkPainter(
+            style: widget.markStyle,
+            color: widget.arrowColor,
+            day: false,
+          ),
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Center(child: child),
+          ),
+        ),
       ),
     );
   }
@@ -677,6 +791,8 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
         final color = enabled
             ? widget.fontColor
             : widget.fontColor.withAlpha(70);
+        final label = _symbols.monthName(month);
+        final textStyle = _textStyle(fontSize: 13, color: color);
         return Semantics(
           button: true,
           enabled: enabled,
@@ -687,20 +803,22 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
             focusNode: selected ? _selectedMonthFocus : null,
             canRequestFocus: enabled,
             onTap: enabled ? () => _chooseMonth(month) : null,
+            overlayColor: const WidgetStatePropertyAll<Color?>(
+              Colors.transparent,
+            ),
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
             child: ExcludeSemantics(
-              child: Container(
-                margin: const EdgeInsets.all(3),
-                alignment: Alignment.center,
-                decoration: selected
-                    ? BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: widget.arrowColor),
-                      )
-                    : null,
-                child: Text(
-                  _symbols.monthName(month),
-                  style: _textStyle(fontSize: 13, color: color),
+              child: _markContent(
+                markKey: ValueKey(
+                  'fombok_calendar_month_mark_${widget.markStyle.wireName}_$month',
                 ),
+                selected: selected,
+                text: label,
+                style: textStyle,
+                year: false,
               ),
             ),
           ),
@@ -730,6 +848,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
         final color = enabled
             ? widget.fontColor
             : widget.fontColor.withAlpha(70);
+        final textStyle = _textStyle(fontSize: 13, color: color);
         return Semantics(
           button: true,
           enabled: enabled,
@@ -740,20 +859,22 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
             focusNode: selected ? _selectedYearFocus : null,
             canRequestFocus: enabled,
             onTap: enabled ? () => _chooseYear(year) : null,
+            overlayColor: const WidgetStatePropertyAll<Color?>(
+              Colors.transparent,
+            ),
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
             child: ExcludeSemantics(
-              child: Container(
-                margin: const EdgeInsets.all(3),
-                alignment: Alignment.center,
-                decoration: selected
-                    ? BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: widget.arrowColor),
-                      )
-                    : null,
-                child: Text(
-                  '$year',
-                  style: _textStyle(fontSize: 13, color: color),
+              child: _markContent(
+                markKey: ValueKey(
+                  'fombok_calendar_year_mark_${widget.markStyle.wireName}_$year',
                 ),
+                selected: selected,
+                text: '$year',
+                style: textStyle,
+                year: true,
               ),
             ),
           ),
@@ -813,7 +934,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
 }
 
 /// Paints the internal calendar navigation arrows from the Thomas SVG set
-/// (decision 0088) in a 24 x 24 box. The left arrow is the exact horizontal
+/// (decisions 0088 and 0089) in a 24 x 24 box. The left arrow is the exact horizontal
 /// mirror of the right arrow.
 class _FombokCalendarArrowPainter extends CustomPainter {
   const _FombokCalendarArrowPainter({
@@ -822,7 +943,7 @@ class _FombokCalendarArrowPainter extends CustomPainter {
     required this.color,
   });
 
-  final FombokCalendarArrowStyle style;
+  final FombokCalendarMarkStyle style;
   final bool pointsRight;
   final Color color;
 
@@ -844,7 +965,29 @@ class _FombokCalendarArrowPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     switch (style) {
-      case FombokCalendarArrowStyle.chevronBold:
+      case FombokCalendarMarkStyle.ring:
+        canvas.drawCircle(const Offset(12, 12), 8.8, stroke..strokeWidth = 1.2);
+        final chevron = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 1.35;
+        canvas.drawPath(
+          Path()
+            ..moveTo(7.9, 8)
+            ..lineTo(11.9, 12)
+            ..lineTo(7.9, 16),
+          chevron,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(12.1, 8)
+            ..lineTo(16.1, 12)
+            ..lineTo(12.1, 16),
+          chevron,
+        );
+      case FombokCalendarMarkStyle.bold:
         canvas.drawPath(
           Path()
             ..moveTo(9.6, 6.4)
@@ -852,7 +995,7 @@ class _FombokCalendarArrowPainter extends CustomPainter {
             ..lineTo(9.6, 17.6),
           stroke..strokeWidth = 3.4,
         );
-      case FombokCalendarArrowStyle.triangle:
+      case FombokCalendarMarkStyle.sharp:
         final path = Path()
           ..moveTo(7.4, 6)
           ..lineTo(17.2, 12)
@@ -865,21 +1008,7 @@ class _FombokCalendarArrowPainter extends CustomPainter {
             ..style = PaintingStyle.fill,
         );
         canvas.drawPath(path, stroke..strokeWidth = 2);
-      case FombokCalendarArrowStyle.circled:
-        canvas.drawCircle(const Offset(12, 12), 8.2, stroke..strokeWidth = 1.6);
-        canvas.drawPath(
-          Path()
-            ..moveTo(10, 7.6)
-            ..lineTo(14.2, 12)
-            ..lineTo(10, 16.4),
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.stroke
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round
-            ..strokeWidth = 1.9,
-        );
-      case FombokCalendarArrowStyle.double:
+      case FombokCalendarMarkStyle.double:
         final paint = stroke..strokeWidth = 1.8;
         canvas.drawPath(
           Path()
@@ -904,4 +1033,101 @@ class _FombokCalendarArrowPainter extends CustomPainter {
       oldDelegate.style != style ||
       oldDelegate.pointsRight != pointsRight ||
       oldDelegate.color != color;
+}
+
+/// Paints the selected day, month and year contours of the four mark styles
+/// from the Thomas v4 sheet (decision 0089). Outlines only, no fill.
+class _FombokSelectionMarkPainter extends CustomPainter {
+  const _FombokSelectionMarkPainter({
+    required this.style,
+    required this.color,
+    required this.day,
+  });
+
+  final FombokCalendarMarkStyle style;
+  final Color color;
+  final bool day;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    if (day) {
+      final center = Offset(size.width / 2, size.height / 2);
+      final k = size.shortestSide / 36;
+      switch (style) {
+        case FombokCalendarMarkStyle.ring:
+          canvas.drawCircle(center, 16.5 * k, stroke..strokeWidth = 1.2 * k);
+        case FombokCalendarMarkStyle.double:
+          final paint = stroke..strokeWidth = 2 * k;
+          canvas.drawCircle(center, 17 * k, paint);
+          canvas.drawCircle(center, 12.2 * k, paint);
+        case FombokCalendarMarkStyle.bold:
+          canvas.drawCircle(center, 15 * k, stroke..strokeWidth = 3 * k);
+        case FombokCalendarMarkStyle.sharp:
+          final path = Path()
+            ..moveTo(center.dx, center.dy - 17 * k)
+            ..lineTo(center.dx + 17 * k, center.dy)
+            ..lineTo(center.dx, center.dy + 17 * k)
+            ..lineTo(center.dx - 17 * k, center.dy)
+            ..close();
+          canvas.drawPath(path, stroke..strokeWidth = 2.2 * k);
+      }
+      return;
+    }
+    final w = size.width;
+    final h = size.height;
+    final k = h / 30;
+    switch (style) {
+      case FombokCalendarMarkStyle.ring:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(0.9 * k, 0.9 * k, w - 1.8 * k, h - 1.8 * k),
+            Radius.circular(13 * k),
+          ),
+          stroke..strokeWidth = 1.2 * k,
+        );
+      case FombokCalendarMarkStyle.double:
+        final paint = stroke..strokeWidth = 2 * k;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(1.1 * k, 1.1 * k, w - 2.2 * k, h - 2.2 * k),
+            Radius.circular(12 * k),
+          ),
+          paint,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(5.1 * k, 5.1 * k, w - 10.2 * k, h - 10.2 * k),
+            Radius.circular(8 * k),
+          ),
+          paint,
+        );
+      case FombokCalendarMarkStyle.bold:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(1.5 * k, 1.5 * k, w - 3 * k, h - 3 * k),
+            Radius.circular(11 * k),
+          ),
+          stroke..strokeWidth = 3 * k,
+        );
+      case FombokCalendarMarkStyle.sharp:
+        final path = Path()
+          ..moveTo(w / 2, 0)
+          ..lineTo(w, h / 2)
+          ..lineTo(w / 2, h)
+          ..lineTo(0, h / 2)
+          ..close();
+        canvas.drawPath(path, stroke..strokeWidth = 2.2 * k);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FombokSelectionMarkPainter oldDelegate) =>
+      oldDelegate.style != style ||
+      oldDelegate.color != color ||
+      oldDelegate.day != day;
 }

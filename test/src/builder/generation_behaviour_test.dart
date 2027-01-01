@@ -1519,6 +1519,7 @@ class CalendarModel {
     calendarArrowColor: 0xFFD9A83F,
     calendarFontColor: 0xFF231318,
     calendarFontFamily: 'DejaVu Serif',
+    calendarMarkStyle: 'SHARP',
     databaseType: 'MySQL',
     optional: true,
   )
@@ -1536,6 +1537,7 @@ class CalendarModel {
       expect(code, contains('calendarArrowColor: 0xFFD9A83F'));
       expect(code, contains('calendarFontColor: 0xFF231318'));
       expect(code, contains("calendarFontFamily: 'DejaVu Serif'"));
+      expect(code, contains("calendarMarkStyle: 'sharp'"));
       expect(code, contains("databaseType: 'mysql'"));
       expect(code, contains("localeField: 'locale'"));
     },
@@ -1577,6 +1579,24 @@ class CalendarBlankFont {
     expect(blankFont.output, contains('calendarFontFamily'));
     expect(blankFont.output, contains('decision 0087'));
     project.delete('lib/example/calendar_blank_font.dart');
+
+    project.write('lib/example/calendar_bad_mark.dart', '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class CalendarBadMark {
+  CalendarBadMark({this.calendarDate});
+
+  @Date(graphicCalendar: true, calendarMarkStyle: 'chevronBold')
+  final FombokLocalDate? calendarDate;
+}
+''');
+    final badMark = await project.generate();
+    expect(badMark.succeeded, isFalse);
+    expect(badMark.output, contains('calendarMarkStyle'));
+    expect(badMark.output, contains('chevronBold'));
+    expect(badMark.output, contains('decision 0089'));
+    project.delete('lib/example/calendar_bad_mark.dart');
 
     project.write('lib/example/calendar_bad_locale.dart', '''
 import 'package:fombok/fombok.dart';

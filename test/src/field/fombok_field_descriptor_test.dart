@@ -153,7 +153,7 @@ void main() {
       calendarArrowColor: 0xFFD9A83F,
       calendarFontColor: 0xFF231318,
       calendarFontFamily: 'DejaVu Serif',
-      calendarArrowStyle: 'triangle',
+      calendarMarkStyle: 'sharp',
       databaseType: 'mysql',
     );
 
@@ -164,11 +164,8 @@ void main() {
       expect(dateDescriptor.calendarArrowColor, 0xFFD9A83F);
       expect(dateDescriptor.calendarFontColor, 0xFF231318);
       expect(dateDescriptor.calendarFontFamily, 'DejaVu Serif');
-      expect(dateDescriptor.calendarArrowStyle, 'triangle');
-      expect(
-        dateDescriptor.resolvedArrowStyle,
-        FombokCalendarArrowStyle.triangle,
-      );
+      expect(dateDescriptor.calendarMarkStyle, 'sharp');
+      expect(dateDescriptor.resolvedMarkStyle, FombokCalendarMarkStyle.sharp);
       expect(dateDescriptor.databaseType, 'mysql');
       expect(dateDescriptor.resolvedCalendarLocale, 'zh-chinese');
       expect(
@@ -177,7 +174,7 @@ void main() {
       );
     });
 
-    test('arrow style defaults to double when omitted', () {
+    test('mark style defaults to ring when omitted', () {
       const defaulted = FombokFieldDescriptor(
         className: 'CalendarModel',
         fieldName: 'defaultar',
@@ -189,15 +186,15 @@ void main() {
         validator: FombokDateRule.validate,
         graphicCalendar: true,
       );
-      expect(defaulted.calendarArrowStyle, isNull);
-      expect(defaulted.resolvedArrowStyle, FombokCalendarArrowStyle.double);
-      expect(FombokCalendarArrowStyle.defaultStyle.wireName, 'double');
+      expect(defaulted.calendarMarkStyle, isNull);
+      expect(defaulted.resolvedMarkStyle, FombokCalendarMarkStyle.ring);
+      expect(FombokCalendarMarkStyle.defaultStyle.wireName, 'ring');
       expect(
-        FombokCalendarArrowStyle.tryParse('CHEVRONBOLD'),
-        FombokCalendarArrowStyle.chevronBold,
+        FombokCalendarMarkStyle.tryParse('BOLD'),
+        FombokCalendarMarkStyle.bold,
       );
-      expect(FombokCalendarArrowStyle.tryParse(''), isNull);
-      expect(FombokCalendarArrowStyle.tryParse('arrow'), isNull);
+      expect(FombokCalendarMarkStyle.tryParse(''), isNull);
+      expect(FombokCalendarMarkStyle.tryParse('chevronBold'), isNull);
     });
 
     test('calendar locale falls back to the field locale', () {

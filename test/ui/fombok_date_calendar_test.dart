@@ -14,7 +14,7 @@ FombokFieldDescriptor _dateDescriptor({
   int? arrowColor,
   int? fontColor,
   String? fontFamily,
-  String? arrowStyle,
+  String? markStyle,
   String? databaseType,
   String locale = 'pt-BR',
 }) {
@@ -35,7 +35,7 @@ FombokFieldDescriptor _dateDescriptor({
     calendarArrowColor: arrowColor,
     calendarFontColor: fontColor,
     calendarFontFamily: fontFamily,
-    calendarArrowStyle: arrowStyle,
+    calendarMarkStyle: markStyle,
     databaseType: databaseType,
   );
 }
@@ -514,11 +514,11 @@ void main() {
       );
       await _openCalendar(tester, rtl);
       expect(
-        find.byKey(const ValueKey('fombok_calendar_previous_double_right')),
+        find.byKey(const ValueKey('fombok_calendar_previous_ring_right')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('fombok_calendar_next_double_left')),
+        find.byKey(const ValueKey('fombok_calendar_next_ring_left')),
         findsOneWidget,
       );
       expect(find.text('May'), findsOneWidget);
@@ -752,6 +752,120 @@ void main() {
       },
     );
 
+    testWidgets('Escape closes only the dialog once in normal mode (W-04)', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarSinglePop');
+      FombokFieldDescriptorRegistry.register(descriptor);
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  key: const ValueKey('push_calendar_page'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        body: Center(
+                          child: FombokTextField(
+                            modelKey: descriptor.className,
+                            field: descriptor.fieldName,
+                            initialValue: const FombokLocalDate(
+                              year: 2027,
+                              month: 5,
+                              day: 14,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: const Text('Abrir página'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('push_calendar_page')));
+      await tester.pumpAndSettle();
+      await _openCalendar(tester, descriptor);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsNothing,
+      );
+      expect(find.byType(FombokTextField), findsOneWidget);
+      expect(find.byKey(const ValueKey('push_calendar_page')), findsNothing);
+    });
+
+    testWidgets(
+      'Escape with semantics and no focused Flutter node closes only the '
+      'dialog (W-03, W-04)',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final descriptor = _dateDescriptor(
+          className: 'CalendarSemanticsSinglePop',
+        );
+        FombokFieldDescriptorRegistry.register(descriptor);
+        await tester.pumpWidget(
+          _app(
+            Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    key: const ValueKey('push_semantics_page'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          body: Center(
+                            child: FombokTextField(
+                              modelKey: descriptor.className,
+                              field: descriptor.fieldName,
+                              initialValue: const FombokLocalDate(
+                                year: 2027,
+                                month: 5,
+                                day: 14,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: const Text('Abrir página'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byKey(const ValueKey('push_semantics_page')));
+        await tester.pumpAndSettle();
+        await _openCalendar(tester, descriptor);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('fombok_calendar_dialog')),
+          findsNothing,
+        );
+        expect(find.byType(FombokTextField), findsOneWidget);
+        expect(find.byKey(const ValueKey('push_semantics_page')), findsNothing);
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+          isTrue,
+        );
+        handle.dispose();
+      },
+    );
+
     testWidgets('Escape is left to other routes above the calendar (W-03)', (
       tester,
     ) async {
@@ -844,9 +958,11 @@ void main() {
     });
   });
 
-  group('calendar arrow styles (0088)', () {
-    testWidgets('default draws the double arrow on both sides', (tester) async {
-      final descriptor = _dateDescriptor(className: 'CalendarArrowDefault');
+  group('calendar mark styles (0089)', () {
+    testWidgets('default draws the ring arrow and ring selected marks', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarMarkDefault');
       await _pumpField(
         tester,
         descriptor,
@@ -854,15 +970,15 @@ void main() {
       );
       await _openCalendar(tester, descriptor);
       expect(
-        find.byKey(const ValueKey('fombok_calendar_previous_double_left')),
+        find.byKey(const ValueKey('fombok_calendar_previous_ring_left')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('fombok_calendar_next_double_right')),
+        find.byKey(const ValueKey('fombok_calendar_next_ring_right')),
         findsOneWidget,
       );
       final arrowPaint = tester.widget<CustomPaint>(
-        find.byKey(const ValueKey('fombok_calendar_previous_double_left')),
+        find.byKey(const ValueKey('fombok_calendar_previous_ring_left')),
       );
       expect(arrowPaint.size.width, 24);
       expect(arrowPaint.size.height, 24);
@@ -874,21 +990,30 @@ void main() {
             .tooltip,
         'Anterior',
       );
-      expect(find.byType(Icon), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_day_mark_ring_2027-05-14')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('fombok_calendar_month')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_month_mark_ring_5')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('fombok_calendar_year')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_year_mark_ring_2027')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('each style draws mirrored arrows and keeps navigation', (
-      tester,
-    ) async {
-      for (final style in const [
-        'double',
-        'chevronBold',
-        'triangle',
-        'circled',
-      ]) {
+    testWidgets('each style draws mirrored arrows, selected marks and keeps '
+        'navigation', (tester) async {
+      for (final style in const ['ring', 'double', 'bold', 'sharp']) {
         final descriptor = _dateDescriptor(
-          className: 'CalendarArrow_$style',
-          arrowStyle: style,
+          className: 'CalendarMark_$style',
+          markStyle: style,
           arrowColor: 0xFF445566,
         );
         await _pumpField(
@@ -904,6 +1029,11 @@ void main() {
         );
         expect(
           find.byKey(ValueKey('fombok_calendar_next_${style}_right')),
+          findsOneWidget,
+          reason: style,
+        );
+        expect(
+          find.byKey(ValueKey('fombok_calendar_day_mark_${style}_2027-05-14')),
           findsOneWidget,
           reason: style,
         );
@@ -936,6 +1066,20 @@ void main() {
         );
         await tester.pump();
         expect(find.text('maio'), findsOneWidget, reason: style);
+        await tester.tap(find.byKey(const ValueKey('fombok_calendar_month')));
+        await tester.pump();
+        expect(
+          find.byKey(ValueKey('fombok_calendar_month_mark_${style}_5')),
+          findsOneWidget,
+          reason: style,
+        );
+        await tester.tap(find.byKey(const ValueKey('fombok_calendar_year')));
+        await tester.pump();
+        expect(
+          find.byKey(ValueKey('fombok_calendar_year_mark_${style}_2027')),
+          findsOneWidget,
+          reason: style,
+        );
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
       }
@@ -946,8 +1090,8 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       final descriptor = _dateDescriptor(
-        className: 'CalendarArrowRtl',
-        arrowStyle: 'triangle',
+        className: 'CalendarMarkRtl',
+        markStyle: 'sharp',
       );
       await _pumpField(
         tester,
@@ -957,11 +1101,11 @@ void main() {
       );
       await _openCalendar(tester, descriptor);
       expect(
-        find.byKey(const ValueKey('fombok_calendar_previous_triangle_right')),
+        find.byKey(const ValueKey('fombok_calendar_previous_sharp_right')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('fombok_calendar_next_triangle_left')),
+        find.byKey(const ValueKey('fombok_calendar_next_sharp_left')),
         findsOneWidget,
       );
       expect(await _focusKey(tester, 'fombok_calendar_next'), isTrue);
@@ -976,11 +1120,11 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('selected day, month and year keep only the border (no fill)', (
+    testWidgets('selected marks have no fill and cells have no state overlay', (
       tester,
     ) async {
       final descriptor = _dateDescriptor(
-        className: 'CalendarSelectedBorder',
+        className: 'CalendarSelectedMark',
         arrowColor: 0xFF445566,
       );
       await _pumpField(
@@ -990,46 +1134,58 @@ void main() {
       );
       await _openCalendar(tester, descriptor);
 
-      final dayContainer = tester.widget<Container>(
-        find.descendant(
-          of: _dayCell(2027, 5, 14),
-          matching: find.byType(Container),
-        ),
+      final dayInk = tester.widget<InkWell>(_dayCell(2027, 5, 14));
+      expect(
+        dayInk.overlayColor?.resolve({WidgetState.focused}),
+        Colors.transparent,
       );
-      final dayDecoration = dayContainer.decoration! as BoxDecoration;
-      expect(dayDecoration.color, isNull);
-      expect(dayDecoration.shape, BoxShape.circle);
-      final dayBorder = dayDecoration.border! as Border;
-      expect(dayBorder.top.color, const Color(0xFF445566));
-      expect(dayBorder.top.width, 1.5);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_day_mark_ring_2027-05-14')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: _dayCell(2027, 5, 14),
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .where(
+              (box) =>
+                  box.decoration is BoxDecoration &&
+                  (box.decoration as BoxDecoration).color != null,
+            ),
+        isEmpty,
+      );
 
       await tester.tap(find.byKey(const ValueKey('fombok_calendar_month')));
       await tester.pump();
-      final monthContainer = tester.widget<Container>(
-        find.descendant(
-          of: find.byKey(const ValueKey('fombok_calendar_month_5')),
-          matching: find.byType(Container),
-        ),
+      final monthInk = tester.widget<InkWell>(
+        find.byKey(const ValueKey('fombok_calendar_month_5')),
       );
-      final monthDecoration = monthContainer.decoration! as BoxDecoration;
-      expect(monthDecoration.color, isNull);
-      final monthBorder = monthDecoration.border! as Border;
-      expect(monthBorder.top.color, const Color(0xFF445566));
-      expect(monthBorder.top.width, 1);
+      expect(
+        monthInk.overlayColor?.resolve({WidgetState.focused}),
+        Colors.transparent,
+      );
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_month_mark_ring_5')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byKey(const ValueKey('fombok_calendar_year')));
       await tester.pump();
-      final yearContainer = tester.widget<Container>(
-        find.descendant(
-          of: find.byKey(const ValueKey('fombok_calendar_year_2027')),
-          matching: find.byType(Container),
-        ),
+      final yearInk = tester.widget<InkWell>(
+        find.byKey(const ValueKey('fombok_calendar_year_2027')),
       );
-      final yearDecoration = yearContainer.decoration! as BoxDecoration;
-      expect(yearDecoration.color, isNull);
-      final yearBorder = yearDecoration.border! as Border;
-      expect(yearBorder.top.color, const Color(0xFF445566));
-      expect(yearBorder.top.width, 1);
+      expect(
+        yearInk.overlayColor?.resolve({WidgetState.focused}),
+        Colors.transparent,
+      );
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_year_mark_ring_2027')),
+        findsOneWidget,
+      );
     });
   });
 

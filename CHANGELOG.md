@@ -14,21 +14,22 @@
   ARGB ints; `databaseType` accepts `dart`, `postgres`, `mysql`, `mariadb`,
   `sqlserver` and `oracle` with the researched ranges. Decision 0087 adds
   `calendarFontFamily` (font family applied to every calendar text, keeping
-  sizes and using the platform fallback for missing glyphs). Decision 0088 adds
-  `calendarArrowStyle`: `double` is the default when omitted and
-  `chevronBold`, `triangle` and `circled` are selectable; the arrows are drawn
-  internally from the approved SVGs, mirrored left/right, keeping arrow color,
-  tooltip, focus and actions. The selected day, month and year are marked by
-  the border only, without the translucent fill. The core exports
-  `FombokDatabaseType`, `FombokDateRange`, `FombokCalendarArrowStyle` and
-  `fombokDateRangeFor`; the
-  descriptor carries the new fields, `resolvedCalendarLocale`,
-  `resolvedDateRange` and `resolvedArrowStyle`; the generator validates every new parameter and the
+  sizes and using the platform fallback for missing glyphs). Decision 0089
+  replaces `calendarArrowStyle` with `calendarMarkStyle` (old parameter and
+  enum removed): `ring` is the default when omitted and `double`, `bold` and
+  `sharp` are selectable; each value matches the navigation arrow and the
+  contour of the selected day, month and year, drawn internally from the
+  Thomas v4 sheet, mirrored left/right, keeping arrow color, tooltip, focus
+  and actions. Selected cells have no fill and no focus/hover state overlay.
+  The core exports `FombokDatabaseType`, `FombokDateRange`,
+  `FombokCalendarMarkStyle` and `fombokDateRangeFor`; the descriptor carries
+  the new fields, `resolvedCalendarLocale`, `resolvedDateRange` and
+  `resolvedMarkStyle`; the generator validates every new parameter and the
   wire contract stays ISO `yyyy-MM-dd`. The calendar dialog focuses the month
   header on open, includes arrows and day cells in the Tab order, supports
   Enter/Space activation, closes with Escape on Web and other platforms,
   restores focus to the date field, and stops the Previous/Next arrows at the
-  minimum/maximum selectable months and year-grid pages. Each arrow is now a single focusable button whose accessible name comes from its tooltip, with no extra semantics wrapper or unnamed focusable child on Web (W-02). Escape is handled by a hardware keyboard handler registered only while the calendar dialog is the current route, so it also closes the dialog when Web accessibility semantics holds DOM focus, without capturing Escape from other routes (W-03).
+  minimum/maximum selectable months and year-grid pages. Each arrow is now a single focusable button whose accessible name comes from its tooltip, with no extra semantics wrapper or unnamed focusable child on Web (W-02). Escape is handled by a hardware keyboard handler registered only while the calendar dialog is the current route, so it also closes the dialog when Web accessibility semantics holds DOM focus, without capturing Escape from other routes (W-03). An early focus key handler consumes the same Escape before the default DismissIntent, so one Escape closes only the calendar dialog once in normal and semantics modes, keeping the screen below open (W-04).
 
 - Decision 0084: structured watcher messages immune to build_runner text
   changes. `fombok start` no longer parses the console output of

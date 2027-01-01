@@ -202,7 +202,7 @@ class Money {
 /// [calendarLocale] (or the field locale when omitted), the optional
 /// [calendarBackgroundColor], [calendarArrowColor] and [calendarFontColor]
 /// (ARGB ints, 0xAARRGGBB), the optional [calendarFontFamily] (font family
-/// only; sizes stay as they are), the optional [calendarArrowStyle] and the
+/// only; sizes stay as they are), the optional [calendarMarkStyle] and the
 /// date limits of [databaseType]. Selecting a day writes the ISO
 /// `yyyy-MM-dd` wire value; an optional field can be cleared.
 class Date {
@@ -218,10 +218,10 @@ class Date {
   /// `zh-lunar`). [calendarFontFamily] is the font family name applied to
   /// every calendar text (header, weekday names, days, months, years, lunar
   /// label and Clear); null keeps the default theme font, and missing glyphs
-  /// use the platform font fallback. [calendarArrowStyle] selects the drawing
-  /// of the previous and next arrows: `double` (the default when omitted, two
-  /// chevrons), `chevronBold`, `triangle` or `circled`. The three color
-  /// parameters are `int`
+  /// use the platform font fallback. [calendarMarkStyle] selects the visual
+  /// language of the navigation arrows and of the selected day, month and
+  /// year: `ring` (the default when omitted), `double`, `bold` or `sharp`.
+  /// The three color parameters are `int`
   /// ARGB values (`0xAARRGGBB`), keeping this annotation in the pure Dart
   /// core. [databaseType] selects the database whose date limits the
   /// calendar follows: `dart`, `postgres`, `mysql`, `mariadb`, `sqlserver` or
@@ -236,7 +236,7 @@ class Date {
     this.calendarArrowColor,
     this.calendarFontColor,
     this.calendarFontFamily,
-    this.calendarArrowStyle,
+    this.calendarMarkStyle,
     this.databaseType,
     this.message,
     this.optional = false,
@@ -284,11 +284,12 @@ class Date {
   /// family does not cover fall back to the platform fonts (decision 0087).
   final String? calendarFontFamily;
 
-  /// Drawing style of the calendar navigation arrows: `double` (the default
-  /// when omitted), `chevronBold`, `triangle` or `circled`. Only the arrow
-  /// shape changes; color, tooltip, focus and actions stay the same
-  /// (decision 0088).
-  final String? calendarArrowStyle;
+  /// Visual language of the calendar navigation arrows and selected marks:
+  /// `ring` (the default when omitted), `double`, `bold` or `sharp`. Each
+  /// value matches the arrow drawing and the outline of the selected day,
+  /// month and year; color, tooltip, focus and actions stay the same
+  /// (decision 0089, replacing decision 0088).
+  final String? calendarMarkStyle;
 
   /// Database whose date limits the calendar follows: `dart`, `postgres`,
   /// `mysql`, `mariadb`, `sqlserver` or `oracle`. Null means the Dart

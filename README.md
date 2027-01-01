@@ -292,7 +292,7 @@ of `FombokTextField` and its generated descriptor (decision 0086).
   calendarArrowColor: 0xFF4E1020,
   calendarFontColor: 0xFF231318,
   calendarFontFamily: 'DejaVu Serif',
-  calendarArrowStyle: 'circled',
+  calendarMarkStyle: 'sharp',
   databaseType: 'mysql',
 )
 final FombokLocalDate? calendarDate;
@@ -321,14 +321,18 @@ final FombokLocalDate? calendarDate;
   Clear). It changes the typeface only; the current font sizes stay the same.
   Null keeps the default theme font, and glyphs the family does not cover use
   the platform font fallback. An empty value stops generation (decision 0087).
-- `calendarArrowStyle` (case-insensitive, validated by the generator):
-  drawing of the previous and next arrows. `double` (two chevrons) is the
-  default when the parameter is omitted; `chevronBold`, `triangle` and
-  `circled` are the selectable styles. Only the drawing changes: the previous
-  and next arrows are exact horizontal mirrors, the configured
-  `calendarArrowColor` (and its disabled tone), the tooltip, the focus and
-  the actions stay the same. Null omits the parameter and uses `double`
-  (decision 0088).
+- `calendarMarkStyle` (case-insensitive, validated by the generator):
+  visual language of the navigation arrows and of the contour of the selected
+  day, month and year. `ring` is the default when the parameter is omitted
+  (ring with two thin chevrons inside; selected day is a thin ring and
+  selected month/year a thin rounded rectangle). `double` draws two chevrons
+  with double concentric contours; `bold` draws a thick chevron with a thick
+  contour; `sharp` draws a filled triangle with diamond contours around the
+  day and the month/year text. No style fills the selected cell or changes the
+  background; colors follow `calendarArrowColor`. The previous and next arrows
+  are exact horizontal mirrors (also swapped in RTL), and the tooltip, focus,
+  actions, limits and the configured colors stay the same. This parameter
+  replaces the former `calendarArrowStyle` (decisions 0088 and 0089).
 - `databaseType` (case-insensitive, validated by the generator): `dart`
   (default when omitted), `postgres`, `mysql`, `mariadb`, `sqlserver` and
   `oracle`. The calendar navigation range follows the database and the
@@ -343,9 +347,9 @@ final FombokLocalDate? calendarDate;
 | `sqlserver` | 0001-01-01 .. 9999-12-31 | 1 .. 9999 | 0001 .. 9999 |
 | `oracle` | 4712 BC .. 9999-12-31 | -4712 .. 9999 | 0001 .. 9999 |
 
-The core exports `FombokDatabaseType`, `FombokDateRange`, `FombokCalendarArrowStyle` and
+The core exports `FombokDatabaseType`, `FombokDateRange`, `FombokCalendarMarkStyle` and
 `fombokDateRangeFor`; the descriptor exposes `resolvedCalendarLocale`,
-`resolvedDateRange` and `resolvedArrowStyle`. Dates outside the selectable range report `date.range`
+`resolvedDateRange` and `resolvedMarkStyle`. Dates outside the selectable range report `date.range`
 (rendered as `Invalid date` by the default message table). The Chinese lunar
 conversion module covers 1900 through 2100 and is credited in NOTICE; dates
 outside that range fall back to the Gregorian labels of `zh`. The calendar follows the ambient `Directionality` for RTL and exposes readable
@@ -353,11 +357,13 @@ outside that range fall back to the Gregorian labels of `zh`. The calendar follo
 focus starts inside the dialog, Tab visits Previous/Next, month, year, day
 cells and Clear, Enter/Space activates the focused control, Escape or the
 barrier closes the dialog on every platform including Web (even when Web
-accessibility semantics holds DOM focus), and focus returns to the date field
-after closing. The Next arrow stops at the maximum
+accessibility semantics holds DOM focus). A single Escape closes only the
+calendar dialog, once, in normal and semantics modes, returning the focus to
+the date field and keeping the screen below open. The Next arrow stops at the maximum
 selectable month and the Previous arrow stops at the minimum selectable month,
 matching the year grid page bounds. The selected day, month and year are marked
-by the arrow-colored border only, with no translucent fill.
+by the contour of the chosen mark style only, with no translucent fill, and the
+day, month and year cells have no focus or hover state overlay (no grey tint).
 
 ## FombokTextField
 

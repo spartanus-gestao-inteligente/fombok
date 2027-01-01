@@ -14,7 +14,7 @@ export 'src/annotations/fombok_enum.dart';
 export 'src/annotations/fombok_field_types.dart';
 export 'src/annotations/fombok_message_back.dart';
 export 'src/annotations/fombok_model.dart';
-export 'src/date/fombok_calendar_arrow_style.dart';
+export 'src/date/fombok_calendar_mark_style.dart';
 export 'src/date/fombok_database_type.dart';
 export 'src/date/fombok_dates.dart';
 export 'src/enum/fombok_enum_mapper.dart';
