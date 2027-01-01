@@ -361,6 +361,11 @@ void main() {
     project.delete('lib/example/nested_pattern.dart');
     project.delete('lib/example/manifest_probe.dart');
     project.delete('lib/example/syntax_broken.dart');
+    project.delete('lib/example/calendar_model.dart');
+    project.delete('lib/example/calendar_bad_database.dart');
+    project.delete('lib/example/calendar_bad_locale.dart');
+    project.delete('lib/example/calendar_bad_color.dart');
+    project.delete('lib/example/calendar_datetime_graphic.dart');
     project.delete('.dart_tool/fombok/build-diary.json');
   });
 
@@ -1494,4 +1499,124 @@ class SyntaxBroken {
     expect(errors.first['file'], 'lib/example/broken_customer.dart');
     expect(errors.first['message'], contains('@Cpf'));
   }, timeout: generationTestTimeout);
+
+
+  test(
+    'date graphic calendar parameters generate descriptor fields (0085)',
+    () async {
+      project.write('lib/example/calendar_model.dart', '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class CalendarModel {
+  CalendarModel({required this.locale, this.calendarDate});
+
+  final String locale;
+
+  @Date(
+    localeField: 'locale',
+    graphicCalendar: true,
+    calendarLocale: 'zh-chinese',
+    calendarBackgroundColor: 0xFF4E1020,
+    calendarArrowColor: 0xFFD9A83F,
+    calendarFontColor: 0xFF231318,
+    databaseType: 'MySQL',
+    optional: true,
+  )
+  final FombokLocalDate? calendarDate;
+}
+''');
+      final result = await project.generate();
+      expect(result.succeeded, isTrue, reason: result.describe);
+      final code = project.generatedText(
+        'validations/example__calendar_model.generated.dart',
+      );
+      expect(code, contains('graphicCalendar: true'));
+      expect(code, contains("calendarLocale: 'zh-chinese'"));
+      expect(code, contains('calendarBackgroundColor: 0xFF4E1020'));
+      expect(code, contains('calendarArrowColor: 0xFFD9A83F'));
+      expect(code, contains('calendarFontColor: 0xFF231318'));
+      expect(code, contains("databaseType: 'mysql'"));
+      expect(code, contains("localeField: 'locale'"));
+    },
+    timeout: generationTestTimeout,
+  );
+
+  test(
+    'stateful calendar parameters reject invalid values (0085)',
+    () async {
+      project.write('lib/example/calendar_bad_database.dart', '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class CalendarBadDatabase {
+  CalendarBadDatabase({this.calendarDate});
+
+  @Date(graphicCalendar: true, databaseType: 'mongo')
+  final FombokLocalDate? calendarDate;
+}
+''');
+      final badDatabase = await project.generate();
+      expect(badDatabase.succeeded, isFalse);
+      expect(badDatabase.output, contains('databaseType'));
+      expect(badDatabase.output, contains('mongo'));
+      expect(badDatabase.output, contains('decision 0085'));
+      project.delete('lib/example/calendar_bad_database.dart');
+
+      project.write('lib/example/calendar_bad_locale.dart', '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class CalendarBadLocale {
+  CalendarBadLocale({this.calendarDate});
+
+  @Date(graphicCalendar: true, calendarLocale: 'xx')
+  final FombokLocalDate? calendarDate;
+}
+''');
+      final badLocale = await project.generate();
+      expect(badLocale.succeeded, isFalse);
+      expect(badLocale.output, contains('calendarLocale'));
+      expect(badLocale.output, contains('"xx"'));
+      expect(badLocale.output, contains('decision 0085'));
+      project.delete('lib/example/calendar_bad_locale.dart');
+
+      project.write('lib/example/calendar_bad_color.dart', '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class CalendarBadColor {
+  CalendarBadColor({this.calendarDate});
+
+  @Date(graphicCalendar: true, calendarBackgroundColor: -1)
+  final FombokLocalDate? calendarDate;
+}
+''');
+      final badColor = await project.generate();
+      expect(badColor.succeeded, isFalse);
+      expect(badColor.output, contains('calendarBackgroundColor'));
+      expect(badColor.output, contains('0xFFFFFFFF'));
+      expect(badColor.output, contains('decision 0085'));
+      project.delete('lib/example/calendar_bad_color.dart');
+
+      project.write('lib/example/calendar_datetime_graphic.dart', '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class CalendarLocalDateTime {
+  CalendarLocalDateTime({this.when});
+
+  @Date(graphicCalendar: true)
+  final FombokLocalDateTime? when;
+}
+''');
+      final badType = await project.generate();
+      expect(badType.succeeded, isFalse);
+      expect(badType.output, contains('FombokLocalDateTime'));
+      expect(badType.output, contains('graphicCalendar'));
+      expect(badType.output, contains('decision 0085'));
+      project.delete('lib/example/calendar_datetime_graphic.dart');
+    },
+    timeout: generationTestTimeout,
+  );
 }

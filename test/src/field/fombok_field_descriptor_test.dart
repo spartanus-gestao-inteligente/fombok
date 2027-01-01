@@ -137,6 +137,75 @@ void main() {
     });
   });
 
+  group('graphic calendar parameters and database range (0085)', () {
+    const dateDescriptor = FombokFieldDescriptor(
+      className: 'CalendarModel',
+      fieldName: 'calendarDate',
+      type: FombokFieldType.date,
+      optional: true,
+      inputFormatter: FombokDateRule.formatInput,
+      parser: FombokDateRule.parse,
+      outputFormatter: FombokDateRule.formatOutput,
+      validator: FombokDateRule.validate,
+      graphicCalendar: true,
+      calendarLocale: 'zh-chinese',
+      calendarBackgroundColor: 0xFF4E1020,
+      calendarArrowColor: 0xFFD9A83F,
+      calendarFontColor: 0xFF231318,
+      databaseType: 'mysql',
+    );
+
+    test('stores the new date parameters', () {
+      expect(dateDescriptor.graphicCalendar, isTrue);
+      expect(dateDescriptor.calendarLocale, 'zh-chinese');
+      expect(dateDescriptor.calendarBackgroundColor, 0xFF4E1020);
+      expect(dateDescriptor.calendarArrowColor, 0xFFD9A83F);
+      expect(dateDescriptor.calendarFontColor, 0xFF231318);
+      expect(dateDescriptor.databaseType, 'mysql');
+      expect(dateDescriptor.resolvedCalendarLocale, 'zh-chinese');
+      expect(
+        dateDescriptor.resolvedDateRange,
+        FombokDatabaseType.mysql.dateRange,
+      );
+    });
+
+    test('calendar locale falls back to the field locale', () {
+      const localized = FombokFieldDescriptor(
+        className: 'CalendarModel',
+        fieldName: 'localizedDate',
+        type: FombokFieldType.date,
+        optional: true,
+        inputFormatter: FombokDateRule.formatInput,
+        parser: FombokDateRule.parse,
+        outputFormatter: FombokDateRule.formatOutput,
+        validator: FombokDateRule.validate,
+        locale: 'ja',
+      );
+      expect(localized.resolvedCalendarLocale, 'ja');
+      expect(localized.graphicCalendar, isFalse);
+      expect(localized.resolvedDateRange, FombokDatabaseType.dart.dateRange);
+    });
+
+    test('rejects MySQL dates before year 1000 and accepts Dart years', () {
+      expect(dateDescriptor.validate('2027-05-14'), isEmpty);
+      expect(dateDescriptor.validate('1000-01-01'), isEmpty);
+      expect(dateDescriptor.validate('0999-12-31'), ['date.range']);
+      const dartDescriptor = FombokFieldDescriptor(
+        className: 'CalendarModel',
+        fieldName: 'dartDate',
+        type: FombokFieldType.date,
+        optional: true,
+        inputFormatter: FombokDateRule.formatInput,
+        parser: FombokDateRule.parse,
+        outputFormatter: FombokDateRule.formatOutput,
+        validator: FombokDateRule.validate,
+      );
+      expect(dartDescriptor.validate('0001-01-01'), isEmpty);
+      expect(dartDescriptor.validate('9999-12-31'), isEmpty);
+      expect(dartDescriptor.validate('10000-01-01'), isNotEmpty);
+    });
+  });
+
   group('dynamic localeField and currencyField (0072)', () {
     setUp(FombokModelValues.clear);
     tearDown(FombokModelValues.clear);

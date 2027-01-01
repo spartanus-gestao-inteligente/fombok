@@ -163,3 +163,11 @@ CNPJ and CPF validation libraries surveyed for conformance
   cpf_cnpj_validator_new, validar_brasileiro and validart_br. Fombok already
   validates the numeric and the 2026 alphanumeric CNPJ (IN RFB 2.229/2024), so
   no snippet from those libraries is adopted.
+
+Chinese lunisolar table (lunarInfo, 1900..2100)
+  Origin: the commonly published compressed 1900..2100 lunarInfo table of
+  Chinese lunisolar dates, public domain data widely adopted by lunar
+  calendar implementations and cross-checked against the Hong Kong
+  Observatory Gregorian/Lunar conversion tables.
+  Use: the table values live in lib/src/ui/input/fombok_chinese_lunar.dart
+  to label the zh-chinese calendar; no library code is vendored.

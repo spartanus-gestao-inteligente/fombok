@@ -17,11 +17,17 @@ library;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:fombok/src/date/fombok_database_type.dart';
+import 'package:fombok/src/date/fombok_dates.dart';
 import 'package:fombok/src/field/fombok_field_descriptor.dart';
 import 'package:fombok/src/field/fombok_field_registry.dart';
 import 'package:fombok/src/field/fombok_model_values.dart';
 import 'package:fombok/src/locale/phone/fombok_phone_profile.dart';
 import 'package:fombok/src/field/fombok_server_errors.dart';
+
+part 'fombok_calendar_symbols.dart';
+part 'fombok_chinese_lunar.dart';
+part 'fombok_graphic_calendar.dart';
 
 /// When the validation error of a [FombokTextField] fires (decision 0067).
 enum FombokValidateKey {
@@ -474,6 +480,57 @@ class _FombokTextFieldState extends State<FombokTextField>
     return null;
   }
 
+  FombokLocalDate? _currentGraphicDate(FombokFieldDescriptor descriptor) {
+    final raw = _controller.text.trim();
+    if (raw.isEmpty) {
+      return null;
+    }
+    final iso = descriptor.parse(raw);
+    if (iso == null) {
+      return null;
+    }
+    try {
+      return FombokLocalDate.parse(iso);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> _openGraphicCalendar(FombokFieldDescriptor descriptor) async {
+    if (!widget.enabled) {
+      return;
+    }
+    final selection = await _fombokShowDatePicker(
+      context,
+      descriptor: descriptor,
+      initialDate: _currentGraphicDate(descriptor),
+    );
+    if (!mounted || selection == null) {
+      return;
+    }
+    if (selection.cleared) {
+      _clearGraphicValue(descriptor);
+      return;
+    }
+    final date = selection.date;
+    if (date == null) {
+      return;
+    }
+    final text = descriptor.format(date);
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    setState(() {});
+    _handleChanged(descriptor, text);
+  }
+
+  void _clearGraphicValue(FombokFieldDescriptor descriptor) {
+    _controller.value = const TextEditingValue();
+    setState(() {});
+    _handleChanged(descriptor, '');
+  }
+
   void _handleChanged(FombokFieldDescriptor descriptor, String raw) {
     FombokServerErrors.clearField(widget.modelKey, widget.field);
     final fieldState = _fieldKey.currentState;
@@ -520,6 +577,61 @@ class _FombokTextFieldState extends State<FombokTextField>
               overflow: TextOverflow.ellipsis,
             ),
           );
+    final graphicDate =
+        descriptor.type == FombokFieldType.date && descriptor.graphicCalendar;
+    if (graphicDate) {
+      final symbols = _fombokCalendarSymbolsFor(
+        descriptor.resolvedCalendarLocale,
+      );
+      final showClear = descriptor.optional && _controller.text.isNotEmpty;
+      return TextFormField(
+        key: _fieldKey,
+        controller: _controller,
+        focusNode: _focusNode,
+        enabled: widget.enabled,
+        readOnly: true,
+        keyboardType: fombokKeyboardTypeFor(descriptor),
+        inputFormatters: [FombokFieldInputFormatter(descriptor)],
+        autovalidateMode: widget.validateKey == FombokValidateKey.typing
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
+        validator: (raw) => _validate(descriptor, raw),
+        forceErrorText: serverMessage,
+        onTap: widget.enabled
+            ? () => _openGraphicCalendar(descriptor)
+            : null,
+        onSaved: widget.onSaved,
+        decoration: InputDecoration(
+          hint: hintWidget,
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showClear)
+                IconButton(
+                  key: ValueKey(
+                    'fombok_calendar_clear_${widget.modelKey}_${widget.field}',
+                  ),
+                  tooltip: symbols.clearLabel,
+                  icon: const Icon(Icons.close),
+                  onPressed: widget.enabled
+                      ? () => _clearGraphicValue(descriptor)
+                      : null,
+                ),
+              IconButton(
+                key: ValueKey(
+                  'fombok_calendar_open_${widget.modelKey}_${widget.field}',
+                ),
+                tooltip: symbols.calendarLabel,
+                icon: const Icon(Icons.calendar_today_outlined),
+                onPressed: widget.enabled
+                    ? () => _openGraphicCalendar(descriptor)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return TextFormField(
       key: _fieldKey,
       controller: _controller,

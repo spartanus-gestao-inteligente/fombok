@@ -190,12 +190,20 @@ class Money {
 }
 
 /// Binds the field to a date or date time without timezone drift (decisions
-/// 0042 and 0063).
+/// 0042, 0063 and 0085).
 ///
 /// The Dart field type must be `FombokLocalDate`, `FombokLocalDateTime` or
 /// `String`. The wire value stays ISO-8601
 /// (`yyyy-MM-dd`) regardless of the locale; the pattern is only the screen
 /// mask and format.
+///
+/// When [graphicCalendar] is true the field opens an internal calendar
+/// dialog instead of accepting typed digits. The calendar uses
+/// [calendarLocale] (or the field locale when omitted), the optional
+/// [calendarBackgroundColor], [calendarArrowColor] and [calendarFontColor]
+/// (ARGB ints, 0xAARRGGBB) and the date limits of [databaseType]. Selecting
+/// a day writes the ISO `yyyy-MM-dd` wire value; an optional field can be
+/// cleared.
 class Date {
   /// Creates the date binding annotation.
   ///
@@ -203,11 +211,24 @@ class Date {
   /// default. [message] is the local message key shown on violation,
   /// [optional] marks an empty value as acceptable and [messageBack] hands
   /// the message to the back end instead (decision 0068; cannot be combined
-  /// with [message]).
+  /// with [message]). [graphicCalendar] switches the field to the calendar
+  /// dialog; [calendarLocale] selects the calendar display locale
+  /// (`pt-BR`, `en`, `es`, `fr`, `ja`, `zh`, `zh-chinese` or its alias
+  /// `zh-lunar`). The three color parameters are `int` ARGB values
+  /// (`0xAARRGGBB`), keeping this annotation in the pure Dart core.
+  /// [databaseType] selects the database whose date limits the calendar
+  /// follows: `dart`, `postgres`, `mysql`, `mariadb`, `sqlserver` or
+  /// `oracle`.
   const Date({
     this.pattern,
     this.locale = 'pt-BR',
     this.localeField,
+    this.graphicCalendar = false,
+    this.calendarLocale,
+    this.calendarBackgroundColor,
+    this.calendarArrowColor,
+    this.calendarFontColor,
+    this.databaseType,
     this.message,
     this.optional = false,
     this.messageBack = false,
@@ -226,6 +247,33 @@ class Date {
   /// wins over [locale] and the display pattern follows the resolved locale;
   /// it cannot be combined with an explicit [pattern].
   final String? localeField;
+
+  /// Whether the field shows an internal calendar dialog instead of the
+  /// masked typing (decision 0085). The calendar dialog belongs to the field
+  /// behavior; no new public widget is exposed.
+  final bool graphicCalendar;
+
+  /// Calendar display locale (`pt-BR`, `en`, `es`, `fr`, `ja`, `zh`,
+  /// `zh-chinese` or `zh-lunar`). When null the calendar follows [locale] or
+  /// [localeField].
+  final String? calendarLocale;
+
+  /// Calendar background color as `0xAARRGGBB`, or null for the Fombok
+  /// default palette.
+  final int? calendarBackgroundColor;
+
+  /// Calendar navigation arrow color as `0xAARRGGBB`, or null for the Fombok
+  /// default palette.
+  final int? calendarArrowColor;
+
+  /// Calendar text color as `0xAARRGGBB`, or null for the Fombok default
+  /// palette.
+  final int? calendarFontColor;
+
+  /// Database whose date limits the calendar follows: `dart`, `postgres`,
+  /// `mysql`, `mariadb`, `sqlserver` or `oracle`. Null means the Dart
+  /// default.
+  final String? databaseType;
 
   /// Optional custom message key. Null lets the consumer choose the wording.
   final String? message;

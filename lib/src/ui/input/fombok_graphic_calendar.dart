@@ -1,0 +1,686 @@
+part of 'fombok_text_field.dart';
+
+const Color _fombokCalendarDefaultBackground = Color(0xFFF7F2E8);
+const Color _fombokCalendarDefaultArrow = Color(0xFF4E1020);
+const Color _fombokCalendarDefaultFont = Color(0xFF231318);
+
+Color _fombokCalendarColor(int? value, Color fallback) =>
+    value == null ? fallback : Color(value & 0xFFFFFFFF);
+
+int _fombokFloorDiv(int value, int divisor) {
+  final remainder = value % divisor;
+  return (value - (remainder < 0 ? remainder + divisor : remainder)) ~/ divisor;
+}
+
+bool _fombokLeapYear(int year) =>
+    (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+
+int _fombokDaysInMonth(int year, int month) {
+  if (month == 2) {
+    return _fombokLeapYear(year) ? 29 : 28;
+  }
+  if (month == 4 || month == 6 || month == 9 || month == 11) {
+    return 30;
+  }
+  return 31;
+}
+
+/// Weekday of a proleptic Gregorian date, 1 = Monday through 7 = Sunday.
+int _fombokWeekdayOf(int year, int month, int day) {
+  const offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+  var y = year;
+  if (month < 3) {
+    y -= 1;
+  }
+  final value =
+      (y +
+          _fombokFloorDiv(y, 4) -
+          _fombokFloorDiv(y, 100) +
+          _fombokFloorDiv(y, 400) +
+          offsets[month - 1] +
+          day) %
+      7;
+  return value == 0 ? 7 : value;
+}
+
+String _fombokIsoKey(int year, int month, int day) =>
+    '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
+
+enum _FombokCalendarViewMode { days, months, years }
+
+class _FombokDateSelection {
+  const _FombokDateSelection.selected(this.date) : cleared = false;
+
+  const _FombokDateSelection.cleared() : date = null, cleared = true;
+
+  final FombokLocalDate? date;
+  final bool cleared;
+}
+
+/// Internal calendar dialog content; it is a behavior of the date field and
+/// is not part of the exported Fombok API (decision 0085).
+class _FombokDatePickerDialog extends StatelessWidget {
+  const _FombokDatePickerDialog({
+    required this.descriptor,
+    this.initialDate,
+  });
+
+  final FombokFieldDescriptor descriptor;
+  final FombokLocalDate? initialDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final backgroundColor = _fombokCalendarColor(
+      descriptor.calendarBackgroundColor,
+      _fombokCalendarDefaultBackground,
+    );
+    final arrowColor = _fombokCalendarColor(
+      descriptor.calendarArrowColor,
+      _fombokCalendarDefaultArrow,
+    );
+    final fontColor = _fombokCalendarColor(
+      descriptor.calendarFontColor,
+      _fombokCalendarDefaultFont,
+    );
+    final dialogContext = context;
+    return Dialog(
+      key: const ValueKey('fombok_calendar_dialog'),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.all(16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: _FombokGraphicCalendar(
+          localeTag: descriptor.resolvedCalendarLocale,
+          dateRange: descriptor.resolvedDateRange,
+          initialDate: initialDate,
+          backgroundColor: backgroundColor,
+          arrowColor: arrowColor,
+          fontColor: fontColor,
+          showClear: descriptor.optional,
+          onSelected: (date) => Navigator.of(
+            dialogContext,
+          ).pop(_FombokDateSelection.selected(date)),
+          onClear: descriptor.optional
+              ? () => Navigator.of(
+                  dialogContext,
+                ).pop(const _FombokDateSelection.cleared())
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+Future<_FombokDateSelection?> _fombokShowDatePicker(
+  BuildContext context, {
+  required FombokFieldDescriptor descriptor,
+  FombokLocalDate? initialDate,
+}) {
+  return showDialog<_FombokDateSelection>(
+    context: context,
+    builder: (_) => _FombokDatePickerDialog(
+      descriptor: descriptor,
+      initialDate: initialDate,
+    ),
+  );
+}
+
+class _FombokGraphicCalendar extends StatefulWidget {
+  const _FombokGraphicCalendar({
+    required this.localeTag,
+    required this.dateRange,
+    required this.backgroundColor,
+    required this.arrowColor,
+    required this.fontColor,
+    required this.onSelected,
+    this.onClear,
+    this.initialDate,
+    this.showClear = false,
+  });
+
+  final String localeTag;
+  final FombokDateRange dateRange;
+  final Color backgroundColor;
+  final Color arrowColor;
+  final Color fontColor;
+  final ValueChanged<FombokLocalDate> onSelected;
+  final VoidCallback? onClear;
+  final FombokLocalDate? initialDate;
+  final bool showClear;
+
+  @override
+  State<_FombokGraphicCalendar> createState() => _FombokGraphicCalendarState();
+}
+
+class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
+  late _FombokCalendarSymbols _symbols;
+  late int _viewYear;
+  late int _viewMonth;
+  late int _yearPageStart;
+  _FombokCalendarViewMode _mode = _FombokCalendarViewMode.days;
+
+  @override
+  void initState() {
+    super.initState();
+    _symbols = _fombokCalendarSymbolsFor(widget.localeTag);
+    final initial = widget.initialDate;
+    if (initial == null) {
+      final now = DateTime.now();
+      _viewYear = now.year;
+      _viewMonth = now.month;
+    } else {
+      _viewYear = initial.year;
+      _viewMonth = initial.month;
+    }
+    _yearPageStart = _yearPageStartFor(_viewYear);
+  }
+
+  int _yearPageStartFor(int year) => _fombokFloorDiv(year, 12) * 12;
+
+  int get _minPageStart => _yearPageStartFor(widget.dateRange.minYear);
+
+  int get _maxPageStart => _yearPageStartFor(widget.dateRange.maxYear);
+
+  bool _selectable(int year, int month, int day) =>
+      widget.dateRange.canSelectDate(year, month, day);
+
+  bool get _canPrevious {
+    switch (_mode) {
+      case _FombokCalendarViewMode.days:
+        return !(_viewYear == widget.dateRange.minYear && _viewMonth == 1);
+      case _FombokCalendarViewMode.months:
+        return _viewYear > widget.dateRange.minYear;
+      case _FombokCalendarViewMode.years:
+        return _yearPageStart > _minPageStart;
+    }
+  }
+
+  bool get _canNext {
+    switch (_mode) {
+      case _FombokCalendarViewMode.days:
+        return !(_viewYear == widget.dateRange.maxYear && _viewMonth == 12);
+      case _FombokCalendarViewMode.months:
+        return _viewYear < widget.dateRange.maxYear;
+      case _FombokCalendarViewMode.years:
+        return _yearPageStart < _maxPageStart;
+    }
+  }
+
+  void _previous() {
+    if (!_canPrevious) {
+      return;
+    }
+    setState(() {
+      switch (_mode) {
+        case _FombokCalendarViewMode.days:
+          _viewMonth -= 1;
+          if (_viewMonth < 1) {
+            _viewMonth = 12;
+            _viewYear -= 1;
+          }
+        case _FombokCalendarViewMode.months:
+          _viewYear -= 1;
+        case _FombokCalendarViewMode.years:
+          _yearPageStart -= 12;
+      }
+    });
+  }
+
+  void _next() {
+    if (!_canNext) {
+      return;
+    }
+    setState(() {
+      switch (_mode) {
+        case _FombokCalendarViewMode.days:
+          _viewMonth += 1;
+          if (_viewMonth > 12) {
+            _viewMonth = 1;
+            _viewYear += 1;
+          }
+        case _FombokCalendarViewMode.months:
+          _viewYear += 1;
+        case _FombokCalendarViewMode.years:
+          _yearPageStart += 12;
+      }
+    });
+  }
+
+  void _openMonths() {
+    if (_mode != _FombokCalendarViewMode.days) {
+      return;
+    }
+    setState(() => _mode = _FombokCalendarViewMode.months);
+  }
+
+  void _openYears() {
+    if (_mode == _FombokCalendarViewMode.years) {
+      return;
+    }
+    setState(() {
+      _yearPageStart = _yearPageStartFor(_viewYear);
+      _mode = _FombokCalendarViewMode.years;
+    });
+  }
+
+  void _chooseMonth(int month) {
+    setState(() {
+      _viewMonth = month;
+      _mode = _FombokCalendarViewMode.days;
+    });
+  }
+
+  void _chooseYear(int year) {
+    setState(() {
+      _viewYear = year;
+      _mode = _FombokCalendarViewMode.days;
+    });
+  }
+
+  void _selectDay(int year, int month, int day) {
+    final date = FombokLocalDate(year: year, month: month, day: day);
+    widget.onSelected(date);
+  }
+
+  String? _lunarHeaderLabel() {
+    final initial = widget.initialDate;
+    int year;
+    int month;
+    int day;
+    if (initial != null && initial.year == _viewYear && initial.month == _viewMonth) {
+      year = initial.year;
+      month = initial.month;
+      day = initial.day;
+    } else {
+      year = _viewYear;
+      month = _viewMonth;
+      day = 1;
+    }
+    final lunar = _FombokChineseLunarDate.fromGregorian(year, month, day);
+    return lunar == null ? null : '农历 ${lunar.fullLabel}';
+  }
+
+  TextStyle _textStyle({
+    double fontSize = 14,
+    FontWeight? fontWeight,
+    Color? color,
+  }) => TextStyle(
+    color: color ?? widget.fontColor,
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+  );
+
+  Widget _headerArrow({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback? onPressed,
+  }) {
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: label,
+      excludeSemantics: true,
+      child: IconButton(
+        key: key,
+        tooltip: label,
+        color: widget.arrowColor,
+        disabledColor: widget.arrowColor.withAlpha(70),
+        onPressed: onPressed,
+        icon: Icon(icon),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final previousIcon = rtl ? Icons.chevron_right : Icons.chevron_left;
+    final nextIcon = rtl ? Icons.chevron_left : Icons.chevron_right;
+    final Widget title;
+    switch (_mode) {
+      case _FombokCalendarViewMode.days:
+        title = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              key: const ValueKey('fombok_calendar_month'),
+              onTap: _openMonths,
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Text(
+                  _symbols.monthName(_viewMonth),
+                  style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+            const SizedBox(width: 2),
+            InkWell(
+              key: const ValueKey('fombok_calendar_year'),
+              onTap: _openYears,
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Text(
+                  '$_viewYear',
+                  style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
+        );
+      case _FombokCalendarViewMode.months:
+        title = InkWell(
+          key: const ValueKey('fombok_calendar_year'),
+          onTap: _openYears,
+          borderRadius: BorderRadius.circular(4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Text(
+              '$_viewYear',
+              style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+          ),
+        );
+      case _FombokCalendarViewMode.years:
+        title = Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Text(
+            '$_yearPageStart - ${_yearPageStart + 11}',
+            style: _textStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+        );
+    }
+    return Row(
+      children: [
+        _headerArrow(
+          key: const ValueKey('fombok_calendar_previous'),
+          icon: previousIcon,
+          label: _symbols.previousLabel,
+          onPressed: _canPrevious ? _previous : null,
+        ),
+        Expanded(
+          child: Semantics(
+            header: true,
+            label: _calendarSemanticsLabel(),
+            child: Center(child: title),
+          ),
+        ),
+        _headerArrow(
+          key: const ValueKey('fombok_calendar_next'),
+          icon: nextIcon,
+          label: _symbols.nextLabel,
+          onPressed: _canNext ? _next : null,
+        ),
+      ],
+    );
+  }
+
+  String _calendarSemanticsLabel() {
+    if (_symbols.lunar) {
+      final lunar = _lunarHeaderLabel();
+      if (lunar != null) {
+        return '${_symbols.calendarLabel}, ${_symbols.formatMonthTitle(_viewYear, _viewMonth)}, $lunar';
+      }
+    }
+    if (_mode == _FombokCalendarViewMode.days) {
+      return '${_symbols.calendarLabel}, ${_symbols.formatMonthTitle(_viewYear, _viewMonth)}';
+    }
+    if (_mode == _FombokCalendarViewMode.months) {
+      return '${_symbols.calendarLabel}, $_viewYear';
+    }
+    return '${_symbols.calendarLabel}, $_yearPageStart - ${_yearPageStart + 11}';
+  }
+
+  Widget _buildDayCell(int year, int month, int day, bool inMonth) {
+    if (!inMonth) {
+      return const SizedBox.shrink();
+    }
+    final selectable = _selectable(year, month, day);
+    final selected =
+        widget.initialDate != null &&
+        widget.initialDate!.year == year &&
+        widget.initialDate!.month == month &&
+        widget.initialDate!.day == day;
+    final color = selectable ? widget.fontColor : widget.fontColor.withAlpha(70);
+    final lunar = _symbols.lunar
+        ? _FombokChineseLunarDate.fromGregorian(year, month, day)
+        : null;
+    final semantics = lunar == null
+        ? _symbols.formatFullDate(year, month, day)
+        : '${_symbols.formatFullDate(year, month, day)}, 农历 ${lunar.fullLabel}';
+    final cell = Container(
+      alignment: Alignment.center,
+      decoration: selected
+          ? BoxDecoration(
+              color: widget.arrowColor.withAlpha(28),
+              shape: BoxShape.circle,
+              border: Border.all(color: widget.arrowColor, width: 1.5),
+            )
+          : null,
+      child: lunar == null
+          ? Text(
+              '$day',
+              style: _textStyle(fontSize: 14, color: color),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('$day', style: _textStyle(fontSize: 12, color: color)),
+                Text(
+                  lunar.cellLabel,
+                  style: _textStyle(fontSize: 8, color: color),
+                ),
+              ],
+            ),
+    );
+    return Semantics(
+      button: true,
+      enabled: selectable,
+      selected: selected,
+      label: semantics,
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('fombok_calendar_day_${_fombokIsoKey(year, month, day)}'),
+        onTap: selectable ? () => _selectDay(year, month, day) : null,
+        borderRadius: BorderRadius.circular(20),
+        child: cell,
+      ),
+    );
+  }
+
+  Widget _buildDayGrid() {
+    final firstWeekday = _fombokWeekdayOf(_viewYear, _viewMonth, 1);
+    final offset =
+        (firstWeekday - _symbols.firstWeekday + 7) % 7;
+    final days = _fombokDaysInMonth(_viewYear, _viewMonth);
+    final weekdays = <Widget>[
+      for (var i = 0; i < 7; i++)
+        Expanded(
+          child: Center(
+            child: Text(
+              _symbols.weekdayName(((_symbols.firstWeekday - 1 + i) % 7) + 1),
+              style: _textStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+    ];
+    return Column(
+      key: const ValueKey('fombok_calendar_day_grid'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(children: weekdays),
+        const SizedBox(height: 4),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 7,
+            mainAxisExtent: 44,
+          ),
+          itemCount: 42,
+          itemBuilder: (context, index) {
+            final day = index - offset + 1;
+            return _buildDayCell(
+              _viewYear,
+              _viewMonth,
+              day,
+              day >= 1 && day <= days,
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMonthGrid() {
+    return GridView.builder(
+      key: const ValueKey('fombok_calendar_month_grid'),
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisExtent: 44,
+      ),
+      itemCount: 12,
+      itemBuilder: (context, index) {
+        final month = index + 1;
+        final enabled =
+            _viewYear >= widget.dateRange.minYear &&
+            _viewYear <= widget.dateRange.maxYear &&
+            widget.dateRange.canSelectYear(_viewYear);
+        final selected = month == _viewMonth;
+        final color = enabled
+            ? widget.fontColor
+            : widget.fontColor.withAlpha(70);
+        return Semantics(
+          button: true,
+          enabled: enabled,
+          selected: selected,
+          label: _symbols.formatMonthSemantics(_viewYear, month),
+          excludeSemantics: true,
+          child: InkWell(
+            key: ValueKey('fombok_calendar_month_$month'),
+            onTap: enabled ? () => _chooseMonth(month) : null,
+            child: Container(
+              margin: const EdgeInsets.all(3),
+              alignment: Alignment.center,
+              decoration: selected
+                  ? BoxDecoration(
+                      color: widget.arrowColor.withAlpha(28),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: widget.arrowColor),
+                    )
+                  : null,
+              child: Text(
+                _symbols.monthName(month),
+                style: _textStyle(fontSize: 13, color: color),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildYearGrid() {
+    return GridView.builder(
+      key: const ValueKey('fombok_calendar_year_grid'),
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisExtent: 44,
+      ),
+      itemCount: 12,
+      itemBuilder: (context, index) {
+        final year = _yearPageStart + index;
+        final enabled =
+            widget.dateRange.canSelectYear(year) &&
+            year >= widget.dateRange.minYear &&
+            year <= widget.dateRange.maxYear;
+        final selected = year == _viewYear;
+        final color = enabled
+            ? widget.fontColor
+            : widget.fontColor.withAlpha(70);
+        return Semantics(
+          button: true,
+          enabled: enabled,
+          selected: selected,
+          label: '$year',
+          excludeSemantics: true,
+          child: InkWell(
+            key: ValueKey('fombok_calendar_year_$year'),
+            onTap: enabled ? () => _chooseYear(year) : null,
+            child: Container(
+              margin: const EdgeInsets.all(3),
+              alignment: Alignment.center,
+              decoration: selected
+                  ? BoxDecoration(
+                      color: widget.arrowColor.withAlpha(28),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: widget.arrowColor),
+                    )
+                  : null,
+              child: Text(
+                '$year',
+                style: _textStyle(fontSize: 13, color: color),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lunarHeader = _symbols.lunar ? _lunarHeaderLabel() : null;
+    return Material(
+      key: const ValueKey('fombok_calendar_surface'),
+      color: widget.backgroundColor,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildHeader(context),
+            if (lunarHeader != null)
+              Padding(
+                key: const ValueKey('fombok_calendar_lunar_label'),
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  lunarHeader,
+                  style: _textStyle(fontSize: 12),
+                ),
+              ),
+            const SizedBox(height: 4),
+            switch (_mode) {
+              _FombokCalendarViewMode.days => _buildDayGrid(),
+              _FombokCalendarViewMode.months => _buildMonthGrid(),
+              _FombokCalendarViewMode.years => _buildYearGrid(),
+            },
+            if (widget.showClear && widget.onClear != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: const ValueKey('fombok_calendar_clear'),
+                  onPressed: widget.onClear,
+                  style: TextButton.styleFrom(
+                    foregroundColor: widget.fontColor,
+                  ),
+                  child: Text(_symbols.clearLabel),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

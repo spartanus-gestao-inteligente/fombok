@@ -276,6 +276,65 @@ the same patterns of the locale value objects (decisions 0030 and 0063):
 The wire format stays `yyyy-MM-dd` (ISO-8601) in every locale: the mask and
 the display formatter never change the JSON contract.
 
+### Graphic calendar (decision 0085)
+
+`@Date` gains optional parameters that turn the same date field into a graphic
+calendar. No new public widget is added: the calendar is an internal behavior
+of `FombokTextField` and its generated descriptor (decision 0086).
+
+```dart
+@Date(
+  localeField: 'locale',
+  graphicCalendar: true,
+  optional: true,
+  calendarLocale: 'zh-chinese',
+  calendarBackgroundColor: 0xFFF7F2E8,
+  calendarArrowColor: 0xFF4E1020,
+  calendarFontColor: 0xFF231318,
+  databaseType: 'mysql',
+)
+final FombokLocalDate? calendarDate;
+```
+
+- `graphicCalendar` (false by default): false keeps the masked typing and the
+  locale pattern. True makes the field read-only with a calendar icon; tapping
+  opens an internal dialog. The arrows change month, the month title expands
+  the 12 month grid and the year title expands the year grid (arrows change
+  year and page of 12 years). Selecting a day closes the dialog, writes the
+  ISO `yyyy-MM-dd` wire value and displays the date in the locale pattern.
+  Optional fields expose a clear action in the field and in the dialog.
+  `graphicCalendar: true` is rejected with `FombokLocalDateTime`.
+- `calendarLocale`: `pt-BR`, `en`, `es`, `fr`, `ja`, `zh` (Gregorian with
+  Chinese labels), `zh-chinese` and its alias `zh-lunar` (Chinese lunisolar
+  cells and heading). Omitted, it follows `locale`/`localeField`.
+- `calendarBackgroundColor`, `calendarArrowColor`, `calendarFontColor`:
+  `int` ARGB colors (`0xAARRGGBB`), keeping the annotation in the pure Dart
+  core; the UI converts with `Color(value & 0xFFFFFFFF)`. Null uses the Fombok
+  default palette: background `#F7F2E8`, arrows `#4E1020`, font `#231318`.
+  Values outside `0x00000000..0xFFFFFFFF` stop generation.
+- `databaseType` (case-insensitive, validated by the generator): `dart`
+  (default when omitted), `postgres`, `mysql`, `mariadb`, `sqlserver` and
+  `oracle`. The calendar navigation range follows the database and the
+  selectable dates follow the four-digit ISO wire:
+
+| `databaseType` | Real range | Year navigation | Selectable ISO |
+| --- | --- | --- | --- |
+| omitted / `dart` | -271821-04-20 .. 275760-09-13 | -271821 .. 275760 | 0001 .. 9999 |
+| `postgres` | 4713 BC .. 5874897 AD | -4712 .. 5874897 | 0001 .. 9999 |
+| `mysql` | 1000-01-01 .. 9999-12-31 | 1000 .. 9999 | 1000 .. 9999 |
+| `mariadb` | 1000-01-01 .. 9999-12-31 | 1000 .. 9999 | 1000 .. 9999 |
+| `sqlserver` | 0001-01-01 .. 9999-12-31 | 1 .. 9999 | 0001 .. 9999 |
+| `oracle` | 4712 BC .. 9999-12-31 | -4712 .. 9999 | 0001 .. 9999 |
+
+The core exports `FombokDatabaseType`, `FombokDateRange` and
+`fombokDateRangeFor`; the descriptor exposes `resolvedCalendarLocale` and
+`resolvedDateRange`. Dates outside the selectable range report `date.range`
+(rendered as `Invalid date` by the default message table). The Chinese lunar
+table covers 1900 through 2100 and is credited in NOTICE; dates outside the
+table keep the Gregorian labels of `zh`. The calendar follows the ambient
+`Directionality` for RTL and exposes readable `Semantics` labels on the day,
+month, year and arrow cells.
+
 ## FombokTextField
 
 `FombokTextField` takes the model name and the field name and resolves the
