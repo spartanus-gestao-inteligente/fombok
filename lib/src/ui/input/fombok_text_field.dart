@@ -506,6 +506,13 @@ class _FombokTextFieldState extends State<FombokTextField>
       descriptor: descriptor,
       initialDate: _currentGraphicDate(descriptor),
     );
+    if (mounted && widget.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.enabled) {
+          _focusNode.requestFocus();
+        }
+      });
+    }
     if (!mounted || selection == null) {
       return;
     }

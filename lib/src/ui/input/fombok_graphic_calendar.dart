@@ -92,10 +92,7 @@ _FombokLunarLabel? _fombokLunarLabelFor(int year, int month, int day) {
 /// Internal calendar dialog content; it is a behavior of the date field and
 /// is not part of the exported Fombok API (decision 0085).
 class _FombokDatePickerDialog extends StatelessWidget {
-  const _FombokDatePickerDialog({
-    required this.descriptor,
-    this.initialDate,
-  });
+  const _FombokDatePickerDialog({required this.descriptor, this.initialDate});
 
   final FombokFieldDescriptor descriptor;
   final FombokLocalDate? initialDate;
@@ -115,29 +112,40 @@ class _FombokDatePickerDialog extends StatelessWidget {
       _fombokCalendarDefaultFont,
     );
     final dialogContext = context;
-    return Dialog(
-      key: const ValueKey('fombok_calendar_dialog'),
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
-        child: _FombokGraphicCalendar(
-          localeTag: descriptor.resolvedCalendarLocale,
-          dateRange: descriptor.resolvedDateRange,
-          initialDate: initialDate,
-          backgroundColor: backgroundColor,
-          arrowColor: arrowColor,
-          fontColor: fontColor,
-          showClear: descriptor.optional,
-          onSelected: (date) => Navigator.of(
-            dialogContext,
-          ).pop(_FombokDateSelection.selected(date)),
-          onClear: descriptor.optional
-              ? () => Navigator.of(
-                  dialogContext,
-                ).pop(const _FombokDateSelection.cleared())
-              : null,
+    return Focus(
+      canRequestFocus: false,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.escape) {
+          Navigator.of(dialogContext).pop();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Dialog(
+        key: const ValueKey('fombok_calendar_dialog'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: _FombokGraphicCalendar(
+            localeTag: descriptor.resolvedCalendarLocale,
+            dateRange: descriptor.resolvedDateRange,
+            initialDate: initialDate,
+            backgroundColor: backgroundColor,
+            arrowColor: arrowColor,
+            fontColor: fontColor,
+            showClear: descriptor.optional,
+            onSelected: (date) =>
+                Navigator.of(dialogContext)
+                    .pop(_FombokDateSelection.selected(date)),
+            onClear: descriptor.optional
+                ? () =>
+                      Navigator.of(dialogContext)
+                          .pop(const _FombokDateSelection.cleared())
+                : null,
+          ),
         ),
       ),
     );
@@ -191,6 +199,18 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
   late int _viewMonth;
   late int _yearPageStart;
   _FombokCalendarViewMode _mode = _FombokCalendarViewMode.days;
+  late final FocusNode _monthHeaderFocus = FocusNode(
+    debugLabel: 'fombok_calendar_month_header',
+  );
+  late final FocusNode _yearHeaderFocus = FocusNode(
+    debugLabel: 'fombok_calendar_year_header',
+  );
+  late final FocusNode _selectedMonthFocus = FocusNode(
+    debugLabel: 'fombok_calendar_selected_month',
+  );
+  late final FocusNode _selectedYearFocus = FocusNode(
+    debugLabel: 'fombok_calendar_selected_year',
+  );
 
   @override
   void initState() {
@@ -205,14 +225,41 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       _viewYear = initial.year;
       _viewMonth = initial.month;
     }
-    _yearPageStart = _yearPageStartFor(_viewYear);
+    _yearPageStart = _clampedPageStart(_viewYear);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _monthHeaderFocus.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _monthHeaderFocus.dispose();
+    _yearHeaderFocus.dispose();
+    _selectedMonthFocus.dispose();
+    _selectedYearFocus.dispose();
+    super.dispose();
   }
 
   int _yearPageStartFor(int year) => _fombokFloorDiv(year, 12) * 12;
 
-  int get _minPageStart => _yearPageStartFor(widget.dateRange.minYear);
+  int get _minPageStart =>
+      _yearPageStartFor(widget.dateRange.selectableMinYear);
 
-  int get _maxPageStart => _yearPageStartFor(widget.dateRange.maxYear);
+  int get _maxPageStart =>
+      _yearPageStartFor(widget.dateRange.selectableMaxYear);
+
+  int _clampedPageStart(int year) {
+    final start = _yearPageStartFor(year);
+    if (start < _minPageStart) {
+      return _minPageStart;
+    }
+    if (start > _maxPageStart) {
+      return _maxPageStart;
+    }
+    return start;
+  }
 
   bool _selectable(int year, int month, int day) =>
       widget.dateRange.canSelectDate(year, month, day);
@@ -220,9 +267,10 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
   bool get _canPrevious {
     switch (_mode) {
       case _FombokCalendarViewMode.days:
-        return !(_viewYear == widget.dateRange.minYear && _viewMonth == 1);
+        return !(_viewYear == widget.dateRange.selectableMinYear &&
+            _viewMonth == 1);
       case _FombokCalendarViewMode.months:
-        return _viewYear > widget.dateRange.minYear;
+        return _viewYear > widget.dateRange.selectableMinYear;
       case _FombokCalendarViewMode.years:
         return _yearPageStart > _minPageStart;
     }
@@ -231,9 +279,10 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
   bool get _canNext {
     switch (_mode) {
       case _FombokCalendarViewMode.days:
-        return !(_viewYear == widget.dateRange.maxYear && _viewMonth == 12);
+        return !(_viewYear == widget.dateRange.selectableMaxYear &&
+            _viewMonth == 12);
       case _FombokCalendarViewMode.months:
-        return _viewYear < widget.dateRange.maxYear;
+        return _viewYear < widget.dateRange.selectableMaxYear;
       case _FombokCalendarViewMode.years:
         return _yearPageStart < _maxPageStart;
     }
@@ -279,11 +328,20 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     });
   }
 
+  void _focusAfterFrame(FocusNode node) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        node.requestFocus();
+      }
+    });
+  }
+
   void _openMonths() {
     if (_mode != _FombokCalendarViewMode.days) {
       return;
     }
     setState(() => _mode = _FombokCalendarViewMode.months);
+    _focusAfterFrame(_selectedMonthFocus);
   }
 
   void _openYears() {
@@ -291,9 +349,10 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       return;
     }
     setState(() {
-      _yearPageStart = _yearPageStartFor(_viewYear);
+      _yearPageStart = _clampedPageStart(_viewYear);
       _mode = _FombokCalendarViewMode.years;
     });
+    _focusAfterFrame(_selectedYearFocus);
   }
 
   void _chooseMonth(int month) {
@@ -301,6 +360,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       _viewMonth = month;
       _mode = _FombokCalendarViewMode.days;
     });
+    _focusAfterFrame(_monthHeaderFocus);
   }
 
   void _chooseYear(int year) {
@@ -308,6 +368,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       _viewYear = year;
       _mode = _FombokCalendarViewMode.days;
     });
+    _focusAfterFrame(_monthHeaderFocus);
   }
 
   void _selectDay(int year, int month, int day) {
@@ -320,7 +381,9 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     int year;
     int month;
     int day;
-    if (initial != null && initial.year == _viewYear && initial.month == _viewMonth) {
+    if (initial != null &&
+        initial.year == _viewYear &&
+        initial.month == _viewMonth) {
       year = initial.year;
       month = initial.month;
       day = initial.day;
@@ -353,14 +416,16 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       button: true,
       enabled: onPressed != null,
       label: label,
-      excludeSemantics: true,
-      child: IconButton(
-        key: key,
-        tooltip: label,
-        color: widget.arrowColor,
-        disabledColor: widget.arrowColor.withAlpha(70),
-        onPressed: onPressed,
-        icon: Icon(icon),
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: IconButton(
+          key: key,
+          color: widget.arrowColor,
+          disabledColor: widget.arrowColor.withAlpha(70),
+          onPressed: onPressed,
+          icon: Icon(icon),
+        ),
       ),
     );
   }
@@ -377,6 +442,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
           children: [
             InkWell(
               key: const ValueKey('fombok_calendar_month'),
+              focusNode: _monthHeaderFocus,
               onTap: _openMonths,
               borderRadius: BorderRadius.circular(4),
               child: Padding(
@@ -390,6 +456,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
             const SizedBox(width: 2),
             InkWell(
               key: const ValueKey('fombok_calendar_year'),
+              focusNode: _yearHeaderFocus,
               onTap: _openYears,
               borderRadius: BorderRadius.circular(4),
               child: Padding(
@@ -405,6 +472,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       case _FombokCalendarViewMode.months:
         title = InkWell(
           key: const ValueKey('fombok_calendar_year'),
+          focusNode: _yearHeaderFocus,
           onTap: _openYears,
           borderRadius: BorderRadius.circular(4),
           child: Padding(
@@ -475,7 +543,9 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
         widget.initialDate!.year == year &&
         widget.initialDate!.month == month &&
         widget.initialDate!.day == day;
-    final color = selectable ? widget.fontColor : widget.fontColor.withAlpha(70);
+    final color = selectable
+        ? widget.fontColor
+        : widget.fontColor.withAlpha(70);
     final lunar = _symbols.lunar
         ? _fombokLunarLabelFor(year, month, day)
         : null;
@@ -492,10 +562,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
             )
           : null,
       child: lunar == null
-          ? Text(
-              '$day',
-              style: _textStyle(fontSize: 14, color: color),
-            )
+          ? Text('$day', style: _textStyle(fontSize: 14, color: color))
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -512,20 +579,19 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       enabled: selectable,
       selected: selected,
       label: semantics,
-      excludeSemantics: true,
       child: InkWell(
         key: ValueKey('fombok_calendar_day_${_fombokIsoKey(year, month, day)}'),
+        canRequestFocus: selectable,
         onTap: selectable ? () => _selectDay(year, month, day) : null,
         borderRadius: BorderRadius.circular(20),
-        child: cell,
+        child: ExcludeSemantics(child: cell),
       ),
     );
   }
 
   Widget _buildDayGrid() {
     final firstWeekday = _fombokWeekdayOf(_viewYear, _viewMonth, 1);
-    final offset =
-        (firstWeekday - _symbols.firstWeekday + 7) % 7;
+    final offset = (firstWeekday - _symbols.firstWeekday + 7) % 7;
     final days = _fombokDaysInMonth(_viewYear, _viewMonth);
     final weekdays = <Widget>[
       for (var i = 0; i < 7; i++)
@@ -593,23 +659,26 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
           enabled: enabled,
           selected: selected,
           label: _symbols.formatMonthSemantics(_viewYear, month),
-          excludeSemantics: true,
           child: InkWell(
             key: ValueKey('fombok_calendar_month_$month'),
+            focusNode: selected ? _selectedMonthFocus : null,
+            canRequestFocus: enabled,
             onTap: enabled ? () => _chooseMonth(month) : null,
-            child: Container(
-              margin: const EdgeInsets.all(3),
-              alignment: Alignment.center,
-              decoration: selected
-                  ? BoxDecoration(
-                      color: widget.arrowColor.withAlpha(28),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: widget.arrowColor),
-                    )
-                  : null,
-              child: Text(
-                _symbols.monthName(month),
-                style: _textStyle(fontSize: 13, color: color),
+            child: ExcludeSemantics(
+              child: Container(
+                margin: const EdgeInsets.all(3),
+                alignment: Alignment.center,
+                decoration: selected
+                    ? BoxDecoration(
+                        color: widget.arrowColor.withAlpha(28),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: widget.arrowColor),
+                      )
+                    : null,
+                child: Text(
+                  _symbols.monthName(month),
+                  style: _textStyle(fontSize: 13, color: color),
+                ),
               ),
             ),
           ),
@@ -644,23 +713,26 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
           enabled: enabled,
           selected: selected,
           label: '$year',
-          excludeSemantics: true,
           child: InkWell(
             key: ValueKey('fombok_calendar_year_$year'),
+            focusNode: selected ? _selectedYearFocus : null,
+            canRequestFocus: enabled,
             onTap: enabled ? () => _chooseYear(year) : null,
-            child: Container(
-              margin: const EdgeInsets.all(3),
-              alignment: Alignment.center,
-              decoration: selected
-                  ? BoxDecoration(
-                      color: widget.arrowColor.withAlpha(28),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: widget.arrowColor),
-                    )
-                  : null,
-              child: Text(
-                '$year',
-                style: _textStyle(fontSize: 13, color: color),
+            child: ExcludeSemantics(
+              child: Container(
+                margin: const EdgeInsets.all(3),
+                alignment: Alignment.center,
+                decoration: selected
+                    ? BoxDecoration(
+                        color: widget.arrowColor.withAlpha(28),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: widget.arrowColor),
+                      )
+                    : null,
+                child: Text(
+                  '$year',
+                  style: _textStyle(fontSize: 13, color: color),
+                ),
               ),
             ),
           ),
@@ -672,45 +744,44 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
   @override
   Widget build(BuildContext context) {
     final lunarHeader = _symbols.lunar ? _lunarHeaderLabel() : null;
-    return Material(
-      key: const ValueKey('fombok_calendar_surface'),
-      color: widget.backgroundColor,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildHeader(context),
-            if (lunarHeader != null)
-              Padding(
-                key: const ValueKey('fombok_calendar_lunar_label'),
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  lunarHeader,
-                  style: _textStyle(fontSize: 12),
+    return FocusTraversalGroup(
+      child: Material(
+        key: const ValueKey('fombok_calendar_surface'),
+        color: widget.backgroundColor,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(context),
+              if (lunarHeader != null)
+                Padding(
+                  key: const ValueKey('fombok_calendar_lunar_label'),
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(lunarHeader, style: _textStyle(fontSize: 12)),
                 ),
-              ),
-            const SizedBox(height: 4),
-            switch (_mode) {
-              _FombokCalendarViewMode.days => _buildDayGrid(),
-              _FombokCalendarViewMode.months => _buildMonthGrid(),
-              _FombokCalendarViewMode.years => _buildYearGrid(),
-            },
-            if (widget.showClear && widget.onClear != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: const ValueKey('fombok_calendar_clear'),
-                  onPressed: widget.onClear,
-                  style: TextButton.styleFrom(
-                    foregroundColor: widget.fontColor,
+              const SizedBox(height: 4),
+              switch (_mode) {
+                _FombokCalendarViewMode.days => _buildDayGrid(),
+                _FombokCalendarViewMode.months => _buildMonthGrid(),
+                _FombokCalendarViewMode.years => _buildYearGrid(),
+              },
+              if (widget.showClear && widget.onClear != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const ValueKey('fombok_calendar_clear'),
+                    onPressed: widget.onClear,
+                    style: TextButton.styleFrom(
+                      foregroundColor: widget.fontColor,
+                    ),
+                    child: Text(_symbols.clearLabel),
                   ),
-                  child: Text(_symbols.clearLabel),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

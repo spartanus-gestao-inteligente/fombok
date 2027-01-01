@@ -16,7 +16,11 @@
   `FombokDatabaseType`, `FombokDateRange` and `fombokDateRangeFor`; the
   descriptor carries the new fields, `resolvedCalendarLocale` and
   `resolvedDateRange`; the generator validates every new parameter and the
-  wire contract stays ISO `yyyy-MM-dd`.
+  wire contract stays ISO `yyyy-MM-dd`. The calendar dialog focuses the month
+  header on open, includes arrows and day cells in the Tab order, supports
+  Enter/Space activation, closes with Escape on Web and other platforms,
+  restores focus to the date field, and stops the Previous/Next arrows at the
+  minimum/maximum selectable months and year-grid pages.
 
 - Decision 0084: structured watcher messages immune to build_runner text
   changes. `fombok start` no longer parses the console output of

@@ -333,10 +333,14 @@ The core exports `FombokDatabaseType`, `FombokDateRange` and
 `resolvedDateRange`. Dates outside the selectable range report `date.range`
 (rendered as `Invalid date` by the default message table). The Chinese lunar
 conversion module covers 1900 through 2100 and is credited in NOTICE; dates
-outside that range fall back to the Gregorian labels of `zh`. The calendar
-follows the ambient
-`Directionality` for RTL and exposes readable `Semantics` labels on the day,
-month, year and arrow cells.
+outside that range fall back to the Gregorian labels of `zh`. The calendar follows the ambient `Directionality` for RTL and exposes readable
+`Semantics` labels on the day, month, year and arrow cells. Keyboard support:
+focus starts inside the dialog, Tab visits Previous/Next, month, year, day
+cells and Clear, Enter/Space activates the focused control, Escape or the
+barrier closes the dialog on every platform including Web, and focus returns
+to the date field after closing. The Next arrow stops at the maximum
+selectable month and the Previous arrow stops at the minimum selectable month,
+matching the year grid page bounds.
 
 ## FombokTextField
 

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fombok/fombok.dart';
 import 'package:fombok/ui.dart';
@@ -92,6 +93,42 @@ Finder _dayCell(int year, int month, int day) => find.byKey(
   ),
 );
 
+String? _focusedKey() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (context == null) {
+    return null;
+  }
+  String? found;
+  context.visitAncestorElements((element) {
+    final key = element.widget.key;
+    if (key is ValueKey<String>) {
+      found = key.value;
+      return false;
+    }
+    return true;
+  });
+  return found;
+}
+
+Future<void> _pressTab(WidgetTester tester) async {
+  await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  await tester.pump();
+}
+
+Future<bool> _focusKey(
+  WidgetTester tester,
+  String target, {
+  int maxTabs = 100,
+}) async {
+  for (var i = 0; i < maxTabs; i++) {
+    if (_focusedKey() == target) {
+      return true;
+    }
+    await _pressTab(tester);
+  }
+  return _focusedKey() == target;
+}
+
 void main() {
   setUp(() {
     FombokFieldDescriptorRegistry.clear();
@@ -116,14 +153,20 @@ void main() {
       expect(find.text('14/05/2027'), findsOneWidget);
 
       await _openCalendar(tester, descriptor);
-      expect(find.byKey(const ValueKey('fombok_calendar_dialog')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsOneWidget,
+      );
       expect(find.text('maio'), findsOneWidget);
       expect(find.text('2027'), findsOneWidget);
 
       await tester.tap(_dayCell(2027, 5, 20));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('fombok_calendar_dialog')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsNothing,
+      );
       expect(find.text('20/05/2027'), findsOneWidget);
       expect(last?.parsed, '2027-05-20');
       expect(last?.isValid, isTrue);
@@ -138,12 +181,17 @@ void main() {
       );
       await tester.tap(find.byType(TextFormField));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('fombok_calendar_dialog')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsOneWidget,
+      );
       await tester.tap(_dayCell(2027, 5, 14));
       await tester.pumpAndSettle();
     });
 
-    testWidgets('graphicCalendar false keeps the masked typing', (tester) async {
+    testWidgets('graphicCalendar false keeps the masked typing', (
+      tester,
+    ) async {
       final descriptor = _dateDescriptor(
         className: 'TypedDate',
         graphicCalendar: false,
@@ -196,10 +244,16 @@ void main() {
         find.byKey(const ValueKey('fombok_calendar_year_grid')),
         findsOneWidget,
       );
-      expect(find.byKey(const ValueKey('fombok_calendar_year_2027')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_year_2027')),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('fombok_calendar_next')));
       await tester.pump();
-      expect(find.byKey(const ValueKey('fombok_calendar_year_2030')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_year_2030')),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('fombok_calendar_previous')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('fombok_calendar_year_2024')));
@@ -231,10 +285,7 @@ void main() {
       );
       expect(previous.color, const Color(0xFF445566));
       final dayText = tester.widget<Text>(
-        find.descendant(
-          of: _dayCell(2027, 5, 14),
-          matching: find.byType(Text),
-        ),
+        find.descendant(of: _dayCell(2027, 5, 14), matching: find.byType(Text)),
       );
       expect(dayText.style?.color, const Color(0xFF778899));
     });
@@ -281,11 +332,7 @@ void main() {
         expect(find.text('二月'), findsWidgets, reason: tag);
         expect(find.text('周日'), findsWidgets, reason: tag);
         expect(find.textContaining('农历'), findsOneWidget, reason: tag);
-        expect(
-          find.textContaining('丙午年正月初一'),
-          findsOneWidget,
-          reason: tag,
-        );
+        expect(find.textContaining('丙午年正月初一'), findsOneWidget, reason: tag);
         expect(find.text('正月'), findsOneWidget, reason: tag);
         await tester.tap(_dayCell(2026, 2, 17));
         await tester.pumpAndSettle();
@@ -327,17 +374,24 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('fombok_calendar_year')));
       await tester.pump();
-      expect(find.byKey(const ValueKey('fombok_calendar_year_999')), findsOneWidget);
       expect(
-        tester.widget<InkWell>(
-          find.byKey(const ValueKey('fombok_calendar_year_999')),
-        ).onTap,
+        find.byKey(const ValueKey('fombok_calendar_year_999')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<InkWell>(
+              find.byKey(const ValueKey('fombok_calendar_year_999')),
+            )
+            .onTap,
         isNull,
       );
       expect(
-        tester.widget<InkWell>(
-          find.byKey(const ValueKey('fombok_calendar_year_1000')),
-        ).onTap,
+        tester
+            .widget<InkWell>(
+              find.byKey(const ValueKey('fombok_calendar_year_1000')),
+            )
+            .onTap,
         isNotNull,
       );
       await tester.tap(find.byKey(const ValueKey('fombok_calendar_year_1000')));
@@ -383,7 +437,10 @@ void main() {
       await _openCalendar(tester, descriptor);
       await tester.tap(find.byKey(const ValueKey('fombok_calendar_clear')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('fombok_calendar_dialog')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsNothing,
+      );
       expect(find.text('14/05/2027'), findsNothing);
 
       final required = _dateDescriptor(
@@ -437,6 +494,203 @@ void main() {
       expect(previousIcon.icon, Icons.chevron_right);
       expect(find.text('May'), findsOneWidget);
       handle.dispose();
+    });
+  });
+
+  group('calendar keyboard, focus and upper bound (W-01, Observation 2)', () {
+    testWidgets('initial focus is in the dialog and Tab visits every control', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarTab');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+      expect(_focusedKey(), 'fombok_calendar_month');
+
+      final visited = <String>{};
+      for (var i = 0; i < 60; i++) {
+        final key = _focusedKey();
+        if (key != null) {
+          visited.add(key);
+        }
+        await _pressTab(tester);
+      }
+      expect(visited, contains('fombok_calendar_previous'));
+      expect(visited, contains('fombok_calendar_next'));
+      expect(visited, contains('fombok_calendar_month'));
+      expect(visited, contains('fombok_calendar_year'));
+      expect(visited, contains('fombok_calendar_day_2027-05-14'));
+      expect(visited, contains('fombok_calendar_clear'));
+    });
+
+    testWidgets('Enter selects a focused day and restores focus to the field', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarEnterDay');
+      FombokFieldValue? last;
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        onChanged: (value) => last = value,
+      );
+      await _openCalendar(tester, descriptor);
+      expect(await _focusKey(tester, 'fombok_calendar_day_2027-05-20'), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsNothing,
+      );
+      expect(last?.parsed, '2027-05-20');
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('Space expands months and Enter picks a month and a year', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarKeyboardGrids');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2020, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_month_grid')),
+        findsOneWidget,
+      );
+      expect(_focusedKey(), 'fombok_calendar_month_5');
+      await _pressTab(tester);
+      expect(_focusedKey(), 'fombok_calendar_month_6');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_day_grid')),
+        findsOneWidget,
+      );
+      expect(find.text('junho'), findsOneWidget);
+      expect(_focusedKey(), 'fombok_calendar_month');
+
+      await _pressTab(tester);
+      expect(_focusedKey(), 'fombok_calendar_year');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_year_grid')),
+        findsOneWidget,
+      );
+      expect(_focusedKey(), 'fombok_calendar_year_2020');
+      await _pressTab(tester);
+      expect(_focusedKey(), 'fombok_calendar_year_2021');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('2021'), findsOneWidget);
+      expect(find.text('junho'), findsOneWidget);
+    });
+
+    testWidgets('Escape and the barrier close the dialog and restore focus', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarEscape');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsNothing,
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+        isTrue,
+      );
+
+      await _openCalendar(tester, descriptor);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsOneWidget,
+      );
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsNothing,
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('next arrow stops at the maximum selectable month and the '
+        'year grid page stops too', (tester) async {
+      final descriptor = _dateDescriptor(className: 'CalendarMaxBound');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 9999, month: 12, day: 15),
+      );
+      await _openCalendar(tester, descriptor);
+      expect(find.text('dezembro'), findsOneWidget);
+      expect(find.text('9999'), findsOneWidget);
+      final next = tester.widget<IconButton>(
+        find.byKey(const ValueKey('fombok_calendar_next')),
+      );
+      expect(next.onPressed, isNull);
+      expect(tester.widget<InkWell>(_dayCell(9999, 12, 31)).onTap, isNotNull);
+      await tester.tap(find.byKey(const ValueKey('fombok_calendar_year')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_year_9999')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<InkWell>(
+              find.byKey(const ValueKey('fombok_calendar_year_10000')),
+            )
+            .onTap,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const ValueKey('fombok_calendar_next')),
+            )
+            .onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('previous arrow stops at the minimum selectable month', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarMinBound');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 1, month: 1, day: 1),
+      );
+      await _openCalendar(tester, descriptor);
+      final previous = tester.widget<IconButton>(
+        find.byKey(const ValueKey('fombok_calendar_previous')),
+      );
+      expect(previous.onPressed, isNull);
+      expect(tester.widget<InkWell>(_dayCell(1, 1, 1)).onTap, isNotNull);
     });
   });
 }
