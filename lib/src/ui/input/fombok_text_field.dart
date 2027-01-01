@@ -26,7 +26,6 @@ import 'package:fombok/src/locale/phone/fombok_phone_profile.dart';
 import 'package:fombok/src/field/fombok_server_errors.dart';
 
 part 'fombok_calendar_symbols.dart';
-part 'fombok_chinese_lunar.dart';
 part 'fombok_graphic_calendar.dart';
 
 /// When the validation error of a [FombokTextField] fires (decision 0067).

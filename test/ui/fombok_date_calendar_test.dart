@@ -239,8 +239,8 @@ void main() {
       expect(dayText.style?.color, const Color(0xFF778899));
     });
 
-    testWidgets('shows the names of each calendar locale including Chinese '
-        'lunar', (tester) async {
+    testWidgets('shows the names of each calendar locale '
+        'including the Chinese locales', (tester) async {
       const cases = <({String tag, String month, String weekday})>[
         (tag: 'pt-BR', month: 'maio', weekday: 'dom'),
         (tag: 'en', month: 'May', weekday: 'Sun'),
@@ -267,35 +267,29 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      final lunar = _dateDescriptor(
-        className: 'CalendarLunar',
-        calendarLocale: 'zh-chinese',
-      );
-      await _pumpField(
-        tester,
-        lunar,
-        initialValue: FombokLocalDate(year: 2026, month: 2, day: 17),
-      );
-      await _openCalendar(tester, lunar);
-      expect(find.textContaining('农历'), findsOneWidget);
-      expect(find.textContaining('丙午年'), findsOneWidget);
-      expect(find.textContaining('正月初一'), findsOneWidget);
-      expect(find.text('正月'), findsOneWidget);
-    });
-
-    testWidgets('zh-lunar is an alias of zh-chinese', (tester) async {
-      final descriptor = _dateDescriptor(
-        className: 'CalendarLunarAlias',
-        calendarLocale: 'zh-lunar',
-      );
-      await _pumpField(
-        tester,
-        descriptor,
-        initialValue: FombokLocalDate(year: 2026, month: 2, day: 17),
-      );
-      await _openCalendar(tester, descriptor);
-      expect(find.textContaining('丙午年'), findsOneWidget);
-      expect(find.textContaining('正月初一'), findsOneWidget);
+      for (final tag in const ['zh-chinese', 'zh-lunar']) {
+        final chinese = _dateDescriptor(
+          className: 'CalendarChinese$tag',
+          calendarLocale: tag,
+        );
+        await _pumpField(
+          tester,
+          chinese,
+          initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        );
+        await _openCalendar(tester, chinese);
+        expect(find.text('五月'), findsWidgets, reason: tag);
+        expect(find.text('周日'), findsWidgets, reason: tag);
+        expect(
+          find.textContaining('农历'),
+          findsNothing,
+          reason:
+              'Until the Draco conversion module is integrated the mode uses '
+              'the zh Gregorian labels and no lunar labels.',
+        );
+        await tester.tap(_dayCell(2027, 5, 14));
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('MySQL disables years below 1000 while Dart accepts 0001', (

@@ -57,6 +57,24 @@ class _FombokDateSelection {
   final bool cleared;
 }
 
+/// Label returned by the internal Chinese lunar conversion module (decisions
+/// 0085 and 0086).
+class _FombokLunarLabel {
+  const _FombokLunarLabel({required this.fullLabel, required this.cellLabel});
+
+  final String fullLabel;
+  final String cellLabel;
+}
+
+/// Integration point with Draco's Chinese lunisolar conversion module.
+///
+/// The 1900..2100 table and the Gregorian <-> lunar conversion are owned by
+/// Draco and are not implemented here. Until his module is delivered this
+/// hook returns null and the zh-chinese/zh-lunar mode falls back to the
+/// Gregorian Chinese labels of zh. Wiring the module later only replaces the
+/// body of this function.
+_FombokLunarLabel? _fombokLunarLabelFor(int year, int month, int day) => null;
+
 /// Internal calendar dialog content; it is a behavior of the date field and
 /// is not part of the exported Fombok API (decision 0085).
 class _FombokDatePickerDialog extends StatelessWidget {
@@ -297,7 +315,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       month = _viewMonth;
       day = 1;
     }
-    final lunar = _FombokChineseLunarDate.fromGregorian(year, month, day);
+    final lunar = _fombokLunarLabelFor(year, month, day);
     return lunar == null ? null : '农历 ${lunar.fullLabel}';
   }
 
@@ -445,7 +463,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
         widget.initialDate!.day == day;
     final color = selectable ? widget.fontColor : widget.fontColor.withAlpha(70);
     final lunar = _symbols.lunar
-        ? _FombokChineseLunarDate.fromGregorian(year, month, day)
+        ? _fombokLunarLabelFor(year, month, day)
         : null;
     final semantics = lunar == null
         ? _symbols.formatFullDate(year, month, day)

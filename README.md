@@ -305,8 +305,10 @@ final FombokLocalDate? calendarDate;
   Optional fields expose a clear action in the field and in the dialog.
   `graphicCalendar: true` is rejected with `FombokLocalDateTime`.
 - `calendarLocale`: `pt-BR`, `en`, `es`, `fr`, `ja`, `zh` (Gregorian with
-  Chinese labels), `zh-chinese` and its alias `zh-lunar` (Chinese lunisolar
-  cells and heading). Omitted, it follows `locale`/`localeField`.
+  Chinese labels), `zh-chinese` and its alias `zh-lunar` (wired to the
+  internal Chinese lunisolar conversion module; until that module is
+  integrated the mode falls back to the Gregorian Chinese labels of `zh`).
+  Omitted, it follows `locale`/`localeField`.
 - `calendarBackgroundColor`, `calendarArrowColor`, `calendarFontColor`:
   `int` ARGB colors (`0xAARRGGBB`), keeping the annotation in the pure Dart
   core; the UI converts with `Color(value & 0xFFFFFFFF)`. Null uses the Fombok
@@ -330,8 +332,8 @@ The core exports `FombokDatabaseType`, `FombokDateRange` and
 `fombokDateRangeFor`; the descriptor exposes `resolvedCalendarLocale` and
 `resolvedDateRange`. Dates outside the selectable range report `date.range`
 (rendered as `Invalid date` by the default message table). The Chinese lunar
-table covers 1900 through 2100 and is credited in NOTICE; dates outside the
-table keep the Gregorian labels of `zh`. The calendar follows the ambient
+conversion module is owned by Draco; this change leaves one internal hook for
+it and keeps the `zh` Gregorian fallback meanwhile. The calendar follows the ambient
 `Directionality` for RTL and exposes readable `Semantics` labels on the day,
 month, year and arrow cells.
 

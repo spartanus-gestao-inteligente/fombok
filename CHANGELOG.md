@@ -8,15 +8,15 @@
   switches the existing date field to an internal dialog (read-only field
   with calendar icon, month and year grids, month navigation, optional clear),
   keeping no new public widget; `calendarLocale` adds the six locales plus
-  `zh` Gregorian and `zh-chinese`/`zh-lunar` lunisolar labels;
+  `zh` Gregorian and `zh-chinese`/`zh-lunar` (wired to the internal lunar
+  conversion module, with the `zh` Gregorian fallback until it is integrated);
   `calendarBackgroundColor`, `calendarArrowColor` and `calendarFontColor` are
   ARGB ints; `databaseType` accepts `dart`, `postgres`, `mysql`, `mariadb`,
   `sqlserver` and `oracle` with the researched ranges. The core exports
   `FombokDatabaseType`, `FombokDateRange` and `fombokDateRangeFor`; the
   descriptor carries the new fields, `resolvedCalendarLocale` and
   `resolvedDateRange`; the generator validates every new parameter and the
-  wire contract stays ISO `yyyy-MM-dd`. The Chinese lunisolar table is
-  credited in NOTICE.
+  wire contract stays ISO `yyyy-MM-dd`.
 
 - Decision 0084: structured watcher messages immune to build_runner text
   changes. `fombok start` no longer parses the console output of
