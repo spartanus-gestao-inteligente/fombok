@@ -412,21 +412,13 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     required String label,
     required VoidCallback? onPressed,
   }) {
-    return Semantics(
-      button: true,
-      enabled: onPressed != null,
-      label: label,
-      child: Tooltip(
-        message: label,
-        excludeFromSemantics: true,
-        child: IconButton(
-          key: key,
-          color: widget.arrowColor,
-          disabledColor: widget.arrowColor.withAlpha(70),
-          onPressed: onPressed,
-          icon: Icon(icon),
-        ),
-      ),
+    return IconButton(
+      key: key,
+      tooltip: label,
+      color: widget.arrowColor,
+      disabledColor: widget.arrowColor.withAlpha(70),
+      onPressed: onPressed,
+      icon: Icon(icon),
     );
   }
 

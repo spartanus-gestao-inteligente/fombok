@@ -20,7 +20,7 @@
   header on open, includes arrows and day cells in the Tab order, supports
   Enter/Space activation, closes with Escape on Web and other platforms,
   restores focus to the date field, and stops the Previous/Next arrows at the
-  minimum/maximum selectable months and year-grid pages.
+  minimum/maximum selectable months and year-grid pages. Each arrow is now a single focusable button whose accessible name comes from its tooltip, with no extra semantics wrapper or unnamed focusable child on Web (W-02).
 
 - Decision 0084: structured watcher messages immune to build_runner text
   changes. `fombok start` no longer parses the console output of

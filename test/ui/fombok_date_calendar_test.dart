@@ -465,8 +465,32 @@ void main() {
       );
       await _openCalendar(tester, descriptor);
       expect(find.bySemanticsLabel('14 de maio de 2027'), findsOneWidget);
-      expect(find.bySemanticsLabel('Anterior'), findsOneWidget);
-      expect(find.bySemanticsLabel('Próximo'), findsOneWidget);
+      expect(
+        tester.getSemantics(
+          find.byKey(const ValueKey('fombok_calendar_previous')),
+        ),
+        matchesSemantics(
+          tooltip: 'Anterior',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byKey(const ValueKey('fombok_calendar_next'))),
+        matchesSemantics(
+          tooltip: 'Próximo',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
       expect(
         find.bySemanticsLabel(RegExp('Calendário, maio 2027')),
         findsOneWidget,
@@ -524,6 +548,60 @@ void main() {
       expect(visited, contains('fombok_calendar_year'));
       expect(visited, contains('fombok_calendar_day_2027-05-14'));
       expect(visited, contains('fombok_calendar_clear'));
+    });
+
+    testWidgets('arrows are single named focusable buttons (W-02)', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final descriptor = _dateDescriptor(className: 'CalendarArrowSemantics');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+
+      expect(await _focusKey(tester, 'fombok_calendar_next'), isTrue);
+      final nextNode = tester.getSemantics(
+        find.byKey(const ValueKey('fombok_calendar_next')),
+      );
+      expect(nextNode.tooltip, 'Próximo');
+      expect(nextNode.childrenCount, 0);
+      expect(
+        nextNode,
+        matchesSemantics(
+          tooltip: 'Próximo',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          isFocused: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+
+      expect(await _focusKey(tester, 'fombok_calendar_previous'), isTrue);
+      final previousNode = tester.getSemantics(
+        find.byKey(const ValueKey('fombok_calendar_previous')),
+      );
+      expect(previousNode.tooltip, 'Anterior');
+      expect(previousNode.childrenCount, 0);
+      expect(
+        previousNode,
+        matchesSemantics(
+          tooltip: 'Anterior',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          isFocused: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
     });
 
     testWidgets('Enter selects a focused day and restores focus to the field', (
