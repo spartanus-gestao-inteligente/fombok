@@ -11,14 +11,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-/// Folder of the discovery manifest and the build diary under `.dart_tool`.
-const String fombokDiaryFolder = '.dart_tool/fombok';
-
 /// File name of the build diary.
 const String fombokDiaryFileName = 'build-diary.json';
-
-/// Project relative path of the build diary.
-const String fombokDiaryPath = '$fombokDiaryFolder/$fombokDiaryFileName';
 
 /// Schema version of the build diary. A reader refuses another version.
 const int fombokDiaryVersion = 1;

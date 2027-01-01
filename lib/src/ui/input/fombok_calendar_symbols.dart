@@ -254,9 +254,9 @@ const _FombokCalendarSymbols _fombokSymbolsZhChinese = _FombokCalendarSymbols(
   lunar: true,
 );
 
-/// Canonicalizes a calendar locale value; unknown values fall back to pt-BR.
-String _normaliseCalendarTag(String? raw) {
-  final normalised = (raw ?? '').trim().replaceAll('_', '-').toLowerCase();
+/// Canonicalizes a calendar locale value, or returns null for an unknown tag.
+String? _normaliseCalendarTagStrict(String raw) {
+  final normalised = raw.trim().replaceAll('_', '-').toLowerCase();
   switch (normalised) {
     case 'pt':
     case 'pt-br':
@@ -281,8 +281,12 @@ String _normaliseCalendarTag(String? raw) {
     case 'zh-lunar':
       return 'zh-chinese';
   }
-  return 'pt-BR';
+  return null;
 }
+
+/// Canonicalizes a calendar locale value; unknown values fall back to pt-BR.
+String _normaliseCalendarTag(String? raw) =>
+    _normaliseCalendarTagStrict(raw ?? '') ?? 'pt-BR';
 
 _FombokCalendarSymbols _fombokCalendarSymbolsFor(String? tag) {
   switch (_normaliseCalendarTag(tag)) {

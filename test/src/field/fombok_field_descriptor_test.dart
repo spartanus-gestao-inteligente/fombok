@@ -137,7 +137,7 @@ void main() {
     });
   });
 
-  group('graphic calendar parameters and database range (0085)', () {
+  group('date descriptor keeps only date rule fields (0091)', () {
     const dateDescriptor = FombokFieldDescriptor(
       className: 'CalendarModel',
       fieldName: 'calendarDate',
@@ -147,57 +147,21 @@ void main() {
       parser: FombokDateRule.parse,
       outputFormatter: FombokDateRule.formatOutput,
       validator: FombokDateRule.validate,
-      graphicCalendar: true,
-      calendarLocale: 'zh-chinese',
-      calendarBackgroundColor: 0xFF4E1020,
-      calendarArrowColor: 0xFFD9A83F,
-      calendarFontColor: 0xFF231318,
-      calendarFontFamily: 'DejaVu Serif',
-      calendarMarkStyle: 'sharp',
-      databaseType: 'mysql',
+      datePattern: 'dd/MM/yyyy',
+      locale: 'zh',
     );
 
-    test('stores the new date parameters', () {
-      expect(dateDescriptor.graphicCalendar, isTrue);
-      expect(dateDescriptor.calendarLocale, 'zh-chinese');
-      expect(dateDescriptor.calendarBackgroundColor, 0xFF4E1020);
-      expect(dateDescriptor.calendarArrowColor, 0xFFD9A83F);
-      expect(dateDescriptor.calendarFontColor, 0xFF231318);
-      expect(dateDescriptor.calendarFontFamily, 'DejaVu Serif');
-      expect(dateDescriptor.calendarMarkStyle, 'sharp');
-      expect(dateDescriptor.resolvedMarkStyle, FombokCalendarMarkStyle.sharp);
-      expect(dateDescriptor.databaseType, 'mysql');
-      expect(dateDescriptor.resolvedCalendarLocale, 'zh-chinese');
-      expect(
-        dateDescriptor.resolvedDateRange,
-        FombokDatabaseType.mysql.dateRange,
-      );
+    test('stores the date rule fields and validates ISO dates', () {
+      expect(dateDescriptor.datePattern, 'dd/MM/yyyy');
+      expect(dateDescriptor.locale, 'zh');
+      expect(dateDescriptor.optional, isTrue);
+      expect(dateDescriptor.validate('2027-05-14'), isEmpty);
+      expect(dateDescriptor.validate('0001-01-01'), isEmpty);
+      expect(dateDescriptor.validate('9999-12-31'), isEmpty);
+      expect(dateDescriptor.validate('10000-01-01'), isNotEmpty);
     });
 
-    test('mark style defaults to ring when omitted', () {
-      const defaulted = FombokFieldDescriptor(
-        className: 'CalendarModel',
-        fieldName: 'defaultar',
-        type: FombokFieldType.date,
-        optional: true,
-        inputFormatter: FombokDateRule.formatInput,
-        parser: FombokDateRule.parse,
-        outputFormatter: FombokDateRule.formatOutput,
-        validator: FombokDateRule.validate,
-        graphicCalendar: true,
-      );
-      expect(defaulted.calendarMarkStyle, isNull);
-      expect(defaulted.resolvedMarkStyle, FombokCalendarMarkStyle.ring);
-      expect(FombokCalendarMarkStyle.defaultStyle.wireName, 'ring');
-      expect(
-        FombokCalendarMarkStyle.tryParse('BOLD'),
-        FombokCalendarMarkStyle.bold,
-      );
-      expect(FombokCalendarMarkStyle.tryParse(''), isNull);
-      expect(FombokCalendarMarkStyle.tryParse('chevronBold'), isNull);
-    });
-
-    test('calendar locale falls back to the field locale', () {
+    test('calendar locale falls back to the resolved field locale', () {
       const localized = FombokFieldDescriptor(
         className: 'CalendarModel',
         fieldName: 'localizedDate',
@@ -209,28 +173,17 @@ void main() {
         validator: FombokDateRule.validate,
         locale: 'ja',
       );
-      expect(localized.resolvedCalendarLocale, 'ja');
-      expect(localized.graphicCalendar, isFalse);
-      expect(localized.resolvedDateRange, FombokDatabaseType.dart.dateRange);
+      expect(localized.resolvedLocaleTag, 'ja');
     });
 
-    test('rejects MySQL dates before year 1000 and accepts Dart years', () {
-      expect(dateDescriptor.validate('2027-05-14'), isEmpty);
-      expect(dateDescriptor.validate('1000-01-01'), isEmpty);
-      expect(dateDescriptor.validate('0999-12-31'), ['date.range']);
-      const dartDescriptor = FombokFieldDescriptor(
-        className: 'CalendarModel',
-        fieldName: 'dartDate',
-        type: FombokFieldType.date,
-        optional: true,
-        inputFormatter: FombokDateRule.formatInput,
-        parser: FombokDateRule.parse,
-        outputFormatter: FombokDateRule.formatOutput,
-        validator: FombokDateRule.validate,
+    test('mark style enum keeps ring as default', () {
+      expect(FombokCalendarMarkStyle.defaultStyle.wireName, 'ring');
+      expect(
+        FombokCalendarMarkStyle.tryParse('BOLD'),
+        FombokCalendarMarkStyle.bold,
       );
-      expect(dartDescriptor.validate('0001-01-01'), isEmpty);
-      expect(dartDescriptor.validate('9999-12-31'), isEmpty);
-      expect(dartDescriptor.validate('10000-01-01'), isNotEmpty);
+      expect(FombokCalendarMarkStyle.tryParse(''), isNull);
+      expect(FombokCalendarMarkStyle.tryParse('chevronBold'), isNull);
     });
   });
 

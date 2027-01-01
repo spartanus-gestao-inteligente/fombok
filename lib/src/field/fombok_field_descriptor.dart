@@ -9,9 +9,6 @@
 /// already knows the mask.
 library;
 
-import 'package:fombok/src/date/fombok_calendar_mark_style.dart';
-import 'package:fombok/src/date/fombok_database_type.dart';
-import 'package:fombok/src/date/fombok_dates.dart';
 import 'package:fombok/src/field/fombok_field_rules.dart';
 import 'package:fombok/src/field/fombok_model_values.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
@@ -321,14 +318,6 @@ class FombokFieldDescriptor {
     this.scale,
     this.datePattern,
     this.locale,
-    this.graphicCalendar = false,
-    this.calendarLocale,
-    this.calendarBackgroundColor,
-    this.calendarArrowColor,
-    this.calendarFontColor,
-    this.calendarFontFamily,
-    this.calendarMarkStyle,
-    this.databaseType,
     this.messageBack = false,
     this.messageBackAll = false,
     this.placeholder,
@@ -381,36 +370,6 @@ class FombokFieldDescriptor {
   /// Locale of a phone or postal code field.
   final String? locale;
 
-  /// Whether the date field opens the internal calendar dialog (decision
-  /// 0085). False keeps the existing masked typing.
-  final bool graphicCalendar;
-
-  /// Explicit calendar display locale of a date field (decision 0085).
-  final String? calendarLocale;
-
-  /// Calendar background color as `0xAARRGGBB`, or null for the default
-  /// palette.
-  final int? calendarBackgroundColor;
-
-  /// Calendar navigation arrow color as `0xAARRGGBB`, or null for the default
-  /// palette.
-  final int? calendarArrowColor;
-
-  /// Calendar text color as `0xAARRGGBB`, or null for the default palette.
-  final int? calendarFontColor;
-
-  /// Font family name of every calendar text, or null for the default theme
-  /// font (decision 0087).
-  final String? calendarFontFamily;
-
-  /// Calendar mark style (`ring`, `double`, `bold` or `sharp`), or null for
-  /// the default `ring` (decision 0089).
-  final String? calendarMarkStyle;
-
-  /// Database type whose date range the calendar follows, or null for the
-  /// Dart default.
-  final String? databaseType;
-
   /// Whether a type or constraint annotation of this field declares
   /// `messageBack: true` (decision 0068).
   final bool messageBack;
@@ -453,26 +412,6 @@ class FombokFieldDescriptor {
     }
     return locale ?? 'pt-BR';
   }
-
-  /// Calendar locale resolved from [calendarLocale] when present, otherwise
-  /// from [resolvedLocaleTag] (decision 0085).
-  String get resolvedCalendarLocale {
-    final explicit = calendarLocale?.trim();
-    if (explicit != null && explicit.isNotEmpty) {
-      return explicit;
-    }
-    return resolvedLocaleTag;
-  }
-
-  /// Mark style resolved from [calendarMarkStyle], defaulting to
-  /// [FombokCalendarMarkStyle.ring] when absent (decision 0089).
-  FombokCalendarMarkStyle get resolvedMarkStyle =>
-      FombokCalendarMarkStyle.tryParse(calendarMarkStyle) ??
-      FombokCalendarMarkStyle.defaultStyle;
-
-  /// Date range of [databaseType], falling back to the Dart default when the
-  /// type is absent (decision 0085).
-  FombokDateRange get resolvedDateRange => fombokDateRangeFor(databaseType);
 
   /// Date display pattern resolved from [localeField] when present, otherwise
   /// [datePattern] or `dd/MM/yyyy`.
@@ -600,37 +539,7 @@ class FombokFieldDescriptor {
         violations.add(code);
       }
     }
-    if (type == FombokFieldType.date) {
-      final date = _dateOfValue(value);
-      if (date != null) {
-        final range = resolvedDateRange;
-        if (date.year < range.selectableMinYear ||
-            date.year > range.selectableMaxYear) {
-          if (!violations.contains('date.range')) {
-            violations.add('date.range');
-          }
-        }
-      }
-    }
     return violations;
-  }
-
-  FombokLocalDate? _dateOfValue(Object? value) {
-    if (value is FombokLocalDate) {
-      return value;
-    }
-    if (value is FombokLocalDateTime) {
-      return value.date;
-    }
-    final parsed = parse(value.toString());
-    if (parsed == null) {
-      return null;
-    }
-    try {
-      return FombokLocalDate.parse(parsed);
-    } on FormatException {
-      return null;
-    }
   }
 
   /// Whether [value] passes the type rule and the constraints.

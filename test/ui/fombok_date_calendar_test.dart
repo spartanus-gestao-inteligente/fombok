@@ -8,14 +8,6 @@ FombokFieldDescriptor _dateDescriptor({
   String className = 'CalendarModel',
   String fieldName = 'calendarDate',
   bool optional = true,
-  bool graphicCalendar = true,
-  String? calendarLocale,
-  int? backgroundColor,
-  int? arrowColor,
-  int? fontColor,
-  String? fontFamily,
-  String? markStyle,
-  String? databaseType,
   String locale = 'pt-BR',
 }) {
   return FombokFieldDescriptor(
@@ -29,14 +21,6 @@ FombokFieldDescriptor _dateDescriptor({
     validator: FombokDateRule.validate,
     datePattern: 'dd/MM/yyyy',
     locale: locale,
-    graphicCalendar: graphicCalendar,
-    calendarLocale: calendarLocale,
-    calendarBackgroundColor: backgroundColor,
-    calendarArrowColor: arrowColor,
-    calendarFontColor: fontColor,
-    calendarFontFamily: fontFamily,
-    calendarMarkStyle: markStyle,
-    databaseType: databaseType,
   );
 }
 
@@ -56,6 +40,16 @@ Future<void> _pumpField(
   Object? initialValue,
   ValueChanged<FombokFieldValue>? onChanged,
   bool rtl = false,
+  bool graphicCalendar = true,
+  String? calendarLocale,
+  int? backgroundColor,
+  int? arrowColor,
+  int? fontColor,
+  String? fontFamily,
+  String? databaseType,
+  FombokCalendarMarkStyle? markStyle,
+  bool calendarIcon = false,
+  int? calendarIconColor,
 }) async {
   FombokFieldDescriptorRegistry.register(descriptor);
   await tester.pumpWidget(
@@ -65,6 +59,16 @@ Future<void> _pumpField(
         field: descriptor.fieldName,
         initialValue: initialValue,
         onChanged: onChanged,
+        graphicCalendar: graphicCalendar,
+        calendarLocale: calendarLocale,
+        calendarBackgroundColor: backgroundColor,
+        calendarArrowColor: arrowColor,
+        calendarFontColor: fontColor,
+        calendarFontFamily: fontFamily,
+        databaseType: databaseType,
+        calendarMarkStyle: markStyle,
+        calendarIcon: calendarIcon,
+        calendarIconColor: calendarIconColor,
       ),
       rtl: rtl,
     ),
@@ -84,7 +88,7 @@ Future<void> _openCalendar(
   WidgetTester tester,
   FombokFieldDescriptor descriptor,
 ) async {
-  await tester.tap(find.byKey(_openKey(descriptor)));
+  await tester.tap(find.byType(TextFormField));
   await tester.pumpAndSettle();
 }
 
@@ -193,15 +197,140 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets(
+      'calendarIcon false omits the Fombok icon and keeps the field behavior',
+      (tester) async {
+        final descriptor = _dateDescriptor(className: 'CalendarIconOff');
+        await _pumpField(
+          tester,
+          descriptor,
+          initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        );
+        expect(find.byKey(_openKey(descriptor)), findsNothing);
+        expect(find.byIcon(Icons.calendar_today_outlined), findsNothing);
+        expect(find.byKey(_clearKey(descriptor)), findsOneWidget);
+        expect(
+          tester
+              .widget<TextField>(
+                find.descendant(
+                  of: find.byType(TextFormField),
+                  matching: find.byType(TextField),
+                ),
+              )
+              .readOnly,
+          isTrue,
+        );
+
+        await tester.tap(find.byType(TextFormField));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('fombok_calendar_dialog')),
+          findsOneWidget,
+        );
+        await tester.tap(_dayCell(2027, 5, 20));
+        await tester.pumpAndSettle();
+        expect(find.text('20/05/2027'), findsOneWidget);
+
+        await tester.tap(find.byKey(_clearKey(descriptor)));
+        await tester.pump();
+        expect(find.text('20/05/2027'), findsNothing);
+        expect(find.byKey(_clearKey(descriptor)), findsNothing);
+      },
+    );
+
+    testWidgets('calendarIcon true shows the Fombok calendar icon with clear', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarIconOn');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        calendarIcon: true,
+      );
+      expect(find.byKey(_openKey(descriptor)), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(_openKey(descriptor)),
+          matching: find.byIcon(Icons.calendar_today_outlined),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(
+                of: find.byKey(_openKey(descriptor)),
+                matching: find.byType(Icon),
+              ),
+            )
+            .color,
+        isNull,
+      );
+      expect(find.byKey(_clearKey(descriptor)), findsOneWidget);
+      await tester.tap(find.byKey(_openKey(descriptor)));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_clearKey(descriptor)));
+      await tester.pump();
+      expect(find.text('14/05/2027'), findsNothing);
+    });
+
+    testWidgets('calendarIconColor colors only the internal calendar icon', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarIconColor');
+      final colored = _dateDescriptor(className: 'CalendarIconColored');
+      await _pumpField(
+        tester,
+        colored,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        calendarIcon: true,
+        calendarIconColor: 0xFFD9A83F,
+        arrowColor: 0xFF445566,
+      );
+      final icon = tester.widget<Icon>(
+        find.descendant(
+          of: find.byKey(_openKey(colored)),
+          matching: find.byType(Icon),
+        ),
+      );
+      expect(icon.color, const Color(0xFFD9A83F));
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.decoration?.fillColor, isNull);
+      expect(textField.decoration?.filled, isNot(isTrue));
+
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        calendarIcon: true,
+      );
+      final defaultIcon = tester.widget<Icon>(
+        find.descendant(
+          of: find.byKey(_openKey(descriptor)),
+          matching: find.byType(Icon),
+        ),
+      );
+      expect(defaultIcon.color, isNull);
+    });
+
     testWidgets('graphicCalendar false keeps the masked typing', (
       tester,
     ) async {
-      final descriptor = _dateDescriptor(
-        className: 'TypedDate',
+      final descriptor = _dateDescriptor(className: 'TypedDate');
+      FombokFieldValue? last;
+      await _pumpField(
+        tester,
+        descriptor,
+        onChanged: (value) => last = value,
         graphicCalendar: false,
       );
-      FombokFieldValue? last;
-      await _pumpField(tester, descriptor, onChanged: (value) => last = value);
 
       expect(find.byKey(_openKey(descriptor)), findsNothing);
       await tester.enterText(find.byType(TextFormField), '14052027');
@@ -267,16 +396,14 @@ void main() {
     });
 
     testWidgets('applies background, arrow and font colors', (tester) async {
-      final descriptor = _dateDescriptor(
-        className: 'CalendarColors',
-        backgroundColor: 0xFF112233,
-        arrowColor: 0xFF445566,
-        fontColor: 0xFF778899,
-      );
+      final descriptor = _dateDescriptor(className: 'CalendarColors');
       await _pumpField(
         tester,
         descriptor,
         initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        backgroundColor: 0xFF112233,
+        arrowColor: 0xFF445566,
+        fontColor: 0xFF778899,
       );
       await _openCalendar(tester, descriptor);
 
@@ -306,14 +433,12 @@ void main() {
       ];
       for (var index = 0; index < cases.length; index++) {
         final entry = cases[index];
-        final descriptor = _dateDescriptor(
-          className: 'CalendarLocale$index',
-          calendarLocale: entry.tag,
-        );
+        final descriptor = _dateDescriptor(className: 'CalendarLocale$index');
         await _pumpField(
           tester,
           descriptor,
           initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+          calendarLocale: entry.tag,
         );
         await _openCalendar(tester, descriptor);
         expect(find.text(entry.month), findsWidgets, reason: entry.tag);
@@ -323,14 +448,12 @@ void main() {
       }
 
       for (final tag in const ['zh-chinese', 'zh-lunar']) {
-        final chinese = _dateDescriptor(
-          className: 'CalendarChinese$tag',
-          calendarLocale: tag,
-        );
+        final chinese = _dateDescriptor(className: 'CalendarChinese$tag');
         await _pumpField(
           tester,
           chinese,
           initialValue: FombokLocalDate(year: 2026, month: 2, day: 17),
+          calendarLocale: tag,
         );
         await _openCalendar(tester, chinese);
         expect(find.text('二月'), findsWidgets, reason: tag);
@@ -342,14 +465,12 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      final outside = _dateDescriptor(
-        className: 'CalendarChineseOutside',
-        calendarLocale: 'zh-chinese',
-      );
+      final outside = _dateDescriptor(className: 'CalendarChineseOutside');
       await _pumpField(
         tester,
         outside,
         initialValue: FombokLocalDate(year: 1899, month: 5, day: 14),
+        calendarLocale: 'zh-chinese',
       );
       await _openCalendar(tester, outside);
       expect(find.textContaining('农历'), findsNothing);
@@ -361,14 +482,12 @@ void main() {
     testWidgets('MySQL disables years below 1000 while Dart accepts 0001', (
       tester,
     ) async {
-      final mysql = _dateDescriptor(
-        className: 'CalendarMysql',
-        databaseType: 'mysql',
-      );
+      final mysql = _dateDescriptor(className: 'CalendarMysql');
       await _pumpField(
         tester,
         mysql,
         initialValue: FombokLocalDate(year: 1000, month: 1, day: 1),
+        databaseType: 'mysql',
       );
       await _openCalendar(tester, mysql);
       expect(
@@ -502,15 +621,13 @@ void main() {
       await tester.tap(_dayCell(2027, 5, 14));
       await tester.pumpAndSettle();
 
-      final rtl = _dateDescriptor(
-        className: 'CalendarRtl',
-        calendarLocale: 'en',
-      );
+      final rtl = _dateDescriptor(className: 'CalendarRtl');
       await _pumpField(
         tester,
         rtl,
         initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
         rtl: true,
+        calendarLocale: 'en',
       );
       await _openCalendar(tester, rtl);
       expect(
@@ -752,6 +869,73 @@ void main() {
       },
     );
 
+    testWidgets(
+      'header buttons have no state overlay and use a focus underline',
+      (tester) async {
+        final descriptor = _dateDescriptor(className: 'CalendarHeaderFocus');
+        await _pumpField(
+          tester,
+          descriptor,
+          initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+          arrowColor: 0xFF445566,
+        );
+        await _openCalendar(tester, descriptor);
+
+        List<BoxBorder?> headerBorders(String keyValue) {
+          final boxes = tester.widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byKey(ValueKey(keyValue)),
+              matching: find.byType(DecoratedBox),
+            ),
+          );
+          return boxes
+              .map(
+                (box) => box.decoration is BoxDecoration
+                    ? (box.decoration as BoxDecoration).border
+                    : null,
+              )
+              .where((border) => border != null)
+              .toList();
+        }
+
+        final monthInk = tester.widget<InkWell>(
+          find.byKey(const ValueKey('fombok_calendar_month')),
+        );
+        expect(
+          monthInk.overlayColor?.resolve({WidgetState.focused}),
+          Colors.transparent,
+        );
+        expect(monthInk.splashColor, Colors.transparent);
+        expect(monthInk.highlightColor, Colors.transparent);
+        expect(monthInk.hoverColor, Colors.transparent);
+        expect(monthInk.focusColor, Colors.transparent);
+        expect(_focusedKey(), 'fombok_calendar_month');
+        final monthBorders = headerBorders('fombok_calendar_month');
+        expect(monthBorders, hasLength(1));
+        final monthBorder = monthBorders.single! as Border;
+        expect(monthBorder.bottom.color, const Color(0xFF445566));
+        expect(monthBorder.bottom.width, 1.5);
+        expect(headerBorders('fombok_calendar_year'), isEmpty);
+
+        await _pressTab(tester);
+        expect(_focusedKey(), 'fombok_calendar_year');
+        expect(headerBorders('fombok_calendar_month'), isEmpty);
+        final yearBorders = headerBorders('fombok_calendar_year');
+        expect(yearBorders, hasLength(1));
+        expect(
+          (yearBorders.single! as Border).bottom.color,
+          const Color(0xFF445566),
+        );
+        final yearInk = tester.widget<InkWell>(
+          find.byKey(const ValueKey('fombok_calendar_year')),
+        );
+        expect(
+          yearInk.overlayColor?.resolve({WidgetState.focused}),
+          Colors.transparent,
+        );
+      },
+    );
+
     testWidgets('Escape closes only the dialog once in normal mode (W-04)', (
       tester,
     ) async {
@@ -776,6 +960,7 @@ void main() {
                               month: 5,
                               day: 14,
                             ),
+                            graphicCalendar: true,
                           ),
                         ),
                       ),
@@ -833,6 +1018,7 @@ void main() {
                                 month: 5,
                                 day: 14,
                               ),
+                              graphicCalendar: true,
                             ),
                           ),
                         ),
@@ -1010,32 +1196,35 @@ void main() {
 
     testWidgets('each style draws mirrored arrows, selected marks and keeps '
         'navigation', (tester) async {
-      for (final style in const ['ring', 'double', 'bold', 'sharp']) {
+      for (final style in FombokCalendarMarkStyle.values) {
+        final styleName = style.wireName;
         final descriptor = _dateDescriptor(
-          className: 'CalendarMark_$style',
-          markStyle: style,
-          arrowColor: 0xFF445566,
+          className: 'CalendarMark_$styleName',
         );
         await _pumpField(
           tester,
           descriptor,
           initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+          markStyle: style,
+          arrowColor: 0xFF445566,
         );
         await _openCalendar(tester, descriptor);
         expect(
-          find.byKey(ValueKey('fombok_calendar_previous_${style}_left')),
+          find.byKey(ValueKey('fombok_calendar_previous_${styleName}_left')),
           findsOneWidget,
-          reason: style,
+          reason: styleName,
         );
         expect(
-          find.byKey(ValueKey('fombok_calendar_next_${style}_right')),
+          find.byKey(ValueKey('fombok_calendar_next_${styleName}_right')),
           findsOneWidget,
-          reason: style,
+          reason: styleName,
         );
         expect(
-          find.byKey(ValueKey('fombok_calendar_day_mark_${style}_2027-05-14')),
+          find.byKey(
+            ValueKey('fombok_calendar_day_mark_${styleName}_2027-05-14'),
+          ),
           findsOneWidget,
-          reason: style,
+          reason: styleName,
         );
         expect(
           find.descendant(
@@ -1043,7 +1232,7 @@ void main() {
             matching: find.byType(Icon),
           ),
           findsNothing,
-          reason: style,
+          reason: styleName,
         );
         expect(
           find.descendant(
@@ -1051,34 +1240,34 @@ void main() {
             matching: find.byType(Icon),
           ),
           findsNothing,
-          reason: style,
+          reason: styleName,
         );
         final next = tester.widget<IconButton>(
           find.byKey(const ValueKey('fombok_calendar_next')),
         );
-        expect(next.tooltip, 'Próximo', reason: style);
-        expect(next.color, const Color(0xFF445566), reason: style);
+        expect(next.tooltip, 'Próximo', reason: styleName);
+        expect(next.color, const Color(0xFF445566), reason: styleName);
         await tester.tap(find.byKey(const ValueKey('fombok_calendar_next')));
         await tester.pump();
-        expect(find.text('junho'), findsOneWidget, reason: style);
+        expect(find.text('junho'), findsOneWidget, reason: styleName);
         await tester.tap(
           find.byKey(const ValueKey('fombok_calendar_previous')),
         );
         await tester.pump();
-        expect(find.text('maio'), findsOneWidget, reason: style);
+        expect(find.text('maio'), findsOneWidget, reason: styleName);
         await tester.tap(find.byKey(const ValueKey('fombok_calendar_month')));
         await tester.pump();
         expect(
-          find.byKey(ValueKey('fombok_calendar_month_mark_${style}_5')),
+          find.byKey(ValueKey('fombok_calendar_month_mark_${styleName}_5')),
           findsOneWidget,
-          reason: style,
+          reason: styleName,
         );
         await tester.tap(find.byKey(const ValueKey('fombok_calendar_year')));
         await tester.pump();
         expect(
-          find.byKey(ValueKey('fombok_calendar_year_mark_${style}_2027')),
+          find.byKey(ValueKey('fombok_calendar_year_mark_${styleName}_2027')),
           findsOneWidget,
-          reason: style,
+          reason: styleName,
         );
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
@@ -1089,15 +1278,13 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      final descriptor = _dateDescriptor(
-        className: 'CalendarMarkRtl',
-        markStyle: 'sharp',
-      );
+      final descriptor = _dateDescriptor(className: 'CalendarMarkRtl');
       await _pumpField(
         tester,
         descriptor,
         initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
         rtl: true,
+        markStyle: FombokCalendarMarkStyle.sharp,
       );
       await _openCalendar(tester, descriptor);
       expect(
@@ -1123,14 +1310,12 @@ void main() {
     testWidgets('selected marks have no fill and cells have no state overlay', (
       tester,
     ) async {
-      final descriptor = _dateDescriptor(
-        className: 'CalendarSelectedMark',
-        arrowColor: 0xFF445566,
-      );
+      final descriptor = _dateDescriptor(className: 'CalendarSelectedMark');
       await _pumpField(
         tester,
         descriptor,
         initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        arrowColor: 0xFF445566,
       );
       await _openCalendar(tester, descriptor);
 
@@ -1223,15 +1408,13 @@ void main() {
 
       for (var i = 0; i < locales.length; i++) {
         final locale = locales[i];
-        final descriptor = _dateDescriptor(
-          className: 'CalendarFont$i',
-          calendarLocale: locale,
-          fontFamily: family,
-        );
+        final descriptor = _dateDescriptor(className: 'CalendarFont$i');
         await _pumpField(
           tester,
           descriptor,
           initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+          calendarLocale: locale,
+          fontFamily: family,
         );
         await _openCalendar(tester, descriptor);
         expectFamily(locale);
@@ -1280,4 +1463,139 @@ void main() {
       }
     });
   });
+  group(
+    'FombokTextField calendar parameter validation and date range (0091)',
+    () {
+      testWidgets('invalid databaseType throws a readable ArgumentError', (
+        tester,
+      ) async {
+        final descriptor = _dateDescriptor(className: 'BadDatabaseType');
+        FombokFieldDescriptorRegistry.register(descriptor);
+        await tester.pumpWidget(
+          _app(
+            FombokTextField(
+              modelKey: descriptor.className,
+              field: descriptor.fieldName,
+              graphicCalendar: true,
+              databaseType: 'mongo',
+            ),
+          ),
+        );
+        final error = tester.takeException();
+        expect(error, isA<ArgumentError>());
+        expect(error.toString(), contains('databaseType'));
+        expect(error.toString(), contains('dart, postgres, mysql'));
+      });
+
+      testWidgets(
+        'invalid calendarLocale and ARGB values throw ArgumentError',
+        (tester) async {
+          final descriptor = _dateDescriptor(className: 'BadCalendarParams');
+          FombokFieldDescriptorRegistry.register(descriptor);
+          await tester.pumpWidget(
+            _app(
+              FombokTextField(
+                modelKey: descriptor.className,
+                field: descriptor.fieldName,
+                graphicCalendar: true,
+                calendarLocale: 'xx',
+              ),
+            ),
+          );
+          final localeError = tester.takeException();
+          expect(localeError, isA<ArgumentError>());
+          expect(localeError.toString(), contains('calendarLocale'));
+
+          await tester.pumpWidget(
+            _app(
+              FombokTextField(
+                modelKey: descriptor.className,
+                field: descriptor.fieldName,
+                graphicCalendar: true,
+                calendarBackgroundColor: -1,
+              ),
+            ),
+          );
+          final colorError = tester.takeException();
+          expect(colorError, isA<ArgumentError>());
+          expect(colorError.toString(), contains('calendarBackgroundColor'));
+
+          await tester.pumpWidget(
+            _app(
+              FombokTextField(
+                modelKey: descriptor.className,
+                field: descriptor.fieldName,
+                graphicCalendar: true,
+                calendarFontFamily: '  ',
+              ),
+            ),
+          );
+          final fontError = tester.takeException();
+          expect(fontError, isA<ArgumentError>());
+          expect(fontError.toString(), contains('calendarFontFamily'));
+        },
+      );
+
+      testWidgets('calendarIconColor requires calendarIcon true', (
+        tester,
+      ) async {
+        final descriptor = _dateDescriptor(className: 'IconColorRequiresIcon');
+        expect(
+          () => FombokTextField(
+            modelKey: descriptor.className,
+            field: descriptor.fieldName,
+            calendarIconColor: 0xFFD9A83F,
+          ),
+          throwsAssertionError,
+        );
+      });
+
+      testWidgets('databaseType drives date range validation', (tester) async {
+        final mysqlDescriptor = _dateDescriptor(className: 'MysqlRange');
+        final dartDescriptor = _dateDescriptor(className: 'DartRange');
+        FombokFieldDescriptorRegistry.register(mysqlDescriptor);
+        FombokFieldDescriptorRegistry.register(dartDescriptor);
+        final mysqlForm = GlobalKey<FormState>();
+        await tester.pumpWidget(
+          _app(
+            Form(
+              key: mysqlForm,
+              child: FombokTextField(
+                modelKey: mysqlDescriptor.className,
+                field: mysqlDescriptor.fieldName,
+                initialValue: const FombokLocalDate(
+                  year: 999,
+                  month: 12,
+                  day: 31,
+                ),
+                databaseType: 'mysql',
+              ),
+            ),
+          ),
+        );
+        expect(mysqlForm.currentState!.validate(), isFalse);
+        await tester.pump();
+        expect(find.text('date.range'), findsOneWidget);
+
+        final dartForm = GlobalKey<FormState>();
+        await tester.pumpWidget(
+          _app(
+            Form(
+              key: dartForm,
+              child: FombokTextField(
+                modelKey: dartDescriptor.className,
+                field: dartDescriptor.fieldName,
+                initialValue: const FombokLocalDate(
+                  year: 999,
+                  month: 12,
+                  day: 31,
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(dartForm.currentState!.validate(), isTrue);
+      });
+    },
+  );
 }

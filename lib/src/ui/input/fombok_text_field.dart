@@ -127,9 +127,9 @@ class FombokFieldInputFormatter extends TextInputFormatter {
       // The formatter inserts the country calling code digits as a fixed
       // prefix, so the caret must skip those digits on the first edit
       // (decision 0078).
-      significantLeft += fombokPhoneProfileForTag(
-        descriptor.resolvedLocaleTag,
-      ).countryCode.length;
+      significantLeft += fombokPhoneProfileForTag(descriptor.resolvedLocaleTag)
+          .countryCode
+          .length;
     }
     var newOffset = masked.length;
     if (descriptor.type == FombokFieldType.money) {
@@ -256,9 +256,22 @@ class FombokTextField extends StatefulWidget {
     this.validateKey = FombokValidateKey.submit,
     this.typeError = FombokTypeError.invalid,
     this.placeholder,
+    this.graphicCalendar = false,
+    this.calendarLocale,
+    this.calendarBackgroundColor,
+    this.calendarArrowColor,
+    this.calendarFontColor,
+    this.calendarFontFamily,
+    this.databaseType,
+    this.calendarMarkStyle,
+    this.calendarIcon = false,
+    this.calendarIconColor,
     this.onChanged,
     this.onSaved,
-  });
+  }) : assert(
+         !(calendarIconColor != null && !calendarIcon),
+         'calendarIconColor requires calendarIcon: true (decision 0090).',
+       );
 
   /// Name of the model class that declares the field, for example
   /// `UserRequest`.
@@ -291,6 +304,55 @@ class FombokTextField extends StatefulWidget {
   /// used; when informed it overrides that default.
   final String? placeholder;
 
+  /// Whether a date field opens the internal graphic calendar dialog
+  /// (decisions 0085 and 0091). False keeps the masked typing; true makes the
+  /// field read-only and opens the calendar on tap.
+  final bool graphicCalendar;
+
+  /// Optional calendar display locale (`pt-BR`, `en`, `es`, `fr`, `ja`, `zh`,
+  /// `zh-chinese` or `zh-lunar`); when omitted the calendar follows the
+  /// resolved locale of the field (`localeField` or `locale`). An invalid
+  /// value throws an [ArgumentError].
+  final String? calendarLocale;
+
+  /// Calendar background color as `0xAARRGGBB`, or null for the Fombok
+  /// default palette. An out-of-range value throws an [ArgumentError].
+  final int? calendarBackgroundColor;
+
+  /// Calendar navigation arrow/contour color as `0xAARRGGBB`, or null for the
+  /// Fombok default palette.
+  final int? calendarArrowColor;
+
+  /// Calendar text color as `0xAARRGGBB`, or null for the Fombok default
+  /// palette.
+  final int? calendarFontColor;
+
+  /// Font family name applied to every calendar text; null keeps the default
+  /// theme font (decision 0087). An empty value throws an [ArgumentError].
+  final String? calendarFontFamily;
+
+  /// Database whose date limits the calendar follows: `dart`, `postgres`,
+  /// `mysql`, `mariadb`, `sqlserver` or `oracle`. Null means the Dart
+  /// default; an unknown value throws an [ArgumentError].
+  final String? databaseType;
+
+  /// Visual language of the navigation arrows and selected day, month and
+  /// year (decision 0089); null uses [FombokCalendarMarkStyle.ring].
+  final FombokCalendarMarkStyle? calendarMarkStyle;
+
+  /// Whether the field draws Fombok's internal calendar icon
+  /// (`Icons.calendar_today_outlined`). False by default: the app places its
+  /// own calendar icon outside the field, while the field stays read-only,
+  /// opens the dialog on tap and keeps the optional clear action. True draws
+  /// the internal icon as before (decision 0090).
+  final bool calendarIcon;
+
+  /// Color of the internal calendar icon drawing as `0xAARRGGBB`, or null for
+  /// the theme color. It requires [calendarIcon] to be true; otherwise the
+  /// constructor assertion and the runtime validation reject it (decision
+  /// 0090).
+  final int? calendarIconColor;
+
   /// Called on every edit with the masked text, the parsed value and the
   /// violations of the current text.
   ///
@@ -321,6 +383,100 @@ class _FombokTextFieldState extends State<FombokTextField>
 
   FombokFieldDescriptor _resolve() =>
       FombokFieldDescriptorRegistry.resolve(widget.modelKey, widget.field);
+
+  void _validateCalendarConfig() {
+    if (widget.calendarIconColor != null && !widget.calendarIcon) {
+      throw ArgumentError.value(
+        widget.calendarIconColor,
+        'calendarIconColor',
+        'calendarIconColor requires calendarIcon: true (decision 0090).',
+      );
+    }
+    _validateArgb(widget.calendarBackgroundColor, 'calendarBackgroundColor');
+    _validateArgb(widget.calendarArrowColor, 'calendarArrowColor');
+    _validateArgb(widget.calendarFontColor, 'calendarFontColor');
+    _validateArgb(widget.calendarIconColor, 'calendarIconColor');
+    final family = widget.calendarFontFamily;
+    if (family != null && family.trim().isEmpty) {
+      throw ArgumentError.value(
+        family,
+        'calendarFontFamily',
+        'Use a non-empty font family name such as "DejaVu Serif" or omit it '
+        '(decision 0087).',
+      );
+    }
+    final calendarLocale = widget.calendarLocale;
+    if (calendarLocale != null &&
+        _normaliseCalendarTagStrict(calendarLocale) == null) {
+      throw ArgumentError.value(
+        calendarLocale,
+        'calendarLocale',
+        'Use pt-BR, en, es, fr, ja, zh, zh-chinese or zh-lunar '
+        '(decision 0085).',
+      );
+    }
+    _databaseTypeOrNull();
+  }
+
+  void _validateArgb(int? value, String name) {
+    if (value != null && (value < 0 || value > 0xFFFFFFFF)) {
+      throw ArgumentError.value(
+        value,
+        name,
+        'Use an ARGB color 0xAARRGGBB between 0x00000000 and 0xFFFFFFFF '
+        '(decision 0085).',
+      );
+    }
+  }
+
+  FombokDatabaseType? _databaseTypeOrNull() {
+    final raw = widget.databaseType;
+    if (raw == null) {
+      return null;
+    }
+    final trimmed = raw.trim();
+    final parsed = trimmed.isEmpty
+        ? null
+        : FombokDatabaseType.tryParse(trimmed);
+    if (parsed == null) {
+      throw ArgumentError.value(
+        raw,
+        'databaseType',
+        'Use dart, postgres, mysql, mariadb, sqlserver or oracle '
+        '(decision 0085).',
+      );
+    }
+    return parsed;
+  }
+
+  _FombokCalendarSettings _calendarSettings(FombokFieldDescriptor descriptor) {
+    final database = _databaseTypeOrNull() ?? FombokDatabaseType.dart;
+    final rawLocale = widget.calendarLocale;
+    final localeTag = rawLocale == null
+        ? descriptor.resolvedLocaleTag
+        : _normaliseCalendarTagStrict(rawLocale)!;
+    final family = widget.calendarFontFamily;
+    return _FombokCalendarSettings(
+      localeTag: localeTag,
+      dateRange: database.dateRange,
+      backgroundColor: widget.calendarBackgroundColor,
+      arrowColor: widget.calendarArrowColor,
+      fontColor: widget.calendarFontColor,
+      fontFamily: family == null ? null : family.trim(),
+      markStyle: widget.calendarMarkStyle ?? FombokCalendarMarkStyle.defaultStyle,
+    );
+  }
+
+  FombokLocalDate? _dateFromIso(String? iso) {
+    if (iso == null) {
+      return null;
+    }
+    try {
+      return FombokLocalDate.parse(iso);
+    } on FormatException {
+      return null;
+    }
+  }
 
   String _initialTextFor(
     FombokFieldDescriptor descriptor,
@@ -430,7 +586,20 @@ class _FombokTextFieldState extends State<FombokTextField>
       return const <String>[];
     }
     final parsed = descriptor.parse(raw);
-    final violations = descriptor.validate(parsed ?? raw);
+    final violations = descriptor.validate(parsed ?? raw).toList();
+    if (descriptor.type == FombokFieldType.date && parsed != null) {
+      final date = _dateFromIso(parsed);
+      if (date != null) {
+        final range =
+            (_databaseTypeOrNull() ?? FombokDatabaseType.dart).dateRange;
+        if (date.year < range.selectableMinYear ||
+            date.year > range.selectableMaxYear) {
+          if (!violations.contains('date.range')) {
+            violations.add('date.range');
+          }
+        }
+      }
+    }
     if (widget.typeError == FombokTypeError.required) {
       return violations
           .where((code) => code == 'required' || code == 'notNull')
@@ -505,6 +674,7 @@ class _FombokTextFieldState extends State<FombokTextField>
     final selection = await _fombokShowDatePicker(
       context,
       descriptor: descriptor,
+      settings: _calendarSettings(descriptor),
       initialDate: _currentGraphicDate(descriptor),
     );
     if (mounted && widget.enabled) {
@@ -564,6 +734,7 @@ class _FombokTextFieldState extends State<FombokTextField>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    _validateCalendarConfig();
     final descriptor = _resolve();
     final showsServerMessage =
         descriptor.capturesServerMessages ||
@@ -587,12 +758,38 @@ class _FombokTextFieldState extends State<FombokTextField>
             ),
           );
     final graphicDate =
-        descriptor.type == FombokFieldType.date && descriptor.graphicCalendar;
+        descriptor.type == FombokFieldType.date && widget.graphicCalendar;
     if (graphicDate) {
-      final symbols = _fombokCalendarSymbolsFor(
-        descriptor.resolvedCalendarLocale,
-      );
+      final settings = _calendarSettings(descriptor);
+      final symbols = _fombokCalendarSymbolsFor(settings.localeTag);
       final showClear = descriptor.optional && _controller.text.isNotEmpty;
+      final iconColor = widget.calendarIcon && widget.calendarIconColor != null
+          ? Color(widget.calendarIconColor! & 0xFFFFFFFF)
+          : null;
+      final suffixChildren = <Widget>[
+        if (showClear)
+          IconButton(
+            key: ValueKey(
+              'fombok_calendar_clear_${widget.modelKey}_${widget.field}',
+            ),
+            tooltip: symbols.clearLabel,
+            icon: const Icon(Icons.close),
+            onPressed: widget.enabled
+                ? () => _clearGraphicValue(descriptor)
+                : null,
+          ),
+        if (widget.calendarIcon)
+          IconButton(
+            key: ValueKey(
+              'fombok_calendar_open_${widget.modelKey}_${widget.field}',
+            ),
+            tooltip: symbols.calendarLabel,
+            icon: Icon(Icons.calendar_today_outlined, color: iconColor),
+            onPressed: widget.enabled
+                ? () => _openGraphicCalendar(descriptor)
+                : null,
+          ),
+      ];
       return TextFormField(
         key: _fieldKey,
         controller: _controller,
@@ -606,38 +803,13 @@ class _FombokTextFieldState extends State<FombokTextField>
             : AutovalidateMode.disabled,
         validator: (raw) => _validate(descriptor, raw),
         forceErrorText: serverMessage,
-        onTap: widget.enabled
-            ? () => _openGraphicCalendar(descriptor)
-            : null,
+        onTap: widget.enabled ? () => _openGraphicCalendar(descriptor) : null,
         onSaved: widget.onSaved,
         decoration: InputDecoration(
           hint: hintWidget,
-          suffixIcon: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (showClear)
-                IconButton(
-                  key: ValueKey(
-                    'fombok_calendar_clear_${widget.modelKey}_${widget.field}',
-                  ),
-                  tooltip: symbols.clearLabel,
-                  icon: const Icon(Icons.close),
-                  onPressed: widget.enabled
-                      ? () => _clearGraphicValue(descriptor)
-                      : null,
-                ),
-              IconButton(
-                key: ValueKey(
-                  'fombok_calendar_open_${widget.modelKey}_${widget.field}',
-                ),
-                tooltip: symbols.calendarLabel,
-                icon: const Icon(Icons.calendar_today_outlined),
-                onPressed: widget.enabled
-                    ? () => _openGraphicCalendar(descriptor)
-                    : null,
-              ),
-            ],
-          ),
+          suffixIcon: suffixChildren.isEmpty
+              ? null
+              : Row(mainAxisSize: MainAxisSize.min, children: suffixChildren),
         ),
       );
     }

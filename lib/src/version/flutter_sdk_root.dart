@@ -52,10 +52,6 @@ String? fombokTrustedFlutterRoot({
   return null;
 }
 
-/// Whether [directory] carries the Flutter SDK version marker files.
-bool fombokLooksLikeFlutterRoot(Directory directory) =>
-    _looksLikeFlutterRoot(directory);
-
 /// Dart executable inside a Flutter [root], or null when absent.
 String? fombokDartInFlutterRoot(Directory root) => _dartInRoot(root);
 

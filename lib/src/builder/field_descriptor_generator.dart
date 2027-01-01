@@ -18,8 +18,6 @@ import 'package:fombok/src/annotations/fombok_constraints.dart' as constraints;
 import 'package:fombok/src/annotations/fombok_message_back.dart';
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
 import 'package:fombok/src/annotations/fombok_model.dart';
-import 'package:fombok/src/date/fombok_calendar_mark_style.dart';
-import 'package:fombok/src/date/fombok_database_type.dart';
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
 import 'package:fombok/src/field/fombok_placeholders.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
@@ -404,116 +402,6 @@ class FombokFieldDescriptorGenerator {
         'dd/MM/yyyy.',
       );
     }
-    final graphicCalendar = kind == 'date'
-        ? (binding?.getField('graphicCalendar')?.toBoolValue() ?? false)
-        : false;
-    if (kind == 'date' &&
-        graphicCalendar &&
-        field.type.getDisplayString().replaceAll('?', '').trim() ==
-            'FombokLocalDateTime') {
-      throw FombokGenerationException(
-        '$sourcePath: @Date on $className.$fieldName uses graphicCalendar: '
-        'true with FombokLocalDateTime. The graphic calendar selects a date '
-        'only; use FombokLocalDate, String or keep graphicCalendar false '
-        '(decision 0085).',
-      );
-    }
-    String? calendarLocale;
-    if (kind == 'date') {
-      final rawCalendarLocale = binding
-          ?.getField('calendarLocale')
-          ?.toStringValue();
-      if (rawCalendarLocale != null) {
-        calendarLocale = _normaliseCalendarLocale(rawCalendarLocale);
-        if (calendarLocale == null) {
-          throw FombokGenerationException(
-            '$sourcePath: @Date on $className.$fieldName has calendarLocale '
-            '"$rawCalendarLocale", which is not one of pt-BR, en, es, fr, ja, '
-            'zh, zh-chinese or zh-lunar (decision 0085).',
-          );
-        }
-      }
-    }
-    int? calendarBackgroundColor;
-    int? calendarArrowColor;
-    int? calendarFontColor;
-    String? calendarFontFamily;
-    String? calendarMarkStyle;
-    String? databaseType;
-    if (kind == 'date') {
-      final rawCalendarMarkStyle = binding
-          ?.getField('calendarMarkStyle')
-          ?.toStringValue();
-      if (rawCalendarMarkStyle != null) {
-        final parsedStyle = FombokCalendarMarkStyle.tryParse(
-          rawCalendarMarkStyle,
-        );
-        if (parsedStyle == null) {
-          throw FombokGenerationException(
-            '$sourcePath: @Date on $className.$fieldName has '
-            'calendarMarkStyle "$rawCalendarMarkStyle". Use ring (default), '
-            'double, bold or sharp (decision 0089).',
-          );
-        }
-        calendarMarkStyle = parsedStyle.wireName;
-      }
-      final rawCalendarFontFamily = binding
-          ?.getField('calendarFontFamily')
-          ?.toStringValue();
-      if (rawCalendarFontFamily != null) {
-        final trimmed = rawCalendarFontFamily.trim();
-        if (trimmed.isEmpty) {
-          throw FombokGenerationException(
-            '$sourcePath: @Date on $className.$fieldName has an empty '
-            'calendarFontFamily. Use a font family name such as '
-            "'DejaVu Serif' or omit the parameter (decision 0087).",
-          );
-        }
-        calendarFontFamily = trimmed;
-      }
-      final colors = <String, int?>{
-        'calendarBackgroundColor': binding
-            ?.getField('calendarBackgroundColor')
-            ?.toIntValue(),
-        'calendarArrowColor': binding
-            ?.getField('calendarArrowColor')
-            ?.toIntValue(),
-        'calendarFontColor': binding
-            ?.getField('calendarFontColor')
-            ?.toIntValue(),
-      };
-      for (final entry in colors.entries) {
-        final value = entry.value;
-        if (value != null && (value < 0 || value > 0xFFFFFFFF)) {
-          throw FombokGenerationException(
-            '$sourcePath: @Date on $className.$fieldName has '
-            '${entry.key} $value outside the ARGB range 0x00000000 to '
-            '0xFFFFFFFF (decision 0085).',
-          );
-        }
-      }
-      calendarBackgroundColor = colors['calendarBackgroundColor'];
-      calendarArrowColor = colors['calendarArrowColor'];
-      calendarFontColor = colors['calendarFontColor'];
-      final rawDatabaseType = binding
-          ?.getField('databaseType')
-          ?.toStringValue();
-      if (rawDatabaseType != null) {
-        final trimmed = rawDatabaseType.trim();
-        final parsedType = trimmed.isEmpty
-            ? null
-            : FombokDatabaseType.tryParse(trimmed);
-        if (parsedType == null) {
-          throw FombokGenerationException(
-            '$sourcePath: @Date on $className.$fieldName has databaseType '
-            '"$rawDatabaseType". Use dart, postgres, mysql, mariadb, '
-            'sqlserver or oracle (decision 0085).',
-          );
-        }
-        databaseType = parsedType.wireName;
-      }
-    }
-
     final phoneDdi = kind == 'phone'
         ? (binding?.getField('ddi')?.toBoolValue() ?? false)
         : false;
@@ -646,41 +534,6 @@ class FombokFieldDescriptorGenerator {
       buffer.write(
         "  datePattern: '${_dartString(datePattern ?? 'dd/MM/yyyy')}',\n",
       );
-      if (graphicCalendar) {
-        buffer.write('  graphicCalendar: true,\n');
-      }
-      if (calendarLocale != null) {
-        buffer.write("  calendarLocale: '${_dartString(calendarLocale)}',\n");
-      }
-      if (calendarBackgroundColor != null) {
-        buffer.write(
-          '  calendarBackgroundColor: '
-          '${_argbLiteral(calendarBackgroundColor)},\n',
-        );
-      }
-      if (calendarArrowColor != null) {
-        buffer.write(
-          '  calendarArrowColor: ${_argbLiteral(calendarArrowColor)},\n',
-        );
-      }
-      if (calendarFontColor != null) {
-        buffer.write(
-          '  calendarFontColor: ${_argbLiteral(calendarFontColor)},\n',
-        );
-      }
-      if (calendarFontFamily != null) {
-        buffer.write(
-          "  calendarFontFamily: '${_dartString(calendarFontFamily)}',\n",
-        );
-      }
-      if (calendarMarkStyle != null) {
-        buffer.write(
-          "  calendarMarkStyle: '${_dartString(calendarMarkStyle)}',\n",
-        );
-      }
-      if (databaseType != null) {
-        buffer.write("  databaseType: '${_dartString(databaseType)}',\n");
-      }
     }
     if (kind == 'phone' || kind == 'postalCode') {
       buffer.write("  locale: '${_dartString(localeArg ?? 'pt-BR')}',\n");
@@ -729,38 +582,6 @@ class FombokFieldDescriptorGenerator {
     }
     buffer.write(');\n');
     return buffer.toString();
-  }
-
-  String _argbLiteral(int value) =>
-      '0x${value.toRadixString(16).toUpperCase().padLeft(8, '0')}';
-
-  String? _normaliseCalendarLocale(String raw) {
-    final normalised = raw.trim().replaceAll('_', '-').toLowerCase();
-    switch (normalised) {
-      case 'pt':
-      case 'pt-br':
-        return 'pt-BR';
-      case 'en':
-      case 'en-us':
-        return 'en';
-      case 'es':
-      case 'es-es':
-        return 'es';
-      case 'fr':
-      case 'fr-fr':
-        return 'fr';
-      case 'ja':
-      case 'ja-jp':
-        return 'ja';
-      case 'zh':
-      case 'zh-cn':
-      case 'zh-hans':
-        return 'zh';
-      case 'zh-chinese':
-      case 'zh-lunar':
-        return 'zh-chinese';
-    }
-    return null;
   }
 
   String? _enumMemberName(DartObject value) {

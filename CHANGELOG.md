@@ -4,32 +4,36 @@
 
 ### Corrections from the usertest review
 
-- Decision 0085: graphic calendar parameters on `@Date`. `graphicCalendar`
-  switches the existing date field to an internal dialog (read-only field
-  with calendar icon, month and year grids, month navigation, optional clear),
-  keeping no new public widget; `calendarLocale` adds the six locales plus
-  `zh` Gregorian and `zh-chinese`/`zh-lunar` backed by the internal Chinese
-  lunisolar conversion module (table 1900..2100, Gregorian fallback outside);
-  `calendarBackgroundColor`, `calendarArrowColor` and `calendarFontColor` are
-  ARGB ints; `databaseType` accepts `dart`, `postgres`, `mysql`, `mariadb`,
-  `sqlserver` and `oracle` with the researched ranges. Decision 0087 adds
-  `calendarFontFamily` (font family applied to every calendar text, keeping
-  sizes and using the platform fallback for missing glyphs). Decision 0089
-  replaces `calendarArrowStyle` with `calendarMarkStyle` (old parameter and
-  enum removed): `ring` is the default when omitted and `double`, `bold` and
-  `sharp` are selectable; each value matches the navigation arrow and the
-  contour of the selected day, month and year, drawn internally from the
-  Thomas v4 sheet, mirrored left/right, keeping arrow color, tooltip, focus
-  and actions. Selected cells have no fill and no focus/hover state overlay.
-  The core exports `FombokDatabaseType`, `FombokDateRange`,
-  `FombokCalendarMarkStyle` and `fombokDateRangeFor`; the descriptor carries
-  the new fields, `resolvedCalendarLocale`, `resolvedDateRange` and
-  `resolvedMarkStyle`; the generator validates every new parameter and the
-  wire contract stays ISO `yyyy-MM-dd`. The calendar dialog focuses the month
-  header on open, includes arrows and day cells in the Tab order, supports
-  Enter/Space activation, closes with Escape on Web and other platforms,
-  restores focus to the date field, and stops the Previous/Next arrows at the
-  minimum/maximum selectable months and year-grid pages. Each arrow is now a single focusable button whose accessible name comes from its tooltip, with no extra semantics wrapper or unnamed focusable child on Web (W-02). Escape is handled by a hardware keyboard handler registered only while the calendar dialog is the current route, so it also closes the dialog when Web accessibility semantics holds DOM focus, without capturing Escape from other routes (W-03). An early focus key handler consumes the same Escape before the default DismissIntent, so one Escape closes only the calendar dialog once in normal and semantics modes, keeping the screen below open (W-04).
+- Decision 0085, 0087, 0088, 0089, 0090 and 0091: graphic calendar on
+  `FombokTextField`. The `@Date` annotation keeps only the date rule
+  (`locale`, `pattern`, `localeField`, `message`, `messageBack`, `optional`);
+  the calendar parameters move to the widget call: `graphicCalendar` (false by
+  default), `calendarLocale` (`pt-BR`, `en`, `es`, `fr`, `ja`, `zh`,
+  `zh-chinese`/`zh-lunar`), `calendarBackgroundColor`, `calendarArrowColor`,
+  `calendarFontColor` (ARGB ints), `calendarFontFamily` (font family applied
+  to every calendar text, sizes unchanged, platform fallback for missing
+  glyphs), `databaseType` (`dart`, `postgres`, `mysql`, `mariadb`, `sqlserver`
+  or `oracle`, validated by the widget with `ArgumentError`, and used for
+  calendar limits and `date.range` validation), `calendarMarkStyle`
+  (`FombokCalendarMarkStyle`: `ring` default, `double`, `bold`, `sharp`,
+  matching arrow and selected day/month/year contour, no fill or state overlay
+  on cells), `calendarIcon` (false by default, no internal icon; true draws the
+  Fombok calendar icon) and `calendarIconColor` (ARGB icon stroke color,
+  requires `calendarIcon: true` and never changes the field background).
+  Invalid widget parameters throw a readable `ArgumentError` (or assertion
+  for `calendarIconColor` without the icon); the generator and descriptor no
+  longer carry calendar fields. The core exports `FombokDatabaseType`,
+  `FombokDateRange`, `FombokCalendarMarkStyle` and `fombokDateRangeFor`. The
+  calendar dialog focuses the month header on open, includes arrows and day
+  cells in the Tab order, supports Enter/Space activation, closes with Escape
+  once on Web and other platforms (including Web accessibility semantics),
+  restores focus to the date field, keeps the screen below open, stops the
+  Previous/Next arrows at the selectable bounds and removes the grey focus
+  overlay from cells and header buttons (header buttons show a subtle
+  arrow-colored underline when focused). Each arrow is a single focusable
+  button with accessible name from its tooltip. The generator validates every
+  remaining annotation parameter and the wire contract stays ISO
+  `yyyy-MM-dd`.
 
 - Decision 0084: structured watcher messages immune to build_runner text
   changes. `fombok start` no longer parses the console output of

@@ -1,8 +1,8 @@
 /// Visual language of the graphic calendar navigation arrows and selected
 /// marks (decision 0089, replacing decision 0088).
 ///
-/// The annotation parameter `calendarMarkStyle` accepts the [wireName] of
-/// each value. When omitted the calendar uses [ring], the default style; the
+/// The widget parameter `calendarMarkStyle` accepts the [wireName] of each
+/// value. When omitted the calendar uses [ring], the default style; the
 /// other three are selectable. Each value matches the arrow drawing and the
 /// outline of the selected day, month and year.
 enum FombokCalendarMarkStyle {
@@ -24,7 +24,7 @@ enum FombokCalendarMarkStyle {
 
   const FombokCalendarMarkStyle(this.wireName);
 
-  /// Name accepted in the annotation and emitted to the generated descriptor.
+  /// Wire name of the style value (decisions 0088, 0089 and 0091).
   final String wireName;
 
   /// Default style when `calendarMarkStyle` is omitted.

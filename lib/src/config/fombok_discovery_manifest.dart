@@ -16,15 +16,8 @@ import 'package:path/path.dart' as p;
 import 'fombok_config.dart';
 import 'fombok_project_config.dart';
 
-/// Folder of the discovery manifest under `.dart_tool`.
-const String fombokManifestFolder = '.dart_tool/fombok';
-
 /// File name of the discovery manifest.
 const String fombokManifestFileName = 'discovered.json';
-
-/// Project relative path of the discovery manifest.
-const String fombokManifestPath =
-    '$fombokManifestFolder/$fombokManifestFileName';
 
 /// Schema version of the manifest. A reader refuses another version and falls
 /// back to the light scanner.

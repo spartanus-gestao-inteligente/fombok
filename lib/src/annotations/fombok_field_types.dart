@@ -193,18 +193,10 @@ class Money {
 /// 0042, 0063 and 0085).
 ///
 /// The Dart field type must be `FombokLocalDate`, `FombokLocalDateTime` or
-/// `String`. The wire value stays ISO-8601
-/// (`yyyy-MM-dd`) regardless of the locale; the pattern is only the screen
-/// mask and format.
-///
-/// When [graphicCalendar] is true the field opens an internal calendar
-/// dialog instead of accepting typed digits. The calendar uses
-/// [calendarLocale] (or the field locale when omitted), the optional
-/// [calendarBackgroundColor], [calendarArrowColor] and [calendarFontColor]
-/// (ARGB ints, 0xAARRGGBB), the optional [calendarFontFamily] (font family
-/// only; sizes stay as they are), the optional [calendarMarkStyle] and the
-/// date limits of [databaseType]. Selecting a day writes the ISO
-/// `yyyy-MM-dd` wire value; an optional field can be cleared.
+/// `String`. The wire value stays ISO-8601 (`yyyy-MM-dd`) regardless of the
+/// locale; the pattern is only the screen mask and format. The graphic
+/// calendar and its visual configuration live on `FombokTextField`, not on
+/// this annotation (decision 0091).
 class Date {
   /// Creates the date binding annotation.
   ///
@@ -212,32 +204,12 @@ class Date {
   /// default. [message] is the local message key shown on violation,
   /// [optional] marks an empty value as acceptable and [messageBack] hands
   /// the message to the back end instead (decision 0068; cannot be combined
-  /// with [message]). [graphicCalendar] switches the field to the calendar
-  /// dialog; [calendarLocale] selects the calendar display locale
-  /// (`pt-BR`, `en`, `es`, `fr`, `ja`, `zh`, `zh-chinese` or its alias
-  /// `zh-lunar`). [calendarFontFamily] is the font family name applied to
-  /// every calendar text (header, weekday names, days, months, years, lunar
-  /// label and Clear); null keeps the default theme font, and missing glyphs
-  /// use the platform font fallback. [calendarMarkStyle] selects the visual
-  /// language of the navigation arrows and of the selected day, month and
-  /// year: `ring` (the default when omitted), `double`, `bold` or `sharp`.
-  /// The three color parameters are `int`
-  /// ARGB values (`0xAARRGGBB`), keeping this annotation in the pure Dart
-  /// core. [databaseType] selects the database whose date limits the
-  /// calendar follows: `dart`, `postgres`, `mysql`, `mariadb`, `sqlserver` or
-  /// `oracle` (decision 0085).
+  /// with [message]). [localeField] names another field of the same model
+  /// that holds the locale tag at runtime (decision 0072).
   const Date({
     this.pattern,
     this.locale = 'pt-BR',
     this.localeField,
-    this.graphicCalendar = false,
-    this.calendarLocale,
-    this.calendarBackgroundColor,
-    this.calendarArrowColor,
-    this.calendarFontColor,
-    this.calendarFontFamily,
-    this.calendarMarkStyle,
-    this.databaseType,
     this.message,
     this.optional = false,
     this.messageBack = false,
@@ -256,45 +228,6 @@ class Date {
   /// wins over [locale] and the display pattern follows the resolved locale;
   /// it cannot be combined with an explicit [pattern].
   final String? localeField;
-
-  /// Whether the field shows an internal calendar dialog instead of the
-  /// masked typing (decision 0085). The calendar dialog belongs to the field
-  /// behavior; no new public widget is exposed.
-  final bool graphicCalendar;
-
-  /// Calendar display locale (`pt-BR`, `en`, `es`, `fr`, `ja`, `zh`,
-  /// `zh-chinese` or `zh-lunar`). When null the calendar follows [locale] or
-  /// [localeField].
-  final String? calendarLocale;
-
-  /// Calendar background color as `0xAARRGGBB`, or null for the Fombok
-  /// default palette.
-  final int? calendarBackgroundColor;
-
-  /// Calendar navigation arrow color as `0xAARRGGBB`, or null for the Fombok
-  /// default palette.
-  final int? calendarArrowColor;
-
-  /// Calendar text color as `0xAARRGGBB`, or null for the Fombok default
-  /// palette.
-  final int? calendarFontColor;
-
-  /// Optional font family name of every calendar text (the typeface only;
-  /// sizes are unchanged). Null keeps the default theme font, and glyphs the
-  /// family does not cover fall back to the platform fonts (decision 0087).
-  final String? calendarFontFamily;
-
-  /// Visual language of the calendar navigation arrows and selected marks:
-  /// `ring` (the default when omitted), `double`, `bold` or `sharp`. Each
-  /// value matches the arrow drawing and the outline of the selected day,
-  /// month and year; color, tooltip, focus and actions stay the same
-  /// (decision 0089, replacing decision 0088).
-  final String? calendarMarkStyle;
-
-  /// Database whose date limits the calendar follows: `dart`, `postgres`,
-  /// `mysql`, `mariadb`, `sqlserver` or `oracle`. Null means the Dart
-  /// default.
-  final String? databaseType;
 
   /// Optional custom message key. Null lets the consumer choose the wording.
   final String? message;

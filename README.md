@@ -276,67 +276,89 @@ the same patterns of the locale value objects (decisions 0030 and 0063):
 The wire format stays `yyyy-MM-dd` (ISO-8601) in every locale: the mask and
 the display formatter never change the JSON contract.
 
-### Graphic calendar (decision 0085)
+### Graphic calendar (decisions 0085 and 0091)
 
-`@Date` gains optional parameters that turn the same date field into a graphic
-calendar. No new public widget is added: the calendar is an internal behavior
-of `FombokTextField` and its generated descriptor (decision 0086).
+The graphic calendar is a behavior of `FombokTextField`, configured on the
+widget call (decision 0091). The `@Date` annotation keeps only the date rule
+(`locale`, `pattern`, `localeField`, `message`, `messageBack`, `optional`).
+No new public widget is added.
 
 ```dart
-@Date(
-  localeField: 'locale',
+@Date(localeField: 'locale', optional: true)
+final FombokLocalDate? calendarDate;
+
+FombokTextField(
+  modelKey: 'UserForm',
+  field: 'calendarDate',
   graphicCalendar: true,
-  optional: true,
   calendarLocale: 'zh-chinese',
   calendarBackgroundColor: 0xFFF7F2E8,
   calendarArrowColor: 0xFF4E1020,
   calendarFontColor: 0xFF231318,
   calendarFontFamily: 'DejaVu Serif',
-  calendarMarkStyle: 'sharp',
+  calendarMarkStyle: FombokCalendarMarkStyle.sharp,
+  calendarIcon: true,
+  calendarIconColor: 0xFFD9A83F,
   databaseType: 'mysql',
 )
-final FombokLocalDate? calendarDate;
 ```
 
-- `graphicCalendar` (false by default): false keeps the masked typing and the
-  locale pattern. True makes the field read-only with a calendar icon; tapping
-  opens an internal dialog. The arrows change month, the month title expands
-  the 12 month grid and the year title expands the year grid (arrows change
-  year and page of 12 years). Selecting a day closes the dialog, writes the
-  ISO `yyyy-MM-dd` wire value and displays the date in the locale pattern.
-  Optional fields expose a clear action in the field and in the dialog.
-  `graphicCalendar: true` is rejected with `FombokLocalDateTime`.
-- `calendarLocale`: `pt-BR`, `en`, `es`, `fr`, `ja`, `zh` (Gregorian with
-  Chinese labels), `zh-chinese` and its alias `zh-lunar` (Chinese lunisolar
-  cells and heading through the internal conversion module in
-  `lib/src/date/fombok_chinese_lunar.dart`). Omitted, it follows
-  `locale`/`localeField`.
-- `calendarBackgroundColor`, `calendarArrowColor`, `calendarFontColor`:
-  `int` ARGB colors (`0xAARRGGBB`), keeping the annotation in the pure Dart
-  core; the UI converts with `Color(value & 0xFFFFFFFF)`. Null uses the Fombok
-  default palette: background `#F7F2E8`, arrows `#4E1020`, font `#231318`.
-  Values outside `0x00000000..0xFFFFFFFF` stop generation.
-- `calendarFontFamily`: optional font family name applied to every calendar
-  text (month/year header, weekday names, days, months, years, lunar label and
-  Clear). It changes the typeface only; the current font sizes stay the same.
-  Null keeps the default theme font, and glyphs the family does not cover use
-  the platform font fallback. An empty value stops generation (decision 0087).
-- `calendarMarkStyle` (case-insensitive, validated by the generator):
-  visual language of the navigation arrows and of the contour of the selected
-  day, month and year. `ring` is the default when the parameter is omitted
-  (ring with two thin chevrons inside; selected day is a thin ring and
-  selected month/year a thin rounded rectangle). `double` draws two chevrons
-  with double concentric contours; `bold` draws a thick chevron with a thick
-  contour; `sharp` draws a filled triangle with diamond contours around the
-  day and the month/year text. No style fills the selected cell or changes the
-  background; colors follow `calendarArrowColor`. The previous and next arrows
-  are exact horizontal mirrors (also swapped in RTL), and the tooltip, focus,
-  actions, limits and the configured colors stay the same. This parameter
-  replaces the former `calendarArrowStyle` (decisions 0088 and 0089).
-- `databaseType` (case-insensitive, validated by the generator): `dart`
-  (default when omitted), `postgres`, `mysql`, `mariadb`, `sqlserver` and
-  `oracle`. The calendar navigation range follows the database and the
-  selectable dates follow the four-digit ISO wire:
+- `graphicCalendar` (`bool`, false by default, widget parameter): false keeps
+  the masked typing and the locale pattern. True makes the field read-only;
+  tapping it opens the internal calendar dialog. The arrows change month, the
+  month title expands the 12 month grid and the year title expands the year
+  grid (arrows change year and page of 12 years). Selecting a day closes the
+  dialog, writes the ISO `yyyy-MM-dd` wire value and displays the date in the
+  locale pattern. Optional fields expose a clear action in the field and in
+  the dialog. Invalid calendar values throw a readable `ArgumentError` when
+  the widget builds.
+- `calendarLocale` (`String?`): `pt-BR`, `en`, `es`, `fr`, `ja`, `zh`
+  (Gregorian with Chinese labels), `zh-chinese` and its alias `zh-lunar`
+  (Chinese lunisolar cells and heading through the internal conversion module
+  in `lib/src/date/fombok_chinese_lunar.dart`). When omitted, the calendar
+  follows the resolved locale of the field (`localeField` or `locale`); when
+  informed it wins for the calendar.
+- `calendarBackgroundColor`, `calendarArrowColor`, `calendarFontColor`
+  (`int?`, ARGB `0xAARRGGBB`): the UI converts with
+  `Color(value & 0xFFFFFFFF)`. Null uses the Fombok default palette:
+  background `#F7F2E8`, arrows `#4E1020`, font `#231318`. Out-of-range values
+  throw an [ArgumentError].
+- `calendarFontFamily` (`String?`): optional font family name applied to
+  every calendar text (month/year header, weekday names, days, months, years,
+  lunar label and Clear). It changes the typeface only; font sizes stay the
+  same. Null keeps the default theme font, and glyphs the family does not
+  cover use the platform font fallback. An empty value throws an
+  [ArgumentError] (decision 0087).
+- `calendarMarkStyle` (`FombokCalendarMarkStyle?`): visual language of the
+  navigation arrows and of the contour of the selected day, month and year.
+  `ring` is the default when omitted (ring with two thin chevrons inside;
+  selected day is a thin ring and selected month/year a thin rounded
+  rectangle). `double` draws two chevrons with double concentric contours;
+  `bold` draws a thick chevron with a thick contour; `sharp` draws a filled
+  triangle with diamond contours around the day and the month/year text. No
+  style fills the selected cell or changes the background; colors follow
+  `calendarArrowColor`. The previous and next arrows are exact horizontal
+  mirrors (also swapped in RTL), and the tooltip, focus, actions, limits and
+  the configured colors stay the same (decisions 0088 and 0089).
+- `calendarIcon` (`bool`, false by default): whether the field draws
+  Fombok's internal calendar icon (`Icons.calendar_today_outlined`). When
+  false the field draws no calendar icon and the app places its own icon
+  outside the field; the field remains read-only, tapping it opens the
+  calendar dialog, and the optional clear action stays in the field. When
+  true the internal icon is drawn and the clear action continues. This only
+  changes the icon (decision 0090).
+- `calendarIconColor` (`int?`, ARGB `0xAARRGGBB`): color of the internal
+  calendar icon drawing only when `calendarIcon` is true; null keeps the
+  default theme icon color and the field background never changes. It
+  requires `calendarIcon: true`: a constructor assertion and the runtime
+  validation throw a readable error when the color is given without the
+  internal icon; likewise an out-of-range ARGB value is rejected (decision
+  0090).
+- `databaseType` (`String?`, case-insensitive; validated by the widget):
+  `dart` (default when omitted), `postgres`, `mysql`, `mariadb`, `sqlserver`
+  and `oracle`. The calendar navigation range follows the database and the
+  selectable dates follow the four-digit ISO wire. An unknown value throws an
+  `ArgumentError`; the widget also reports `date.range` outside the range:
 
 | `databaseType` | Real range | Year navigation | Selectable ISO |
 | --- | --- | --- | --- |
@@ -347,23 +369,28 @@ final FombokLocalDate? calendarDate;
 | `sqlserver` | 0001-01-01 .. 9999-12-31 | 1 .. 9999 | 0001 .. 9999 |
 | `oracle` | 4712 BC .. 9999-12-31 | -4712 .. 9999 | 0001 .. 9999 |
 
-The core exports `FombokDatabaseType`, `FombokDateRange`, `FombokCalendarMarkStyle` and
-`fombokDateRangeFor`; the descriptor exposes `resolvedCalendarLocale`,
-`resolvedDateRange` and `resolvedMarkStyle`. Dates outside the selectable range report `date.range`
-(rendered as `Invalid date` by the default message table). The Chinese lunar
-conversion module covers 1900 through 2100 and is credited in NOTICE; dates
-outside that range fall back to the Gregorian labels of `zh`. The calendar follows the ambient `Directionality` for RTL and exposes readable
-`Semantics` labels on the day, month, year and arrow cells. Keyboard support:
-focus starts inside the dialog, Tab visits Previous/Next, month, year, day
-cells and Clear, Enter/Space activates the focused control, Escape or the
-barrier closes the dialog on every platform including Web (even when Web
-accessibility semantics holds DOM focus). A single Escape closes only the
-calendar dialog, once, in normal and semantics modes, returning the focus to
-the date field and keeping the screen below open. The Next arrow stops at the maximum
-selectable month and the Previous arrow stops at the minimum selectable month,
-matching the year grid page bounds. The selected day, month and year are marked
-by the contour of the chosen mark style only, with no translucent fill, and the
-day, month and year cells have no focus or hover state overlay (no grey tint).
+The core exports `FombokDatabaseType`, `FombokDateRange`,
+`FombokCalendarMarkStyle` and `fombokDateRangeFor`; the widget takes the
+calendar parameters directly while the descriptor keeps only the date rule
+fields (`resolvedLocaleTag`, `datePattern` and the formatter/validator). Dates
+outside the selectable range report `date.range` (rendered as `Invalid date`
+by the default message table). The Chinese lunar conversion module covers 1900
+through 2100 and is credited in NOTICE; dates outside that range fall back to
+the Gregorian labels of `zh`. The calendar follows the ambient `Directionality`
+for RTL and exposes readable `Semantics` labels on the day, month, year and
+arrow cells. Keyboard support: focus starts inside the dialog, Tab visits
+Previous/Next, month, year, day cells and Clear, Enter/Space activates the
+focused control, Escape or the barrier closes the dialog on every platform
+including Web (even when Web accessibility semantics holds DOM focus). A
+single Escape closes only the calendar dialog, once, in normal and semantics
+modes, returning the focus to the date field and keeping the screen below
+open. The Next arrow stops at the maximum selectable month and the Previous
+arrow stops at the minimum selectable month, matching the year grid page
+bounds. The selected day, month and year are marked by the contour of the
+chosen mark style only, with no translucent fill, and the day, month and year
+cells have no focus or hover state overlay (no grey tint). The month and year
+header buttons also have no grey focus/hover state overlay: when focused they
+show a subtle underline in the arrow color.
 
 ## FombokTextField
 

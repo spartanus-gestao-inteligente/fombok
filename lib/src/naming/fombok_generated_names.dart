@@ -112,16 +112,6 @@ class FombokGeneratedNames {
     };
   }
 
-  /// The import URI of a generated file, relative to the generated folder.
-  static String relativeImportFrom(
-    String fromFolder,
-    String generatedFileName,
-  ) {
-    final folder = _normalise(fromFolder);
-    final prefix = folder.endsWith('/') ? folder : '$folder/';
-    return '$prefix$generatedFileName';
-  }
-
   static String _trimTrailingSlash(String path) {
     if (path.length > 1 && path.endsWith('/')) {
       return path.substring(0, path.length - 1);

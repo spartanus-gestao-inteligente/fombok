@@ -89,26 +89,53 @@ _FombokLunarLabel? _fombokLunarLabelFor(int year, int month, int day) {
   );
 }
 
+/// Calendar settings resolved from the [FombokTextField] parameters and the
+/// field descriptor (decision 0091).
+class _FombokCalendarSettings {
+  const _FombokCalendarSettings({
+    required this.localeTag,
+    required this.dateRange,
+    required this.backgroundColor,
+    required this.arrowColor,
+    required this.fontColor,
+    required this.markStyle,
+    this.fontFamily,
+  });
+
+  final String localeTag;
+  final FombokDateRange dateRange;
+  final int? backgroundColor;
+  final int? arrowColor;
+  final int? fontColor;
+  final String? fontFamily;
+  final FombokCalendarMarkStyle markStyle;
+}
+
 /// Internal calendar dialog content; it is a behavior of the date field and
 /// is not part of the exported Fombok API (decision 0085).
 class _FombokDatePickerDialog extends StatelessWidget {
-  const _FombokDatePickerDialog({required this.descriptor, this.initialDate});
+  const _FombokDatePickerDialog({
+    required this.descriptor,
+    required this.settings,
+    this.initialDate,
+  });
 
   final FombokFieldDescriptor descriptor;
+  final _FombokCalendarSettings settings;
   final FombokLocalDate? initialDate;
 
   @override
   Widget build(BuildContext context) {
     final backgroundColor = _fombokCalendarColor(
-      descriptor.calendarBackgroundColor,
+      settings.backgroundColor,
       _fombokCalendarDefaultBackground,
     );
     final arrowColor = _fombokCalendarColor(
-      descriptor.calendarArrowColor,
+      settings.arrowColor,
       _fombokCalendarDefaultArrow,
     );
     final fontColor = _fombokCalendarColor(
-      descriptor.calendarFontColor,
+      settings.fontColor,
       _fombokCalendarDefaultFont,
     );
     final dialogContext = context;
@@ -120,14 +147,14 @@ class _FombokDatePickerDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
         child: _FombokGraphicCalendar(
-          localeTag: descriptor.resolvedCalendarLocale,
-          dateRange: descriptor.resolvedDateRange,
+          localeTag: settings.localeTag,
+          dateRange: settings.dateRange,
           initialDate: initialDate,
           backgroundColor: backgroundColor,
           arrowColor: arrowColor,
           fontColor: fontColor,
-          fontFamily: descriptor.calendarFontFamily,
-          markStyle: descriptor.resolvedMarkStyle,
+          fontFamily: settings.fontFamily,
+          markStyle: settings.markStyle,
           showClear: descriptor.optional,
           onSelected: (date) =>
               Navigator.of(dialogContext)
@@ -146,12 +173,14 @@ class _FombokDatePickerDialog extends StatelessWidget {
 Future<_FombokDateSelection?> _fombokShowDatePicker(
   BuildContext context, {
   required FombokFieldDescriptor descriptor,
+  required _FombokCalendarSettings settings,
   FombokLocalDate? initialDate,
 }) {
   return showDialog<_FombokDateSelection>(
     context: context,
     builder: (_) => _FombokDatePickerDialog(
       descriptor: descriptor,
+      settings: settings,
       initialDate: initialDate,
     ),
   );
@@ -497,6 +526,54 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     );
   }
 
+  Widget _headerButton({
+    required Key key,
+    required FocusNode focusNode,
+    required VoidCallback onTap,
+    required EdgeInsets padding,
+    required String text,
+  }) {
+    return ListenableBuilder(
+      listenable: focusNode,
+      builder: (context, _) {
+        final focused = focusNode.hasFocus;
+        return InkWell(
+          key: key,
+          focusNode: focusNode,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(4),
+          overlayColor: const WidgetStatePropertyAll<Color?>(
+            Colors.transparent,
+          ),
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          focusColor: Colors.transparent,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: focused
+                ? BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: widget.arrowColor,
+                        width: 1.5,
+                      ),
+                    ),
+                  )
+                : const BoxDecoration(),
+            child: Padding(
+              padding: padding,
+              child: Text(
+                text,
+                style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildHeader(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final Widget title;
@@ -505,48 +582,30 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
         title = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            InkWell(
+            _headerButton(
               key: const ValueKey('fombok_calendar_month'),
               focusNode: _monthHeaderFocus,
               onTap: _openMonths,
-              borderRadius: BorderRadius.circular(4),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: Text(
-                  _symbols.monthName(_viewMonth),
-                  style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                ),
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              text: _symbols.monthName(_viewMonth),
             ),
             const SizedBox(width: 2),
-            InkWell(
+            _headerButton(
               key: const ValueKey('fombok_calendar_year'),
               focusNode: _yearHeaderFocus,
               onTap: _openYears,
-              borderRadius: BorderRadius.circular(4),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: Text(
-                  '$_viewYear',
-                  style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                ),
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              text: '$_viewYear',
             ),
           ],
         );
       case _FombokCalendarViewMode.months:
-        title = InkWell(
+        title = _headerButton(
           key: const ValueKey('fombok_calendar_year'),
           focusNode: _yearHeaderFocus,
           onTap: _openYears,
-          borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Text(
-              '$_viewYear',
-              style: _textStyle(fontSize: 17, fontWeight: FontWeight.w600),
-            ),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          text: '$_viewYear',
         );
       case _FombokCalendarViewMode.years:
         title = Padding(

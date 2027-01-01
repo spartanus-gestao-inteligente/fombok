@@ -1499,10 +1499,8 @@ class SyntaxBroken {
     expect(errors.first['message'], contains('@Cpf'));
   }, timeout: generationTestTimeout);
 
-  test(
-    'date graphic calendar parameters generate descriptor fields (0085)',
-    () async {
-      project.write('lib/example/calendar_model.dart', '''
+  test('date annotation generates only date rule fields (0091)', () async {
+    project.write('lib/example/calendar_model.dart', '''
 import 'package:fombok/fombok.dart';
 
 @FombokModel()
@@ -1513,143 +1511,29 @@ class CalendarModel {
 
   @Date(
     localeField: 'locale',
-    graphicCalendar: true,
-    calendarLocale: 'zh-chinese',
-    calendarBackgroundColor: 0xFF4E1020,
-    calendarArrowColor: 0xFFD9A83F,
-    calendarFontColor: 0xFF231318,
-    calendarFontFamily: 'DejaVu Serif',
-    calendarMarkStyle: 'SHARP',
-    databaseType: 'MySQL',
+    message: 'Data inválida',
     optional: true,
   )
   final FombokLocalDate? calendarDate;
 }
 ''');
-      final result = await project.generate();
-      expect(result.succeeded, isTrue, reason: result.describe);
-      final code = project.generatedText(
-        'validations/example__calendar_model.generated.dart',
-      );
-      expect(code, contains('graphicCalendar: true'));
-      expect(code, contains("calendarLocale: 'zh-chinese'"));
-      expect(code, contains('calendarBackgroundColor: 0xFF4E1020'));
-      expect(code, contains('calendarArrowColor: 0xFFD9A83F'));
-      expect(code, contains('calendarFontColor: 0xFF231318'));
-      expect(code, contains("calendarFontFamily: 'DejaVu Serif'"));
-      expect(code, contains("calendarMarkStyle: 'sharp'"));
-      expect(code, contains("databaseType: 'mysql'"));
-      expect(code, contains("localeField: 'locale'"));
-    },
-    timeout: generationTestTimeout,
-  );
-
-  test('stateful calendar parameters reject invalid values (0085)', () async {
-    project.write('lib/example/calendar_bad_database.dart', '''
-import 'package:fombok/fombok.dart';
-
-@FombokModel()
-class CalendarBadDatabase {
-  CalendarBadDatabase({this.calendarDate});
-
-  @Date(graphicCalendar: true, databaseType: 'mongo')
-  final FombokLocalDate? calendarDate;
-}
-''');
-    final badDatabase = await project.generate();
-    expect(badDatabase.succeeded, isFalse);
-    expect(badDatabase.output, contains('databaseType'));
-    expect(badDatabase.output, contains('mongo'));
-    expect(badDatabase.output, contains('decision 0085'));
-    project.delete('lib/example/calendar_bad_database.dart');
-
-    project.write('lib/example/calendar_blank_font.dart', '''
-import 'package:fombok/fombok.dart';
-
-@FombokModel()
-class CalendarBlankFont {
-  CalendarBlankFont({this.calendarDate});
-
-  @Date(graphicCalendar: true, calendarFontFamily: '  ')
-  final FombokLocalDate? calendarDate;
-}
-''');
-    final blankFont = await project.generate();
-    expect(blankFont.succeeded, isFalse);
-    expect(blankFont.output, contains('calendarFontFamily'));
-    expect(blankFont.output, contains('decision 0087'));
-    project.delete('lib/example/calendar_blank_font.dart');
-
-    project.write('lib/example/calendar_bad_mark.dart', '''
-import 'package:fombok/fombok.dart';
-
-@FombokModel()
-class CalendarBadMark {
-  CalendarBadMark({this.calendarDate});
-
-  @Date(graphicCalendar: true, calendarMarkStyle: 'chevronBold')
-  final FombokLocalDate? calendarDate;
-}
-''');
-    final badMark = await project.generate();
-    expect(badMark.succeeded, isFalse);
-    expect(badMark.output, contains('calendarMarkStyle'));
-    expect(badMark.output, contains('chevronBold'));
-    expect(badMark.output, contains('decision 0089'));
-    project.delete('lib/example/calendar_bad_mark.dart');
-
-    project.write('lib/example/calendar_bad_locale.dart', '''
-import 'package:fombok/fombok.dart';
-
-@FombokModel()
-class CalendarBadLocale {
-  CalendarBadLocale({this.calendarDate});
-
-  @Date(graphicCalendar: true, calendarLocale: 'xx')
-  final FombokLocalDate? calendarDate;
-}
-''');
-    final badLocale = await project.generate();
-    expect(badLocale.succeeded, isFalse);
-    expect(badLocale.output, contains('calendarLocale'));
-    expect(badLocale.output, contains('"xx"'));
-    expect(badLocale.output, contains('decision 0085'));
-    project.delete('lib/example/calendar_bad_locale.dart');
-
-    project.write('lib/example/calendar_bad_color.dart', '''
-import 'package:fombok/fombok.dart';
-
-@FombokModel()
-class CalendarBadColor {
-  CalendarBadColor({this.calendarDate});
-
-  @Date(graphicCalendar: true, calendarBackgroundColor: -1)
-  final FombokLocalDate? calendarDate;
-}
-''');
-    final badColor = await project.generate();
-    expect(badColor.succeeded, isFalse);
-    expect(badColor.output, contains('calendarBackgroundColor'));
-    expect(badColor.output, contains('0xFFFFFFFF'));
-    expect(badColor.output, contains('decision 0085'));
-    project.delete('lib/example/calendar_bad_color.dart');
-
-    project.write('lib/example/calendar_datetime_graphic.dart', '''
-import 'package:fombok/fombok.dart';
-
-@FombokModel()
-class CalendarLocalDateTime {
-  CalendarLocalDateTime({this.when});
-
-  @Date(graphicCalendar: true)
-  final FombokLocalDateTime? when;
-}
-''');
-    final badType = await project.generate();
-    expect(badType.succeeded, isFalse);
-    expect(badType.output, contains('FombokLocalDateTime'));
-    expect(badType.output, contains('graphicCalendar'));
-    expect(badType.output, contains('decision 0085'));
-    project.delete('lib/example/calendar_datetime_graphic.dart');
+    final result = await project.generate();
+    expect(result.succeeded, isTrue, reason: result.describe);
+    final code = project.generatedText(
+      'validations/example__calendar_model.generated.dart',
+    );
+    expect(code, contains("datePattern: 'dd/MM/yyyy'"));
+    expect(code, contains("localeField: 'locale'"));
+    expect(code, contains("message: 'Data inválida'"));
+    expect(code, isNot(contains('graphicCalendar')));
+    expect(code, isNot(contains('calendarIcon')));
+    expect(code, isNot(contains('calendarIconColor')));
+    expect(code, isNot(contains('calendarLocale')));
+    expect(code, isNot(contains('calendarBackgroundColor')));
+    expect(code, isNot(contains('calendarArrowColor')));
+    expect(code, isNot(contains('calendarFontColor')));
+    expect(code, isNot(contains('calendarFontFamily')));
+    expect(code, isNot(contains('calendarMarkStyle')));
+    expect(code, isNot(contains('databaseType')));
   }, timeout: generationTestTimeout);
 }

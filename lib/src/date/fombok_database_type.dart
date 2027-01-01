@@ -1,4 +1,4 @@
-/// Database date ranges for `@Date(databaseType: ...)` (decision 0085).
+/// Database date ranges for `FombokTextField(databaseType: ...)` (decisions 0085 and 0091).
 ///
 /// The wire value stays the ISO-8601 `yyyy-MM-dd` string, so a selectable date
 /// always has a four digit year from 0001 to 9999. The database type narrows
@@ -8,7 +8,7 @@
 /// recorded in `decisions/0085`.
 library;
 
-/// A database type accepted by `@Date(databaseType: ...)`.
+/// A database type accepted by `FombokTextField(databaseType: ...)`.
 enum FombokDatabaseType {
   /// Dart `DateTime` default (the same as omitting the parameter).
   dart('dart', -271821, 275760),
