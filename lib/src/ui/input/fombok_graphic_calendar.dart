@@ -66,14 +66,28 @@ class _FombokLunarLabel {
   final String cellLabel;
 }
 
-/// Integration point with Draco's Chinese lunisolar conversion module.
+/// Converts a Gregorian date through the shared Chinese lunisolar module.
 ///
-/// The 1900..2100 table and the Gregorian <-> lunar conversion are owned by
-/// Draco and are not implemented here. Until his module is delivered this
-/// hook returns null and the zh-chinese/zh-lunar mode falls back to the
-/// Gregorian Chinese labels of zh. Wiring the module later only replaces the
-/// body of this function.
-_FombokLunarLabel? _fombokLunarLabelFor(int year, int month, int day) => null;
+/// The table and the Gregorian <-> lunar conversion live in
+/// `lib/src/date/fombok_chinese_lunar.dart` (owned by Draco). A date outside
+/// 1900..2100 returns null and the calendar falls back to the Gregorian
+/// Chinese labels of zh, as decision 0086 specifies.
+_FombokLunarLabel? _fombokLunarLabelFor(int year, int month, int day) {
+  final lunar = FombokChineseLunar.fromGregorian(year, month, day);
+  if (lunar == null) {
+    return null;
+  }
+  final monthName = FombokChineseLunar.monthName(
+    lunar.month,
+    leap: lunar.isLeapMonth,
+  );
+  final dayName = FombokChineseLunar.dayName(lunar.day);
+  final yearName = FombokChineseLunar.yearName(lunar.year);
+  return _FombokLunarLabel(
+    fullLabel: '$yearName年$monthName$dayName',
+    cellLabel: lunar.day == 1 ? monthName : dayName,
+  );
+}
 
 /// Internal calendar dialog content; it is a behavior of the date field and
 /// is not part of the exported Fombok API (decision 0085).

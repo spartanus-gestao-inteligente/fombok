@@ -8,8 +8,8 @@
   switches the existing date field to an internal dialog (read-only field
   with calendar icon, month and year grids, month navigation, optional clear),
   keeping no new public widget; `calendarLocale` adds the six locales plus
-  `zh` Gregorian and `zh-chinese`/`zh-lunar` (wired to the internal lunar
-  conversion module, with the `zh` Gregorian fallback until it is integrated);
+  `zh` Gregorian and `zh-chinese`/`zh-lunar` backed by the internal Chinese
+  lunisolar conversion module (table 1900..2100, Gregorian fallback outside);
   `calendarBackgroundColor`, `calendarArrowColor` and `calendarFontColor` are
   ARGB ints; `databaseType` accepts `dart`, `postgres`, `mysql`, `mariadb`,
   `sqlserver` and `oracle` with the researched ranges. The core exports

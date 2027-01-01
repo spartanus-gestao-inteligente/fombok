@@ -275,21 +275,36 @@ void main() {
         await _pumpField(
           tester,
           chinese,
-          initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+          initialValue: FombokLocalDate(year: 2026, month: 2, day: 17),
         );
         await _openCalendar(tester, chinese);
-        expect(find.text('五月'), findsWidgets, reason: tag);
+        expect(find.text('二月'), findsWidgets, reason: tag);
         expect(find.text('周日'), findsWidgets, reason: tag);
+        expect(find.textContaining('农历'), findsOneWidget, reason: tag);
         expect(
-          find.textContaining('农历'),
-          findsNothing,
-          reason:
-              'Until the Draco conversion module is integrated the mode uses '
-              'the zh Gregorian labels and no lunar labels.',
+          find.textContaining('丙午年正月初一'),
+          findsOneWidget,
+          reason: tag,
         );
-        await tester.tap(_dayCell(2027, 5, 14));
+        expect(find.text('正月'), findsOneWidget, reason: tag);
+        await tester.tap(_dayCell(2026, 2, 17));
         await tester.pumpAndSettle();
       }
+
+      final outside = _dateDescriptor(
+        className: 'CalendarChineseOutside',
+        calendarLocale: 'zh-chinese',
+      );
+      await _pumpField(
+        tester,
+        outside,
+        initialValue: FombokLocalDate(year: 1899, month: 5, day: 14),
+      );
+      await _openCalendar(tester, outside);
+      expect(find.textContaining('农历'), findsNothing);
+      expect(find.text('五月'), findsWidgets);
+      await tester.tap(_dayCell(1899, 5, 14));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('MySQL disables years below 1000 while Dart accepts 0001', (
