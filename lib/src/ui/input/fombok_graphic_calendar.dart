@@ -506,6 +506,11 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       tooltip: label,
       color: widget.arrowColor,
       disabledColor: widget.arrowColor.withAlpha(70),
+      focusColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
+      style: IconButton.styleFrom(overlayColor: Colors.transparent),
       onPressed: onPressed,
       icon: Builder(
         builder: (context) {
@@ -554,10 +559,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
             decoration: focused
                 ? BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(
-                        color: widget.arrowColor,
-                        width: 1.5,
-                      ),
+                      bottom: BorderSide(color: widget.arrowColor, width: 1.5),
                     ),
                   )
                 : const BoxDecoration(),

@@ -30,7 +30,8 @@
   restores focus to the date field, keeps the screen below open, stops the
   Previous/Next arrows at the selectable bounds and removes the grey focus
   overlay from cells and header buttons (header buttons show a subtle
-  arrow-colored underline when focused). Each arrow is a single focusable
+  arrow-colored underline when focused); the Previous/Next arrow buttons also
+  have transparent focus, hover, highlight and splash overlays. Each arrow is a single focusable
   button with accessible name from its tooltip. The generator validates every
   remaining annotation parameter and the wire contract stays ISO
   `yyyy-MM-dd`.

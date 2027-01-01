@@ -869,6 +869,56 @@ void main() {
       },
     );
 
+    testWidgets('header arrows have transparent focus and hover overlays', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarArrowOverlay');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+
+      expect(await _focusKey(tester, 'fombok_calendar_next'), isTrue);
+      final next = tester.widget<IconButton>(
+        find.byKey(const ValueKey('fombok_calendar_next')),
+      );
+      expect(next.tooltip, 'Próximo');
+      expect(next.focusColor, Colors.transparent);
+      expect(next.hoverColor, Colors.transparent);
+      expect(next.highlightColor, Colors.transparent);
+      expect(next.splashColor, Colors.transparent);
+      for (final state in const [
+        WidgetState.focused,
+        WidgetState.hovered,
+        WidgetState.pressed,
+      ]) {
+        expect(
+          next.style?.overlayColor?.resolve({state}),
+          Colors.transparent,
+          reason: '$state',
+        );
+      }
+      final previous = tester.widget<IconButton>(
+        find.byKey(const ValueKey('fombok_calendar_previous')),
+      );
+      expect(previous.tooltip, 'Anterior');
+      expect(previous.focusColor, Colors.transparent);
+      expect(previous.hoverColor, Colors.transparent);
+      expect(previous.highlightColor, Colors.transparent);
+      expect(previous.splashColor, Colors.transparent);
+      expect(
+        previous.style?.overlayColor?.resolve({WidgetState.focused}),
+        Colors.transparent,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(find.text('junho'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets(
       'header buttons have no state overlay and use a focus underline',
       (tester) async {
