@@ -112,40 +112,29 @@ class _FombokDatePickerDialog extends StatelessWidget {
       _fombokCalendarDefaultFont,
     );
     final dialogContext = context;
-    return Focus(
-      canRequestFocus: false,
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.escape) {
-          Navigator.of(dialogContext).pop();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Dialog(
-        key: const ValueKey('fombok_calendar_dialog'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: _FombokGraphicCalendar(
-            localeTag: descriptor.resolvedCalendarLocale,
-            dateRange: descriptor.resolvedDateRange,
-            initialDate: initialDate,
-            backgroundColor: backgroundColor,
-            arrowColor: arrowColor,
-            fontColor: fontColor,
-            showClear: descriptor.optional,
-            onSelected: (date) =>
-                Navigator.of(dialogContext)
-                    .pop(_FombokDateSelection.selected(date)),
-            onClear: descriptor.optional
-                ? () =>
-                      Navigator.of(dialogContext)
-                          .pop(const _FombokDateSelection.cleared())
-                : null,
-          ),
+    return Dialog(
+      key: const ValueKey('fombok_calendar_dialog'),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.all(16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: _FombokGraphicCalendar(
+          localeTag: descriptor.resolvedCalendarLocale,
+          dateRange: descriptor.resolvedDateRange,
+          initialDate: initialDate,
+          backgroundColor: backgroundColor,
+          arrowColor: arrowColor,
+          fontColor: fontColor,
+          showClear: descriptor.optional,
+          onSelected: (date) =>
+              Navigator.of(dialogContext)
+                  .pop(_FombokDateSelection.selected(date)),
+          onClear: descriptor.optional
+              ? () =>
+                    Navigator.of(dialogContext)
+                        .pop(const _FombokDateSelection.cleared())
+              : null,
         ),
       ),
     );
@@ -226,6 +215,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       _viewMonth = initial.month;
     }
     _yearPageStart = _clampedPageStart(_viewYear);
+    HardwareKeyboard.instance.addHandler(_handleHardwareKey);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _monthHeaderFocus.requestFocus();
@@ -233,8 +223,28 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     });
   }
 
+  /// Closes the calendar on Escape through the global keyboard handlers, so
+  /// the key reaches the dialog even when the DOM focus is on a Web semantics
+  /// node instead of a Flutter focus node (W-03).
+  bool _handleHardwareKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return false;
+    }
+    if (!mounted) {
+      return false;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return false;
+    }
+    Navigator.of(context).pop();
+    return true;
+  }
+
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     _monthHeaderFocus.dispose();
     _yearHeaderFocus.dispose();
     _selectedMonthFocus.dispose();

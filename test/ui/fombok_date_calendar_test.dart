@@ -714,6 +714,73 @@ void main() {
       );
     });
 
+    testWidgets(
+      'Escape closes the dialog with no focused Flutter node (W-03)',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final descriptor = _dateDescriptor(
+          className: 'CalendarEscapeSemantics',
+        );
+        await _pumpField(
+          tester,
+          descriptor,
+          initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        );
+        await _openCalendar(tester, descriptor);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('fombok_calendar_dialog')),
+          findsOneWidget,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('fombok_calendar_dialog')),
+          findsNothing,
+        );
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+          isTrue,
+        );
+        handle.dispose();
+      },
+    );
+
+    testWidgets('Escape is left to other routes above the calendar (W-03)', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(className: 'CalendarEscapeRoute');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+      final calendarContext = tester.element(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+      );
+      showDialog<void>(
+        context: calendarContext,
+        builder: (_) => const AlertDialog(content: Text('Other dialog')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Other dialog'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Other dialog'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_dialog')),
+        findsNothing,
+      );
+    });
+
     testWidgets('next arrow stops at the maximum selectable month and the '
         'year grid page stops too', (tester) async {
       final descriptor = _dateDescriptor(className: 'CalendarMaxBound');

@@ -337,8 +337,9 @@ outside that range fall back to the Gregorian labels of `zh`. The calendar follo
 `Semantics` labels on the day, month, year and arrow cells. Keyboard support:
 focus starts inside the dialog, Tab visits Previous/Next, month, year, day
 cells and Clear, Enter/Space activates the focused control, Escape or the
-barrier closes the dialog on every platform including Web, and focus returns
-to the date field after closing. The Next arrow stops at the maximum
+barrier closes the dialog on every platform including Web (even when Web
+accessibility semantics holds DOM focus), and focus returns to the date field
+after closing. The Next arrow stops at the maximum
 selectable month and the Previous arrow stops at the minimum selectable month,
 matching the year grid page bounds.
 
