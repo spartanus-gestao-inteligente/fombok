@@ -12,10 +12,18 @@
   lunisolar conversion module (table 1900..2100, Gregorian fallback outside);
   `calendarBackgroundColor`, `calendarArrowColor` and `calendarFontColor` are
   ARGB ints; `databaseType` accepts `dart`, `postgres`, `mysql`, `mariadb`,
-  `sqlserver` and `oracle` with the researched ranges. The core exports
-  `FombokDatabaseType`, `FombokDateRange` and `fombokDateRangeFor`; the
-  descriptor carries the new fields, `resolvedCalendarLocale` and
-  `resolvedDateRange`; the generator validates every new parameter and the
+  `sqlserver` and `oracle` with the researched ranges. Decision 0087 adds
+  `calendarFontFamily` (font family applied to every calendar text, keeping
+  sizes and using the platform fallback for missing glyphs). Decision 0088 adds
+  `calendarArrowStyle`: `double` is the default when omitted and
+  `chevronBold`, `triangle` and `circled` are selectable; the arrows are drawn
+  internally from the approved SVGs, mirrored left/right, keeping arrow color,
+  tooltip, focus and actions. The selected day, month and year are marked by
+  the border only, without the translucent fill. The core exports
+  `FombokDatabaseType`, `FombokDateRange`, `FombokCalendarArrowStyle` and
+  `fombokDateRangeFor`; the
+  descriptor carries the new fields, `resolvedCalendarLocale`,
+  `resolvedDateRange` and `resolvedArrowStyle`; the generator validates every new parameter and the
   wire contract stays ISO `yyyy-MM-dd`. The calendar dialog focuses the month
   header on open, includes arrows and day cells in the Tab order, supports
   Enter/Space activation, closes with Escape on Web and other platforms,

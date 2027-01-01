@@ -126,6 +126,8 @@ class _FombokDatePickerDialog extends StatelessWidget {
           backgroundColor: backgroundColor,
           arrowColor: arrowColor,
           fontColor: fontColor,
+          fontFamily: descriptor.calendarFontFamily,
+          arrowStyle: descriptor.resolvedArrowStyle,
           showClear: descriptor.optional,
           onSelected: (date) =>
               Navigator.of(dialogContext)
@@ -163,6 +165,8 @@ class _FombokGraphicCalendar extends StatefulWidget {
     required this.arrowColor,
     required this.fontColor,
     required this.onSelected,
+    this.arrowStyle = FombokCalendarArrowStyle.defaultStyle,
+    this.fontFamily,
     this.onClear,
     this.initialDate,
     this.showClear = false,
@@ -173,6 +177,8 @@ class _FombokGraphicCalendar extends StatefulWidget {
   final Color backgroundColor;
   final Color arrowColor;
   final Color fontColor;
+  final String? fontFamily;
+  final FombokCalendarArrowStyle arrowStyle;
   final ValueChanged<FombokLocalDate> onSelected;
   final VoidCallback? onClear;
   final FombokLocalDate? initialDate;
@@ -414,28 +420,44 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
     color: color ?? widget.fontColor,
     fontSize: fontSize,
     fontWeight: fontWeight,
+    fontFamily: widget.fontFamily,
   );
 
   Widget _headerArrow({
     required Key key,
-    required IconData icon,
+    required bool pointsRight,
     required String label,
     required VoidCallback? onPressed,
   }) {
+    final keyValue = (key as ValueKey<String>).value;
+    final style = widget.arrowStyle;
     return IconButton(
       key: key,
       tooltip: label,
       color: widget.arrowColor,
       disabledColor: widget.arrowColor.withAlpha(70),
       onPressed: onPressed,
-      icon: Icon(icon),
+      icon: Builder(
+        builder: (context) {
+          final color = IconTheme.of(context).color ?? widget.arrowColor;
+          return CustomPaint(
+            key: ValueKey(
+              '${keyValue}_${style.wireName}_${pointsRight ? 'right' : 'left'}',
+            ),
+            size: const Size.square(24),
+            painter: _FombokCalendarArrowPainter(
+              style: style,
+              pointsRight: pointsRight,
+              color: color,
+            ),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildHeader(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final previousIcon = rtl ? Icons.chevron_right : Icons.chevron_left;
-    final nextIcon = rtl ? Icons.chevron_left : Icons.chevron_right;
     final Widget title;
     switch (_mode) {
       case _FombokCalendarViewMode.days:
@@ -498,7 +520,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       children: [
         _headerArrow(
           key: const ValueKey('fombok_calendar_previous'),
-          icon: previousIcon,
+          pointsRight: rtl,
           label: _symbols.previousLabel,
           onPressed: _canPrevious ? _previous : null,
         ),
@@ -511,7 +533,7 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
         ),
         _headerArrow(
           key: const ValueKey('fombok_calendar_next'),
-          icon: nextIcon,
+          pointsRight: !rtl,
           label: _symbols.nextLabel,
           onPressed: _canNext ? _next : null,
         ),
@@ -558,7 +580,6 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       alignment: Alignment.center,
       decoration: selected
           ? BoxDecoration(
-              color: widget.arrowColor.withAlpha(28),
               shape: BoxShape.circle,
               border: Border.all(color: widget.arrowColor, width: 1.5),
             )
@@ -672,7 +693,6 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
                 alignment: Alignment.center,
                 decoration: selected
                     ? BoxDecoration(
-                        color: widget.arrowColor.withAlpha(28),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: widget.arrowColor),
                       )
@@ -726,7 +746,6 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
                 alignment: Alignment.center,
                 decoration: selected
                     ? BoxDecoration(
-                        color: widget.arrowColor.withAlpha(28),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: widget.arrowColor),
                       )
@@ -779,7 +798,10 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
                     style: TextButton.styleFrom(
                       foregroundColor: widget.fontColor,
                     ),
-                    child: Text(_symbols.clearLabel),
+                    child: Text(
+                      _symbols.clearLabel,
+                      style: _textStyle(fontSize: 14),
+                    ),
                   ),
                 ),
             ],
@@ -788,4 +810,98 @@ class _FombokGraphicCalendarState extends State<_FombokGraphicCalendar> {
       ),
     );
   }
+}
+
+/// Paints the internal calendar navigation arrows from the Thomas SVG set
+/// (decision 0088) in a 24 x 24 box. The left arrow is the exact horizontal
+/// mirror of the right arrow.
+class _FombokCalendarArrowPainter extends CustomPainter {
+  const _FombokCalendarArrowPainter({
+    required this.style,
+    required this.pointsRight,
+    required this.color,
+  });
+
+  final FombokCalendarArrowStyle style;
+  final bool pointsRight;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 24;
+    if (scale <= 0) {
+      return;
+    }
+    canvas.save();
+    canvas.scale(scale, scale);
+    if (!pointsRight) {
+      canvas.translate(24, 0);
+      canvas.scale(-1, 1);
+    }
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    switch (style) {
+      case FombokCalendarArrowStyle.chevronBold:
+        canvas.drawPath(
+          Path()
+            ..moveTo(9.6, 6.4)
+            ..lineTo(15, 12)
+            ..lineTo(9.6, 17.6),
+          stroke..strokeWidth = 3.4,
+        );
+      case FombokCalendarArrowStyle.triangle:
+        final path = Path()
+          ..moveTo(7.4, 6)
+          ..lineTo(17.2, 12)
+          ..lineTo(7.4, 18)
+          ..close();
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.fill,
+        );
+        canvas.drawPath(path, stroke..strokeWidth = 2);
+      case FombokCalendarArrowStyle.circled:
+        canvas.drawCircle(const Offset(12, 12), 8.2, stroke..strokeWidth = 1.6);
+        canvas.drawPath(
+          Path()
+            ..moveTo(10, 7.6)
+            ..lineTo(14.2, 12)
+            ..lineTo(10, 16.4),
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = 1.9,
+        );
+      case FombokCalendarArrowStyle.double:
+        final paint = stroke..strokeWidth = 1.8;
+        canvas.drawPath(
+          Path()
+            ..moveTo(6.2, 5.75)
+            ..lineTo(12.45, 12)
+            ..lineTo(6.2, 18.25),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(11.6, 5.75)
+            ..lineTo(17.85, 12)
+            ..lineTo(11.6, 18.25),
+          paint,
+        );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FombokCalendarArrowPainter oldDelegate) =>
+      oldDelegate.style != style ||
+      oldDelegate.pointsRight != pointsRight ||
+      oldDelegate.color != color;
 }

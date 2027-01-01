@@ -13,6 +13,8 @@ FombokFieldDescriptor _dateDescriptor({
   int? backgroundColor,
   int? arrowColor,
   int? fontColor,
+  String? fontFamily,
+  String? arrowStyle,
   String? databaseType,
   String locale = 'pt-BR',
 }) {
@@ -32,6 +34,8 @@ FombokFieldDescriptor _dateDescriptor({
     calendarBackgroundColor: backgroundColor,
     calendarArrowColor: arrowColor,
     calendarFontColor: fontColor,
+    calendarFontFamily: fontFamily,
+    calendarArrowStyle: arrowStyle,
     databaseType: databaseType,
   );
 }
@@ -509,13 +513,14 @@ void main() {
         rtl: true,
       );
       await _openCalendar(tester, rtl);
-      final previousIcon = tester.widget<Icon>(
-        find.descendant(
-          of: find.byKey(const ValueKey('fombok_calendar_previous')),
-          matching: find.byType(Icon),
-        ),
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_previous_double_right')),
+        findsOneWidget,
       );
-      expect(previousIcon.icon, Icons.chevron_right);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_next_double_left')),
+        findsOneWidget,
+      );
       expect(find.text('May'), findsOneWidget);
       handle.dispose();
     });
@@ -836,6 +841,287 @@ void main() {
       );
       expect(previous.onPressed, isNull);
       expect(tester.widget<InkWell>(_dayCell(1, 1, 1)).onTap, isNotNull);
+    });
+  });
+
+  group('calendar arrow styles (0088)', () {
+    testWidgets('default draws the double arrow on both sides', (tester) async {
+      final descriptor = _dateDescriptor(className: 'CalendarArrowDefault');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_previous_double_left')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_next_double_right')),
+        findsOneWidget,
+      );
+      final arrowPaint = tester.widget<CustomPaint>(
+        find.byKey(const ValueKey('fombok_calendar_previous_double_left')),
+      );
+      expect(arrowPaint.size.width, 24);
+      expect(arrowPaint.size.height, 24);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const ValueKey('fombok_calendar_previous')),
+            )
+            .tooltip,
+        'Anterior',
+      );
+      expect(find.byType(Icon), findsWidgets);
+    });
+
+    testWidgets('each style draws mirrored arrows and keeps navigation', (
+      tester,
+    ) async {
+      for (final style in const [
+        'double',
+        'chevronBold',
+        'triangle',
+        'circled',
+      ]) {
+        final descriptor = _dateDescriptor(
+          className: 'CalendarArrow_$style',
+          arrowStyle: style,
+          arrowColor: 0xFF445566,
+        );
+        await _pumpField(
+          tester,
+          descriptor,
+          initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        );
+        await _openCalendar(tester, descriptor);
+        expect(
+          find.byKey(ValueKey('fombok_calendar_previous_${style}_left')),
+          findsOneWidget,
+          reason: style,
+        );
+        expect(
+          find.byKey(ValueKey('fombok_calendar_next_${style}_right')),
+          findsOneWidget,
+          reason: style,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('fombok_calendar_previous')),
+            matching: find.byType(Icon),
+          ),
+          findsNothing,
+          reason: style,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('fombok_calendar_next')),
+            matching: find.byType(Icon),
+          ),
+          findsNothing,
+          reason: style,
+        );
+        final next = tester.widget<IconButton>(
+          find.byKey(const ValueKey('fombok_calendar_next')),
+        );
+        expect(next.tooltip, 'Próximo', reason: style);
+        expect(next.color, const Color(0xFF445566), reason: style);
+        await tester.tap(find.byKey(const ValueKey('fombok_calendar_next')));
+        await tester.pump();
+        expect(find.text('junho'), findsOneWidget, reason: style);
+        await tester.tap(
+          find.byKey(const ValueKey('fombok_calendar_previous')),
+        );
+        await tester.pump();
+        expect(find.text('maio'), findsOneWidget, reason: style);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('RTL mirrors the chosen style and semantics stay intact', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final descriptor = _dateDescriptor(
+        className: 'CalendarArrowRtl',
+        arrowStyle: 'triangle',
+      );
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        rtl: true,
+      );
+      await _openCalendar(tester, descriptor);
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_previous_triangle_right')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('fombok_calendar_next_triangle_left')),
+        findsOneWidget,
+      );
+      expect(await _focusKey(tester, 'fombok_calendar_next'), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(
+        tester
+            .getSemantics(find.byKey(const ValueKey('fombok_calendar_next')))
+            .tooltip,
+        'Próximo',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('selected day, month and year keep only the border (no fill)', (
+      tester,
+    ) async {
+      final descriptor = _dateDescriptor(
+        className: 'CalendarSelectedBorder',
+        arrowColor: 0xFF445566,
+      );
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+
+      final dayContainer = tester.widget<Container>(
+        find.descendant(
+          of: _dayCell(2027, 5, 14),
+          matching: find.byType(Container),
+        ),
+      );
+      final dayDecoration = dayContainer.decoration! as BoxDecoration;
+      expect(dayDecoration.color, isNull);
+      expect(dayDecoration.shape, BoxShape.circle);
+      final dayBorder = dayDecoration.border! as Border;
+      expect(dayBorder.top.color, const Color(0xFF445566));
+      expect(dayBorder.top.width, 1.5);
+
+      await tester.tap(find.byKey(const ValueKey('fombok_calendar_month')));
+      await tester.pump();
+      final monthContainer = tester.widget<Container>(
+        find.descendant(
+          of: find.byKey(const ValueKey('fombok_calendar_month_5')),
+          matching: find.byType(Container),
+        ),
+      );
+      final monthDecoration = monthContainer.decoration! as BoxDecoration;
+      expect(monthDecoration.color, isNull);
+      final monthBorder = monthDecoration.border! as Border;
+      expect(monthBorder.top.color, const Color(0xFF445566));
+      expect(monthBorder.top.width, 1);
+
+      await tester.tap(find.byKey(const ValueKey('fombok_calendar_year')));
+      await tester.pump();
+      final yearContainer = tester.widget<Container>(
+        find.descendant(
+          of: find.byKey(const ValueKey('fombok_calendar_year_2027')),
+          matching: find.byType(Container),
+        ),
+      );
+      final yearDecoration = yearContainer.decoration! as BoxDecoration;
+      expect(yearDecoration.color, isNull);
+      final yearBorder = yearDecoration.border! as Border;
+      expect(yearBorder.top.color, const Color(0xFF445566));
+      expect(yearBorder.top.width, 1);
+    });
+  });
+
+  group('calendar font family (0087)', () {
+    testWidgets('applies the family to every text across locales and grids', (
+      tester,
+    ) async {
+      const family = 'DejaVu Serif';
+      const locales = [
+        'pt-BR',
+        'en',
+        'es',
+        'fr',
+        'ja',
+        'zh',
+        'zh-chinese',
+        'zh-lunar',
+      ];
+      void expectFamily(String locale) {
+        final texts = tester.widgetList<Text>(
+          find.descendant(
+            of: find.byKey(const ValueKey('fombok_calendar_dialog')),
+            matching: find.byType(Text),
+          ),
+        );
+        expect(texts, isNotEmpty);
+        for (final text in texts) {
+          expect(
+            text.style?.fontFamily,
+            family,
+            reason: 'text "${text.data}" in $locale',
+          );
+        }
+      }
+
+      for (var i = 0; i < locales.length; i++) {
+        final locale = locales[i];
+        final descriptor = _dateDescriptor(
+          className: 'CalendarFont$i',
+          calendarLocale: locale,
+          fontFamily: family,
+        );
+        await _pumpField(
+          tester,
+          descriptor,
+          initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+        );
+        await _openCalendar(tester, descriptor);
+        expectFamily(locale);
+        expect(
+          find.byKey(const ValueKey('fombok_calendar_clear')),
+          findsOneWidget,
+        );
+        if (locale == 'zh-chinese' || locale == 'zh-lunar') {
+          expect(
+            find.byKey(const ValueKey('fombok_calendar_lunar_label')),
+            findsOneWidget,
+          );
+        }
+        await tester.tap(find.byKey(const ValueKey('fombok_calendar_month')));
+        await tester.pumpAndSettle();
+        expectFamily('$locale months');
+        await tester.tap(find.byKey(const ValueKey('fombok_calendar_year')));
+        await tester.pumpAndSettle();
+        expectFamily('$locale years');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('fombok_calendar_dialog')),
+          findsNothing,
+        );
+      }
+    });
+
+    testWidgets('omitting the family keeps the theme default', (tester) async {
+      final descriptor = _dateDescriptor(className: 'CalendarFontDefault');
+      await _pumpField(
+        tester,
+        descriptor,
+        initialValue: FombokLocalDate(year: 2027, month: 5, day: 14),
+      );
+      await _openCalendar(tester, descriptor);
+      final texts = tester.widgetList<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('fombok_calendar_dialog')),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(texts, isNotEmpty);
+      for (final text in texts) {
+        expect(text.style?.fontFamily, isNull);
+      }
     });
   });
 }

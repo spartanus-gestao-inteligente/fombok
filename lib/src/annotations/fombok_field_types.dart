@@ -201,9 +201,10 @@ class Money {
 /// dialog instead of accepting typed digits. The calendar uses
 /// [calendarLocale] (or the field locale when omitted), the optional
 /// [calendarBackgroundColor], [calendarArrowColor] and [calendarFontColor]
-/// (ARGB ints, 0xAARRGGBB) and the date limits of [databaseType]. Selecting
-/// a day writes the ISO `yyyy-MM-dd` wire value; an optional field can be
-/// cleared.
+/// (ARGB ints, 0xAARRGGBB), the optional [calendarFontFamily] (font family
+/// only; sizes stay as they are), the optional [calendarArrowStyle] and the
+/// date limits of [databaseType]. Selecting a day writes the ISO
+/// `yyyy-MM-dd` wire value; an optional field can be cleared.
 class Date {
   /// Creates the date binding annotation.
   ///
@@ -214,11 +215,17 @@ class Date {
   /// with [message]). [graphicCalendar] switches the field to the calendar
   /// dialog; [calendarLocale] selects the calendar display locale
   /// (`pt-BR`, `en`, `es`, `fr`, `ja`, `zh`, `zh-chinese` or its alias
-  /// `zh-lunar`). The three color parameters are `int` ARGB values
-  /// (`0xAARRGGBB`), keeping this annotation in the pure Dart core.
-  /// [databaseType] selects the database whose date limits the calendar
-  /// follows: `dart`, `postgres`, `mysql`, `mariadb`, `sqlserver` or
-  /// `oracle`.
+  /// `zh-lunar`). [calendarFontFamily] is the font family name applied to
+  /// every calendar text (header, weekday names, days, months, years, lunar
+  /// label and Clear); null keeps the default theme font, and missing glyphs
+  /// use the platform font fallback. [calendarArrowStyle] selects the drawing
+  /// of the previous and next arrows: `double` (the default when omitted, two
+  /// chevrons), `chevronBold`, `triangle` or `circled`. The three color
+  /// parameters are `int`
+  /// ARGB values (`0xAARRGGBB`), keeping this annotation in the pure Dart
+  /// core. [databaseType] selects the database whose date limits the
+  /// calendar follows: `dart`, `postgres`, `mysql`, `mariadb`, `sqlserver` or
+  /// `oracle` (decision 0085).
   const Date({
     this.pattern,
     this.locale = 'pt-BR',
@@ -228,6 +235,8 @@ class Date {
     this.calendarBackgroundColor,
     this.calendarArrowColor,
     this.calendarFontColor,
+    this.calendarFontFamily,
+    this.calendarArrowStyle,
     this.databaseType,
     this.message,
     this.optional = false,
@@ -269,6 +278,17 @@ class Date {
   /// Calendar text color as `0xAARRGGBB`, or null for the Fombok default
   /// palette.
   final int? calendarFontColor;
+
+  /// Optional font family name of every calendar text (the typeface only;
+  /// sizes are unchanged). Null keeps the default theme font, and glyphs the
+  /// family does not cover fall back to the platform fonts (decision 0087).
+  final String? calendarFontFamily;
+
+  /// Drawing style of the calendar navigation arrows: `double` (the default
+  /// when omitted), `chevronBold`, `triangle` or `circled`. Only the arrow
+  /// shape changes; color, tooltip, focus and actions stay the same
+  /// (decision 0088).
+  final String? calendarArrowStyle;
 
   /// Database whose date limits the calendar follows: `dart`, `postgres`,
   /// `mysql`, `mariadb`, `sqlserver` or `oracle`. Null means the Dart

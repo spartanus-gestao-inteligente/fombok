@@ -152,6 +152,8 @@ void main() {
       calendarBackgroundColor: 0xFF4E1020,
       calendarArrowColor: 0xFFD9A83F,
       calendarFontColor: 0xFF231318,
+      calendarFontFamily: 'DejaVu Serif',
+      calendarArrowStyle: 'triangle',
       databaseType: 'mysql',
     );
 
@@ -161,12 +163,41 @@ void main() {
       expect(dateDescriptor.calendarBackgroundColor, 0xFF4E1020);
       expect(dateDescriptor.calendarArrowColor, 0xFFD9A83F);
       expect(dateDescriptor.calendarFontColor, 0xFF231318);
+      expect(dateDescriptor.calendarFontFamily, 'DejaVu Serif');
+      expect(dateDescriptor.calendarArrowStyle, 'triangle');
+      expect(
+        dateDescriptor.resolvedArrowStyle,
+        FombokCalendarArrowStyle.triangle,
+      );
       expect(dateDescriptor.databaseType, 'mysql');
       expect(dateDescriptor.resolvedCalendarLocale, 'zh-chinese');
       expect(
         dateDescriptor.resolvedDateRange,
         FombokDatabaseType.mysql.dateRange,
       );
+    });
+
+    test('arrow style defaults to double when omitted', () {
+      const defaulted = FombokFieldDescriptor(
+        className: 'CalendarModel',
+        fieldName: 'defaultar',
+        type: FombokFieldType.date,
+        optional: true,
+        inputFormatter: FombokDateRule.formatInput,
+        parser: FombokDateRule.parse,
+        outputFormatter: FombokDateRule.formatOutput,
+        validator: FombokDateRule.validate,
+        graphicCalendar: true,
+      );
+      expect(defaulted.calendarArrowStyle, isNull);
+      expect(defaulted.resolvedArrowStyle, FombokCalendarArrowStyle.double);
+      expect(FombokCalendarArrowStyle.defaultStyle.wireName, 'double');
+      expect(
+        FombokCalendarArrowStyle.tryParse('CHEVRONBOLD'),
+        FombokCalendarArrowStyle.chevronBold,
+      );
+      expect(FombokCalendarArrowStyle.tryParse(''), isNull);
+      expect(FombokCalendarArrowStyle.tryParse('arrow'), isNull);
     });
 
     test('calendar locale falls back to the field locale', () {

@@ -9,6 +9,7 @@
 /// already knows the mask.
 library;
 
+import 'package:fombok/src/date/fombok_calendar_arrow_style.dart';
 import 'package:fombok/src/date/fombok_database_type.dart';
 import 'package:fombok/src/date/fombok_dates.dart';
 import 'package:fombok/src/field/fombok_field_rules.dart';
@@ -325,6 +326,8 @@ class FombokFieldDescriptor {
     this.calendarBackgroundColor,
     this.calendarArrowColor,
     this.calendarFontColor,
+    this.calendarFontFamily,
+    this.calendarArrowStyle,
     this.databaseType,
     this.messageBack = false,
     this.messageBackAll = false,
@@ -396,6 +399,14 @@ class FombokFieldDescriptor {
   /// Calendar text color as `0xAARRGGBB`, or null for the default palette.
   final int? calendarFontColor;
 
+  /// Font family name of every calendar text, or null for the default theme
+  /// font (decision 0087).
+  final String? calendarFontFamily;
+
+  /// Calendar navigation arrow style (`double`, `chevronBold`, `triangle` or
+  /// `circled`), or null for the default `double` (decision 0088).
+  final String? calendarArrowStyle;
+
   /// Database type whose date range the calendar follows, or null for the
   /// Dart default.
   final String? databaseType;
@@ -452,6 +463,12 @@ class FombokFieldDescriptor {
     }
     return resolvedLocaleTag;
   }
+
+  /// Arrow style resolved from [calendarArrowStyle], defaulting to
+  /// [FombokCalendarArrowStyle.double] when absent (decision 0088).
+  FombokCalendarArrowStyle get resolvedArrowStyle =>
+      FombokCalendarArrowStyle.tryParse(calendarArrowStyle) ??
+      FombokCalendarArrowStyle.defaultStyle;
 
   /// Date range of [databaseType], falling back to the Dart default when the
   /// type is absent (decision 0085).

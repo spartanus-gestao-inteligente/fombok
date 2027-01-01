@@ -291,6 +291,8 @@ of `FombokTextField` and its generated descriptor (decision 0086).
   calendarBackgroundColor: 0xFFF7F2E8,
   calendarArrowColor: 0xFF4E1020,
   calendarFontColor: 0xFF231318,
+  calendarFontFamily: 'DejaVu Serif',
+  calendarArrowStyle: 'circled',
   databaseType: 'mysql',
 )
 final FombokLocalDate? calendarDate;
@@ -314,6 +316,19 @@ final FombokLocalDate? calendarDate;
   core; the UI converts with `Color(value & 0xFFFFFFFF)`. Null uses the Fombok
   default palette: background `#F7F2E8`, arrows `#4E1020`, font `#231318`.
   Values outside `0x00000000..0xFFFFFFFF` stop generation.
+- `calendarFontFamily`: optional font family name applied to every calendar
+  text (month/year header, weekday names, days, months, years, lunar label and
+  Clear). It changes the typeface only; the current font sizes stay the same.
+  Null keeps the default theme font, and glyphs the family does not cover use
+  the platform font fallback. An empty value stops generation (decision 0087).
+- `calendarArrowStyle` (case-insensitive, validated by the generator):
+  drawing of the previous and next arrows. `double` (two chevrons) is the
+  default when the parameter is omitted; `chevronBold`, `triangle` and
+  `circled` are the selectable styles. Only the drawing changes: the previous
+  and next arrows are exact horizontal mirrors, the configured
+  `calendarArrowColor` (and its disabled tone), the tooltip, the focus and
+  the actions stay the same. Null omits the parameter and uses `double`
+  (decision 0088).
 - `databaseType` (case-insensitive, validated by the generator): `dart`
   (default when omitted), `postgres`, `mysql`, `mariadb`, `sqlserver` and
   `oracle`. The calendar navigation range follows the database and the
@@ -328,9 +343,9 @@ final FombokLocalDate? calendarDate;
 | `sqlserver` | 0001-01-01 .. 9999-12-31 | 1 .. 9999 | 0001 .. 9999 |
 | `oracle` | 4712 BC .. 9999-12-31 | -4712 .. 9999 | 0001 .. 9999 |
 
-The core exports `FombokDatabaseType`, `FombokDateRange` and
-`fombokDateRangeFor`; the descriptor exposes `resolvedCalendarLocale` and
-`resolvedDateRange`. Dates outside the selectable range report `date.range`
+The core exports `FombokDatabaseType`, `FombokDateRange`, `FombokCalendarArrowStyle` and
+`fombokDateRangeFor`; the descriptor exposes `resolvedCalendarLocale`,
+`resolvedDateRange` and `resolvedArrowStyle`. Dates outside the selectable range report `date.range`
 (rendered as `Invalid date` by the default message table). The Chinese lunar
 conversion module covers 1900 through 2100 and is credited in NOTICE; dates
 outside that range fall back to the Gregorian labels of `zh`. The calendar follows the ambient `Directionality` for RTL and exposes readable
@@ -341,7 +356,8 @@ barrier closes the dialog on every platform including Web (even when Web
 accessibility semantics holds DOM focus), and focus returns to the date field
 after closing. The Next arrow stops at the maximum
 selectable month and the Previous arrow stops at the minimum selectable month,
-matching the year grid page bounds.
+matching the year grid page bounds. The selected day, month and year are marked
+by the arrow-colored border only, with no translucent fill.
 
 ## FombokTextField
 
