@@ -104,6 +104,25 @@ to each consumer by `fombok start -g`.
    error fires and `typeError` controls the error category; messages come from
    the model annotation.
 
+## Graphic calendar
+
+The graphic calendar is an internal behavior of `FombokTextField`, not a new
+public widget and not an annotation parameter (decision 0091). `@Date` keeps
+only the date rule (`pattern`, `locale`, `localeField`, `message`,
+`messageBack`, `optional`); the calendar switches and visual configuration
+live on the widget call: `graphicCalendar`, `calendarLocale`,
+`calendarBackgroundColor`, `calendarArrowColor`, `calendarFontColor`,
+`calendarFontFamily`, `databaseType`, `calendarMarkStyle` (enum
+`FombokCalendarMarkStyle`, default `ring`), `calendarIcon` and
+`calendarIconColor`. The widget validates these values with readable
+`ArgumentError`s (and the constructor assertion for `calendarIconColor`
+without `calendarIcon: true`), computes the date range from `databaseType`
+for the dialog and for `date.range`, and passes a private settings object to
+the internal dialog (`lib/src/ui/input/fombok_graphic_calendar.dart`). The
+descriptor carries no calendar fields. The arrow and selected-contour drawing
+use private `CustomPainter`s in the widget part files; the widget owns the
+calendar parameter API, keyboard focus, Escape handling and the icon.
+
 ## Where the generated code lives
 
 - In this repository: `lib/fombok_generated/`, with the category subfolders
@@ -124,9 +143,16 @@ relevant entries for this architecture are 0018 (configuration is the source
 of truth), 0019 (independent generated libraries), 0034 (generated folder and
 editor hiding), 0035 (field descriptors), 0039 (registry), 0040 (vendoring and
 layering), 0041 (enum codec), 0042 (money, date and page), 0052 (Dio conflict
-modes), 0055 (two entrypoints), 0054 and 0059 (runtime floor enforcement
-and pubspec compatibility window), 0056 (consumer build toolchain), 0057
-(security review before Grace), 0060 (automatic model discovery, exclude
-list and removal of the replaced builders), 0061 (source reference cleanup
-on install), 0066 (FombokModel and short annotations) and 0067 (category
-folders and the modelKey and field API of FombokTextField, revising 0039).
+modes), 0054 and 0059 (runtime floor enforcement and pubspec compatibility
+window), 0055 (two entrypoints), 0056 (consumer build toolchain), 0057
+(security review before Grace), 0060 (automatic model discovery, exclude list
+and removal of the replaced builders), 0061 (source reference cleanup on
+install), 0066 (FombokModel and short annotations), 0067 (category folders and
+the modelKey and field API of FombokTextField, revising 0039), 0068 (back-end
+validation messages), 0070 (no label and default placeholders), 0072 (dynamic
+locale and currency fields), 0073 (money mask and caret), 0075 (FombokApi HTTP
+client), 0078 (phone options), 0079 (placeholders and postal code), 0080
+(default messages), 0081 (security fixes), 0082 (accessibility and polish),
+0084 (structured watcher messages), 0085 to 0091 (graphic calendar behavior
+and its configuration on FombokTextField) and 0092 (complete public
+documentation and P-019 resolution).

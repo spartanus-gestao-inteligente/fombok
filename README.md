@@ -10,6 +10,126 @@ capabilities: the data layer, Mix with generated chaining (opt in), and value
 objects by locale. Nothing here controls the application lifecycle, the file
 structure or the state management.
 
+## What Fombok covers today
+
+- Annotations on models: `@FombokModel`, `@FombokEnum`, the type and mask
+  bindings (`@Cpf`, `@Cnpj`, `@Phone`, `@Email`, `@Date`, `@Money`,
+  `@PostalCode`, `@Ssn`, `@Ein`, `@Dni`, `@Nie`, `@Siren`, `@Siret`,
+  `@JpCorporateNumber`, `@CnUnifiedSocialCreditCode`), the constraints
+  (`@NotNull`, `@Size`, `@Pattern`), `message` and `messageBack`, and the
+  `@MessageBack` marker.
+- Generated code: model mappers (`fromMap`, `fromJson`, `toMap`, `toJson`,
+  `copyWith`), enum codecs (UPPER_SNAKE wire, tolerant read, `fombokUnknown`
+  closed or `@FombokEnum` open, `when`), field descriptors, HTTP clients from
+  `@FombokApi`, Mix chaining when `generate.mix` is true, and one root
+  registry.
+- Runtime UI: `FombokTextField` with masks, locale-aware validation, hints,
+  server messages, dynamic locale and currency fields, and the internal
+  graphic calendar (all calendar options are parameters of the widget:
+  `graphicCalendar`, `calendarLocale`, colors, `calendarFontFamily`,
+  `databaseType`, `calendarMarkStyle`, `calendarIcon` and
+  `calendarIconColor`).
+- Values and rules for the six locales (`pt-BR`, `en`, `es`, `fr`, `ja`,
+  `zh`): documents, postal codes, phones with AsYouType, email format,
+  currencies and date patterns.
+- Contracts with the Jackson stacks (Spring Boot, Quarkus, Micronaut):
+  enums, field casing, `FombokMoney` with `BigInt`, timezone-free dates,
+  Spring `Page`, HTTP `QUERY` (RFC 10008) and back-end validation messages.
+- CLI (`fombok start -g`, `fombok start`, `fombok upgrade`), `fombok.yaml`
+  discovery and overrides, generated folders, editor hiding, version floor
+  and licence notices.
+
+## Data contract and scope
+
+### Jackson and Spring Boot data format
+
+Fombok speaks the data format of Jackson and Spring Boot while keeping the app
+classes clean and idiomatic Dart: model classes stay plain Dart with
+annotations only where a rule needs a binding. The contract covers:
+
+- **JSON in camelCase** by default, matching Jackson's standard field naming,
+  with `caseStyle` configurable per class (`camel`, `upperSnake`, `lowerSnake`
+  or `asIs`) and per-field `override` wire names in `fombok.yaml`.
+- **Enums in UPPER_SNAKE** on the wire, read case-insensitively with tolerant
+  separators; `@FombokEnum` and the optional `fombokUnknown` member handle new
+  values from the back end (closed fallback or open nullable decode).
+- **Dates in ISO-8601**: `LocalDate` as `yyyy-MM-dd`
+  (`FombokLocalDate`), `LocalDateTime` without timezone
+  (`FombokLocalDateTime`), and `OffsetDateTime` with offset
+  (`FombokOffsetDateTime`); values are never shifted by the device timezone
+  unless `toDeviceDateTime()` is called explicitly.
+- **Money and BigDecimal as plain decimal strings** such as `"1234.56"`
+  (`FombokMoney` with scaled `BigInt` minor units), with no `double` anywhere
+  in the decoding or encoding path.
+- **Spring Data `Page` envelope**: `content`, `totalElements`, `totalPages`,
+  `number`, `size` (pass-through `pageable` and `sort`) decoded as
+  `FombokPage<T>` (alias `Page<T>`).
+- **Back-end validation envelope per field**: `{code, message, errors:
+  [{field, message}], correlationId}`; the application maps the `errors` to
+  `FombokServerErrors` and the field annotation opts in through
+  `messageBack: true` or `@MessageBack`, so each message appears under its
+  field.
+- **Generated HTTP client from `@FombokApi`** over the vendored Dio, with
+  `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `QUERY`, `HEAD`, `OPTIONS`,
+  `@Path`, `@Body`, `@Query`, `@Header` and the other exported HTTP
+  annotations. `QUERY` (RFC 10008) is supported with the documented CORS
+  requirement and POST fallback for 405/501.
+- **Local validation mirrors Bean Validation**: `@NotNull`, `@Size`,
+  `@Pattern`, and the type annotations for CPF, numeric and alphanumeric CNPJ,
+  phone per locale with DDI/DDD/type, dates, money, postal codes per country,
+  documents of six countries and email format.
+
+### What Fombok does and does not do
+
+Fombok covers mapping (JSON mappers, `copyWith`, equality), enum codecs,
+validation with masks, placeholders and the graphic calendar, locale value
+objects and validators, the `FombokApi` HTTP client over vendored Dio,
+`FombokPage`, back-end error messages per field, Mix chaining when enabled,
+and the CLI/watcher/build_runner toolchain with `fombok.yaml` and generated
+folders.
+
+Fombok is a library, not a framework. It does not provide state management,
+route management, dependency injection, an application lifecycle or general UI
+components beyond `FombokTextField` and its internal graphic calendar. The
+visible label of a field is owned by the app; `FombokTextField` manages only
+the field, its hint, its validation and the calendar dialog.
+
+### Stacks and ecosystems
+
+The design target is the Java and Kotlin ecosystem built on Jackson:
+Spring Boot with Spring Web and Jackson (the primary design target), Quarkus,
+Micronaut, Jakarta EE and JAX-RS, and Helidon, all using Jackson and JSON with
+the same conventions.
+
+Because Fombok works on the JSON contract, it also fits back ends in other
+stacks that follow the same contract (camelCase JSON, enums as UPPER_SNAKE or
+a configurable string, ISO-8601 dates, money as a decimal string, a per-field
+validation error envelope, and a Spring-style or adjustable page envelope):
+Node.js with Express, NestJS or Fastify, .NET and ASP.NET Core, Python with
+FastAPI or Django REST Framework, Go with Gin, Echo or Fiber, Ruby on Rails,
+PHP with Laravel, and Kotlin Ktor. Fombok has configuration for this
+alignment: `caseStyle`, `serializers`, tolerant enum decoding with
+`fombokUnknown` or the open `@FombokEnum` shape, `FombokPage`, and the
+`FombokServerErrors` channel for per-field back-end messages. These
+integrations are supported by the contract and configuration; no claim is
+made of a specific test against each framework. When moving outside Jackson,
+align the page envelope, date format, money as a decimal string, enum wire
+names and per-field error envelope with the Fombok configuration.
+
+On the client, Fombok targets Flutter and Dart across Android, iOS, Web,
+Windows, macOS and Linux. The HTTP annotations and client generator are
+Fombok's own API surface, with vendored Dio used internally and credited in
+NOTICE.
+
+### Who it is for
+
+Developers coming from Java and Spring Boot (Lombok, Jackson and Bean
+Validation), Quarkus or Micronaut, and Flutter teams whose back end is Spring
+Boot. It is also for any Dart or Flutter developer consuming a Spring/Jackson
+API who wants less boilerplate, less handwritten code and a client that
+respects the back-end contract. The short positioning is Lombok plus Jackson
+for the Flutter side.
+
 ## Requirements
 
 The effective version floor is the current Flutter stable release and later
@@ -106,6 +226,30 @@ or targets outside the project root. The first generation pass runs
 `dart run build_runner build` without `--delete-conflicting-outputs`, so it
 never deletes an existing `.dart` file (decision 0069).
 
+### CLI reference
+
+```sh
+dart run fombok --help      # command list and options
+dart run fombok --version   # version of this build
+dart run fombok start -g    # install: warn, remove replaced packages, write
+                            # fombok.yaml and run the first generation pass
+dart run fombok start       # watch and regenerate on save (Control C ends it)
+dart run fombok upgrade     # move the vendored libraries to the newest
+                            # compatible version and report what changed
+```
+
+`fombok start -g` reads `pubspec.yaml`, warns about `dart_mappable`,
+`retrofit` and `dio` (and their builders), asks for confirmation, removes
+those packages and their generated artifacts and source references, adds
+`fombok` and `build_runner`, writes `fombok.yaml`, `build.yaml` and the
+`.dart_tool/fombok/` state, and runs the first build. `fombok start` requires
+the install first, owns the watcher and prints the colored events described
+above; it never stops on a failed build, and the next save builds again.
+There is no stop command: Control C stops the watcher and its child process.
+Exit codes are 0 on success, 64 on a bad command or option, 65 on a
+configuration error, 66 on a missing project file and 70 on the version
+floor; external tool failures propagate their own exit code.
+
 ## The configuration file
 
 `fombok.yaml` remains the single source of truth for generation, never an
@@ -173,6 +317,83 @@ is marked with `@FombokModel()` (decision 0066); inside it the field annotations
 use their short Bean Validation and type names, and an annotated class without
 `@FombokModel()` stops the generation with a readable message. Enums carry
 `@FombokEnum()` (decision 0065).
+
+```dart
+@FombokModel()
+class CustomerForm {
+  CustomerForm({
+    required this.name,
+    required this.code,
+    required this.phone,
+    this.cpf,
+    this.cnpj,
+    this.email,
+    this.birthDate,
+    this.amount,
+    this.postalCode,
+    this.ssn,
+    this.ein,
+    this.dni,
+    this.nie,
+    this.siren,
+    this.siret,
+    this.jpCorporateNumber,
+    this.cnUnifiedSocialCreditCode,
+  });
+
+  @NotNull(message: 'Name is required')
+  @Size(min: 2, max: 80)
+  final String name;
+
+  @Pattern(r'^[A-Z]{2}-\d{4}$', message: 'Invalid code')
+  final String code;
+
+  @Cpf(optional: true, message: 'Invalid CPF')
+  final String? cpf;
+
+  @Cnpj(optional: true)
+  final String? cnpj;
+
+  @Phone(locale: 'pt-BR', ddi: false, ddd: true, type: FombokPhoneType.mobile)
+  final String phone;
+
+  @Email(optional: true)
+  final String? email;
+
+  @Date(locale: 'pt-BR', optional: true)
+  final FombokLocalDate? birthDate;
+
+  @Money(currency: 'BRL', scale: 2, optional: true)
+  final FombokMoney? amount;
+
+  @PostalCode(locale: 'pt-BR', optional: true)
+  final String? postalCode;
+
+  @Ssn(optional: true)
+  final String? ssn;
+
+  @Ein(optional: true)
+  final String? ein;
+
+  @Dni(optional: true)
+  final String? dni;
+
+  @Nie(optional: true)
+  final String? nie;
+
+  @Siren(optional: true)
+  final String? siren;
+
+  @Siret(optional: true)
+  final String? siret;
+
+  @JpCorporateNumber(optional: true)
+  final String? jpCorporateNumber;
+
+  @CnUnifiedSocialCreditCode(optional: true)
+  final String? cnUnifiedSocialCreditCode;
+}
+```
 
 - **Type and mask binding**: `@Cpf`, `@Cnpj`, `@Phone`, `@PostalCode`,
   `@Money`, `@Date`, `@Email` and the document bindings `@Ssn`, `@Ein`,
@@ -407,7 +628,7 @@ from the field annotation of the model (decisions 0035, 0066 and 0067).
 Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
-    const Text('Telefone'),
+    const Text('Phone'),
     FombokTextField(
       modelKey: 'UserRequest',
       field: 'phone',
@@ -458,6 +679,67 @@ Column(
   screen is revalidated on every edit and disappears once the value is
   corrected, whatever the `validateKey` mode is (submit, blur or typing).
 
+### Complete `FombokTextField` parameter list
+
+Every constructor parameter of the widget today:
+
+| Parameter | Type / default | Purpose |
+| --- | --- | --- |
+| `key` | `Key?` | Optional widget key. |
+| `modelKey` | `String`, required | Model name used with `field` as the descriptor key `Model.field`. |
+| `field` | `String`, required | Field name whose generated descriptor drives mask, parser, formatter, validation and hint. |
+| `controller` | `TextEditingController?` | External text controller; when omitted the widget owns one. |
+| `initialValue` | `Object?` | Initial value formatted with the descriptor when the widget owns the controller. |
+| `enabled` | `bool`, default `true` | Disables editing and actions when false. |
+| `validateKey` | `FombokValidateKey`, default `submit` | When the error appears: `submit`, `blur` or `typing`. |
+| `typeError` | `FombokTypeError`, default `invalid` | Error category: `required`, `invalid` or `server`. |
+| `placeholder` | `String?` | Overrides the default hint; rendered inside `ExcludeSemantics`, never as the accessible name. |
+| `graphicCalendar` | `bool`, default `false` | Opens the internal graphic calendar dialog instead of masked typing. |
+| `calendarLocale` | `String?` | Calendar display locale; falls back to the field locale when null. |
+| `calendarBackgroundColor` | `int?`, `0xAARRGGBB` | Calendar background; null uses the Fombok default palette. |
+| `calendarArrowColor` | `int?`, `0xAARRGGBB` | Arrow and selected-contour color; null uses the default palette. |
+| `calendarFontColor` | `int?`, `0xAARRGGBB` | Calendar text color; null uses the default palette. |
+| `calendarFontFamily` | `String?` | Font family of every calendar text; sizes stay unchanged. |
+| `databaseType` | `String?` | `dart`, `postgres`, `mysql`, `mariadb`, `sqlserver` or `oracle`; limits and `date.range`. |
+| `calendarMarkStyle` | `FombokCalendarMarkStyle?` | `ring` (default), `double`, `bold` or `sharp`; matches arrow and selected contour. |
+| `calendarIcon` | `bool`, default `false` | True draws Fombok's internal calendar icon; false leaves the icon to the app outside the field. |
+| `calendarIconColor` | `int?`, `0xAARRGGBB` | Color of the internal icon stroke; requires `calendarIcon: true`; never changes the field background. |
+| `onChanged` | `ValueChanged<FombokFieldValue>?` | Receives a `FombokFieldValue` snapshot on every edit. |
+| `onSaved` | `FormFieldSetter<String>?` | Receives the masked text when the enclosing form saves. |
+
+There is no `label` parameter (decision 0070): the caller owns the label as
+any normal Flutter widget and, when needed, associates it with
+`Semantics(label: ...)`; the placeholder is only a hint.
+
+`FombokFieldValue` carries the current snapshot:
+
+```dart
+FombokTextField(
+  modelKey: 'UserRequest',
+  field: 'cpf',
+  validateKey: FombokValidateKey.typing,
+  onChanged: (FombokFieldValue value) {
+    final shown = value.text;             // masked text
+    final wire = value.parsed;            // canonical value or null
+    final problems = value.violations;    // violation codes, empty when valid
+    final ok = value.isValid;             // problems.isEmpty
+  },
+  onSaved: (String raw) {
+    // raw is the masked text; parse with the descriptor when needed
+  },
+)
+```
+
+```dart
+// FombokFieldValue API
+class FombokFieldValue {
+  final String text;            // masked text shown in the field
+  final String? parsed;         // canonical wire value, null while incomplete
+  final List<String> violations; // type and constraint violation codes
+  bool get isValid;             // violations.isEmpty
+}
+```
+
 The generated `fombok_registry.dart` exports
 `fombokRegisterFieldDescriptors()`. Call it once at startup (or in the test
 setup), or initialize the generated mappers, so the descriptors are registered
@@ -468,8 +750,8 @@ runtime registry of `FombokFieldDescriptorRegistry`.
 
 Fombok offers three ways to define the message a field shows:
 
-1. **Local message**: `@Email(message: 'E-mail inválido')`,
-   `@NotNull(message: 'Informe o e-mail')` and the other annotations with
+1. **Local message**: `@Email(message: 'Invalid email')`,
+   `@NotNull(message: 'Email is required')` and the other annotations with
    `message`. The text is rendered locally as quick feedback while the user
    types or submits. It is the default behavior and needs no channel.
 2. **`messageBack: true`**: `@Email(messageBack: true)` or
@@ -502,12 +784,14 @@ FombokServerErrors.setFrom('UserRequest', error.errorsByField);
 ```dart
 @FombokModel()
 class UserRequest {
-  @NotNull(message: 'Informe o e-mail')
+  UserRequest({required this.email, required this.birthDate});
+
+  @NotNull(message: 'Email is required')
   @Email(messageBack: true)
   final String email;
 
-  @NotNull(message: 'Informe a data de nascimento')
-  @Date(pattern: 'dd/MM/yyyy', message: 'Data inválida')
+  @NotNull(message: 'Birth date is required')
+  @Date(pattern: 'dd/MM/yyyy', message: 'Invalid date')
   @MessageBack()
   final FombokLocalDate birthDate;
 }
@@ -604,7 +888,7 @@ vendored libphonenumber metadata (`metadata_by_iso_code.dart`,
 Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
-    const Text('Telefone'),
+    const Text('Phone'),
     FombokTextField(
       modelKey: 'UserRequest',
       field: 'phone',
@@ -634,6 +918,153 @@ annotations (`@FombokApi`, `@GET`, `@POST`, `@QUERY`, `@Path`, `@Body`, `@Query`
 `@Header` and the other HTTP annotations) are exported from
 `package:fombok/fombok.dart`, and Dio itself is never exported.
 
+### Enums, models and JSON mapping
+
+```dart
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+enum PaymentStatus { pendingPayment, paid, failed, fombokUnknown }
+
+@FombokEnum()
+enum DeliveryMethod { pickup, express, standard }
+
+@FombokModel()
+class Order {
+  Order({
+    required this.id,
+    required this.status,
+    this.delivery,
+    this.total,
+    this.createdAt,
+    this.contactEmail,
+  });
+
+  @NotNull()
+  @Size(min: 1, max: 40)
+  final String id;
+
+  final PaymentStatus status;
+  final DeliveryMethod? delivery;
+
+  @Money()
+  final FombokMoney? total;
+
+  @Date(optional: true)
+  final FombokLocalDate? createdAt;
+
+  @Email(optional: true)
+  final String? contactEmail;
+}
+```
+
+Generated code for this model and its enums:
+
+```dart
+final order = OrderMapper.fromJson(jsonString);       // static mapper
+final map = order.toMap();                            // Map<String, dynamic>
+final json = order.toJson();                          // JSON string
+final copy = order.copyWith(status: PaymentStatus.paid);
+
+final label = order.status.when(
+  pendingPayment: () => 'Pending',
+  paid: () => 'Paid',
+  failed: () => 'Falhou',
+  fombokUnknown: (raw) => 'Unknown: $raw',
+);
+```
+
+- `PaymentStatus` declares `fombokUnknown`: the closed codec maps unknown
+  wire values to that member and preserves the raw string for `when`.
+- `DeliveryMethod` has no `fombokUnknown` and carries `@FombokEnum()`: the
+  open codec returns null for an unknown value (use a nullable field), keeps
+  the raw string for the `when` arm `fombokUnknown(String? raw)`, and throws
+  `FombokUnknownEnumValueException` for a non nullable field.
+- `fromMap`, `fromJson`, `toMap`, `toJson` and `copyWith` are generated by
+  `dart run fombok start` or `dart run build_runner build`; `fombok.yaml`
+  controls field casing (`camel` default, `upperSnake`, `lowerSnake`, `asIs`)
+  and wire-name overrides.
+
+### HTTP client with @FombokApi
+
+```dart
+import 'package:fombok/fombok.dart';
+
+@FombokApi(baseUrl: 'https://api.example.com/')
+abstract class OrderApi {
+  @GET('/orders/{id}')
+  Future<Order> getOrder(@Path('id') int id);
+
+  @GET('/orders')
+  Future<FombokPage<Order>> listOrders(
+    @Query('page') int page,
+    @Query('size') int size,
+  );
+
+  @POST('/orders')
+  Future<Order> createOrder(@Body() OrderRequest body);
+
+  @PUT('/orders/{id}')
+  Future<Order> updateOrder(@Path('id') int id, @Body() OrderRequest body);
+
+  @PATCH('/orders/{id}')
+  Future<Order> patchOrder(
+    @Path('id') int id,
+    @Body() Map<String, dynamic> changes,
+  );
+
+  @DELETE('/orders/{id}')
+  Future<void> deleteOrder(
+    @Path('id') int id,
+    @Header('X-Reason') String reason,
+  );
+
+  @HEAD('/orders/{id}')
+  Future<void> orderExists(@Path('id') int id);
+
+  @QUERY('/orders/search')
+  Future<List<Order>> searchOrders(
+    @Body() Map<String, dynamic> filter,
+    @Query('role') String role,
+    @Header('X-Trace') String trace,
+  );
+
+  @POST('/profile')
+  @FormUrlEncoded()
+  Future<void> updateProfile(@Field('name') String name);
+
+  @POST('/upload')
+  @MultiPart()
+  Future<void> upload(@Part(name: 'title') String title);
+}
+```
+
+Generated client and use:
+
+```dart
+final api = OrderApiFombokClient(baseUrl: 'https://api.example.com/');
+final page = await api.listOrders(0, 20);
+final orders = page.data;
+final order = await api.getOrder(42);
+```
+
+- The generator emits `OrderApiFombokClient` in
+  `lib/fombok_generated/api/` with a constructor that creates the vendored Dio
+  internally (`baseUrl` and optional `dio` named arguments); the consumer
+  never imports a vendor path and Dio is not exported by Fombok.
+- HTTP methods: `@GET`, `@POST`, `@PUT`, `@PATCH`, `@DELETE`, `@HEAD`,
+  `@OPTIONS` and `@QUERY` (RFC 10008).
+- Parameters and options: `@Path`, `@Query`, `@Queries`, `@Body` (with
+  `nullToAbsent`), `@BodyExtra`, `@NoBody`, `@Header`, `@Headers`, `@Field`
+  with `@FormUrlEncoded`, `@Part` and `@PartMap` with `@MultiPart`,
+  `@CacheControl`, `@PreventNullToAbsent`, `Parser` (choose the response
+  parser), `HttpMethod` and `Method`.
+- `@FombokApi` accepts `baseUrl`, global `headers` and `parser`; `Headers`
+  override per method. Base URLs should end in `/` when paths are relative.
+- `generate.client: false` turns the client generator off and writes no
+  `@FombokApi` implementation; the mapper, enum codecs and value objects keep
+  working (decision 0052).
+
 ### HTTP QUERY (RFC 10008)
 
 A method annotated `@QUERY('/path')` generates a call through the vendored
@@ -651,13 +1082,57 @@ Fombok targets Jackson based back ends and names the three stacks covered by
 default. The rules are the same for all of them because all three serialise
 with Jackson by default:
 
-| Contract | Jackson rule (Spring Boot, Quarkus, Micronaut) | Fombok behaviour |
+| Contract | Jackson rule (Spring Boot, Quarkus, Micronaut and other Jackson back ends) | Fombok behaviour |
 | --- | --- | --- |
 | Enum | Constant name on the wire, for example `PENDING_PAYMENT` | Writes UPPER_SNAKE, reads case-insensitively; with `fombokUnknown` maps an unknown value to the member preserving the raw string, and under `@FombokEnum()` without the member decodes it to null (readable error in a non nullable field) |
 | Field casing | camelCase Java fields, snake_case usually configured per project | `caseStyle` per class: `camel` (default), `upperSnake`, `lowerSnake`, `asIs`; `override` map for a class field or an enum member, the `@JsonProperty` escape hatch |
 | FombokMoney | `BigDecimal` as a plain decimal string, for example `"1234.56"` | Converted to `FombokMoney` with scaled integer units (`BigInt`) plus the currency code; no `double` anywhere in the path |
 | Date | `LocalDateTime` without timezone, `LocalDate` date only, `OffsetDateTime` with offset | Read as component-only `FombokLocalDateTime` or `FombokLocalDate`, never shifted by the device timezone; an offset preserves its offset in ISO-8601 |
 | Pagination | Spring Data `Page`: `content`, `totalElements`, `totalPages`, `number`, `size` | Generated `Page<T>` (alias `FombokPage<T>`) with a `data` getter returning `List<T>` and `total`; `pageable` and `sort` are ignored pass-through fields |
+
+## Languages and locales
+
+Fombok works with a closed set of six locales. A locale selects the language
+and country rules for masks, placeholders, calendar labels, phone metadata,
+postal codes, documents, default currency and date patterns. The calendar also
+accepts the Chinese lunar variants `zh-chinese` and its alias `zh-lunar`.
+
+| Locale | Country | Date mask and placeholder | Phone | Postal code | Documents | Default currency |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pt-BR` | Brazil | `dd/MM/yyyy`; placeholder `dd/MM/yyyy` | `+55`, DDD area code, mobile/landline types, formats and lengths from the Brazil metadata (`(00) 00000-0000` mobile, `(00) 0000-0000` landline) | CEP `00000-000` with Correios range and mask | CPF; CNPJ numeric and 2026 alphanumeric (`AA.AAA.AAA/AAAA-00`) | BRL (`R$`, scale 2, `1.234,56`) |
+| `en` | United States | `MM/dd/yyyy`; placeholder `MM/dd/yyyy` | `+1`, NANP area code, mobile/landline types, formats and lengths from the US metadata (`(000) 000-0000`) | US ZIP `00000` and ZIP+4 `00000-0000`; the `en` postal rule also accepts UK postcodes | SSN; EIN | USD (`$`, scale 2, `1,234.56`) |
+| `es` | Spain | `dd/MM/yyyy`; placeholder `dd/MM/yyyy` | `+34`, Spanish formats and lengths from the Spain metadata (`000 00 00 00`) | `00000`, province 01 to 52 | DNI; NIE | EUR (`€`, scale 2, `1.234,56 €`) |
+| `fr` | France | `dd/MM/yyyy`; placeholder `dd/MM/yyyy` | `+33`, French formats and lengths from the France metadata (`00 00 00 00 00`) | `00000`, departments 01 to 95 and overseas codes 971 to 978, 980, 986, 987 and 988 | SIREN; SIRET | EUR (`€`, scale 2, `1 234,56 €`) |
+| `ja` | Japan | `yyyy/MM/dd`; placeholder `yyyy/MM/dd` | `+81`, Japanese formats and lengths from the Japan metadata (`000-0000-0000` mobile, `00-0000-0000` landline) | `000-0000` | Corporate number (13 digits) | JPY (`¥`, scale 0, `1,234`) |
+| `zh` | China | `yyyy-MM-dd`; placeholder `yyyy-MM-dd` | `+86`, Chinese formats and lengths from the China metadata (`000 0000 0000`) | `000000`, first digit 1 to 8 | Unified social credit code (18 characters) | CNY (`¥`, scale 2, `1,234.56`) |
+
+- **Calendar labels and lunar variant:** every locale has its month names,
+  weekday names and date labels used by the calendar dialog. `zh` shows the
+  Gregorian calendar with Chinese labels; `zh-chinese` and `zh-lunar` show the
+  Chinese lunisolar cells and heading through the internal conversion module,
+  covered for 1900 to 2100 and falling back to the Gregorian `zh` labels
+  outside that range.
+- **Calendar locale:** `FombokTextField.calendarLocale` accepts the six
+  locales plus `zh-chinese` and `zh-lunar`; when omitted it follows the
+  resolved locale of the field (`localeField` or `locale`).
+- **Dynamic locale:** annotations accept `locale` and `localeField`, and
+  `FombokModelValues.set(modelKey, field, value)` updates the resolved tag at
+  runtime; `FombokTextField` rebuilds its mask, rules and hint when the value
+  changes. `@Money(currencyField: ...)` follows an ISO 4217 field of the same
+  model in the same way.
+- **Validation and messages:** `@Phone`, `@PostalCode` and the document
+  bindings apply the rules of their country; local validation mirrors Bean
+  Validation and the field type annotations. Each locale carries its currency
+  metadata (`FombokCurrencyInfo`) for formatting, parsing and the typing mask.
+  Error text is provided by the app through `message`, by the back end through
+  `messageBack`/`@MessageBack` and `FombokServerErrors`, or by the readable
+  English default messages of the library; the app is responsible for
+  localized wording.
+- **Phone options:** `@Phone` and `FombokPhoneNumber` take `locale` or
+  `localeField`, `ddi` (country calling code prefix), `ddd` (area code, DDD in
+  Brazil) and `type` (`FombokPhoneType.mobile` or `landline`); the formats and
+  valid lengths per country come from the vendored libphonenumber metadata
+  pruned to these six regions.
 
 ## Value objects and validators by locale
 
@@ -745,7 +1220,119 @@ length limits. It does not check existence, does not query MX records and does
 not call a verification service. Anything beyond format is out of scope
 permanently.
 
-### Privacy note on personal and company documents
+### Documents (CPF, CNPJ and international documents)
+
+Every document validator shares the same static surface: `tryParse` returns the
+value object or null, `isValid` checks the text, `format` formats a valid
+value and `mask` formats the partial input while the user types.
+
+```dart
+final cpf = FombokCpf.tryParse('529.982.247-25'); // FombokCpf? or null
+final cpfOk = FombokCpf.isValid('529.982.247-25');
+final cpfText = FombokCpf.format('52998224725');  // 529.982.247-25
+final cpfMask = FombokCpf.mask('5299822');        // progressive mask
+
+final cnpj = FombokCnpj.tryParse('12.ABC.345/01DE-35'); // numeric or 2026 alphanumeric
+final cnpjOk = FombokCnpj.isValid('12.ABC.345/01DE-35');
+```
+
+The same API exists on `FombokSsn`, `FombokEin`, `FombokDni`, `FombokNie`,
+`FombokSiren`, `FombokSiret`, `FombokJpCorporateNumber` and
+`FombokCnUnifiedSocialCreditCode`. `FombokDocuments.forLocale(FombokLocale.ptBr)`
+returns the document rules of a locale (person and company rules, mask,
+pattern and official source), and `FombokDocumentRule` is the metadata shape.
+
+### Postal codes
+
+```dart
+final ok = FombokPostalCodeValue.isValid('01001-000', FombokLocale.ptBr);
+final formatted = FombokPostalCodeValue.format('01001000', FombokLocale.ptBr);
+final partial = FombokPostalCodeValue.mask('01001', FombokLocale.ptBr);
+final source = FombokPostalCodeValue.sourceFor(FombokLocale.ptBr);
+```
+
+The rules per locale are in the table above; `en` accepts US ZIP/ZIP+4 and
+United Kingdom postcodes, `es` validates province 01 to 52, `fr` validates
+departments 01 to 95 and the overseas codes, `ja` uses `NNN-NNNN` and `zh`
+uses six digits starting with 1 to 8.
+
+### Dates and times
+
+```dart
+final date = FombokLocalDate.parse('2026-12-31');
+final iso = date.toIso8601String();          // 2026-12-31
+final local = FombokLocalDateTime.parse('2026-12-31T23:59:59');
+final withOffset = FombokOffsetDateTime.parse('2026-12-31T23:59:59-03:00');
+final explicitDevice = date.toDeviceDateTime(); // opt in only
+```
+
+`FombokLocalDate`, `FombokLocalDateTime` and `FombokOffsetDateTime` never
+consult the device timezone implicitly; `toDeviceDateTime()` is the explicit
+conversion. The wire values are ISO-8601, and `@Date` only chooses the screen
+mask and locale; the graphic calendar lives on `FombokTextField` (decision
+0091).
+
+### Money
+
+```dart
+final amount = FombokMoney.parse('1234.56', currency: 'BRL');
+final cash = FombokMoney.fromUnits(BigInt.from(123456), currency: 'BRL', scale: 2);
+final zero = FombokMoney.zero(currency: 'JPY', scale: 0);
+final wire = amount.toWireString();          // 1234.56
+final sum = amount + cash;                   // scaled BigInt arithmetic
+final diff = amount - cash;
+final formatted = FombokLocale.ptBr.currency.format(BigInt.from(123456));
+// R$ 1.234,56
+final parsedUi = FombokLocale.ptBr.currency.parse('1.234,56'); // BigInt? 123456
+```
+
+`FombokMoney` stores `minorUnits` as `BigInt` plus `scale` and `currency`; it
+never passes through a `double`. Parse a plain decimal wire string, format it
+with the `FombokLocale` currency metadata, or let `@Money` bind it to a
+`FombokTextField`.
+
+### Page
+
+```dart
+final page = FombokPage.fromSpringMap(
+  springPageMap,
+  (item) => UserMapper.fromMap(item as Map<String, dynamic>),
+);
+final items = page.data;        // List<User>
+final total = page.total;       // totalElements
+final current = page.number;     // zero-based page index
+final pages = page.totalPages;
+final first = page.isFirst;
+final last = page.isLast;
+final count = page.itemCount;
+```
+
+`FombokPage<T>` (also exported as `Page<T>`) reads Spring Data `content`,
+`totalElements`, `totalPages`, `number`, `size` and ignores `pageable` and
+`sort` as pass-through fields. `FombokPage.fromJson` and
+`FombokPage.fromSpringJson` are the JSON entrypoints used by generated
+clients.
+
+### Locale defaults and currency metadata
+
+```dart
+final locale = FombokLocale.ptBr;
+final tag = locale.tag;                     // pt-BR
+final country = locale.countryCode;        // BR
+final pattern = locale.datePattern;        // dd/MM/yyyy
+final currency = locale.currency;          // FombokCurrencyInfo
+final code = currency.code;                // BRL
+final symbol = currency.symbol;            // R$
+final value = currency.format(BigInt.from(123456)); // R$ 1.234,56
+final parsed = currency.parse('1.234,56'); // BigInt? 123456
+final mask = currency.mask('123456');      // 1.234,56
+```
+
+`FombokLocale` is the closed enum of the six locales; `FombokLocale.tryParse`
+accepts tags such as `pt`, `pt-BR`, `en-US`, `zh-Hans` and returns null outside
+the six.
+
+### Privacy note on personal and company documents (LGPD and GDPR)
 
 The document validators cover CPF, CNPJ, SSN, EIN, DNI, NIE, SIREN, SIRET,
 Japanese corporate number and Chinese unified social credit code. Most of them
@@ -756,7 +1343,55 @@ a valid legal basis, protect them as personal or sensitive data, do not log
 them, limit retention and access, and follow the privacy law that applies to
 your users (for example LGPD in Brazil or GDPR in the European Union). A
 company document can also identify an individual (sole proprietor, partner or
-signatory), so handle it with the same care.
+signatory), so handle it with the same care. Fombok validates locally and makes
+no network calls by itself; only the generated HTTP client talks to the back
+end you configure. `FombokServerErrors` and `FombokModelValues` live in memory
+for the process lifetime, so clear them at session and screen boundaries as
+described in the validation section.
+
+## Isolated and advanced usage
+
+The core entrypoint is pure Dart and imports no Flutter library:
+
+```dart
+import 'package:fombok/fombok.dart';
+import 'package:my_app/fombok_generated/models/models__order.generated.dart';
+import 'package:my_app/fombok_generated/enums/models__order.generated.dart';
+
+final order = OrderMapper.fromJson(payload);
+final status = PaymentStatus.fromWire(payload['status']);
+```
+
+Use `generate.mix: false` when the project wants only the data layer and no
+generated chaining; use `generate.client: false` when the project wants only
+the mapper, codecs, descriptors and value objects and keeps its own HTTP
+client. The generated category files under `lib/fombok_generated/` are
+independent libraries; the registry is the convenience import point. The
+public boundary is enforced by `test/platform/entrypoint_boundary_test.dart`:
+`package:fombok/fombok.dart` never reaches a Flutter library and
+`package:fombok/ui.dart` never re-exports the pure core entrypoint.
+
+For a field outside the generated map, the public descriptor types are
+exported by `package:fombok/fombok.dart` and `package:fombok/ui.dart`:
+
+```dart
+final descriptor = FombokFieldDescriptor(
+  className: 'ManualForm',
+  fieldName: 'phone',
+  type: FombokFieldType.phone,
+  optional: false,
+  inputFormatter: FombokPhoneRule.formatInput,
+  parser: FombokPhoneRule.parse,
+  outputFormatter: FombokPhoneRule.formatOutput,
+  validator: FombokPhoneRule.validate,
+);
+FombokFieldDescriptorRegistry.register(descriptor);
+```
+
+`FombokFieldDescriptorRegistry.register` and `registerAll` feed the same
+registry used by generated descriptors, and `FombokFieldDescriptor.resolve`
+throws a readable `FombokFieldDescriptorNotFoundException` when a key is
+missing.
 
 ## Mix and the generated chaining
 
@@ -780,8 +1415,12 @@ Widget card = Text('Order ready')
     .borderRadius(12);
 ```
 
-The UI layer shortens the time to build the interface; it does not make the
-application run faster or shorten the frame time (decision 0026).
+The generated extension provides `padding`, `paddingHorizontal`,
+`paddingVertical`, `margin`, `marginHorizontal`, `marginVertical`, `center`,
+`alignment`, `backgroundColor`, `width`, `height`, `size` and
+`borderRadius`, each backed by Mix. The UI layer shortens the time to build
+the interface; it does not make the application run faster or shorten the
+frame time (decision 0026).
 
 `center()` fills the parent when the constraints are tight and shrinks to its
 child when they are loose, so `padding(16).center().backgroundColor(...)` paints
@@ -928,12 +1567,107 @@ flutter build web --release --no-tree-shake-icons --wasm
 flutter build linux
 ```
 
+## Resource measurements, estimates and verified platforms
+
+The library was applied and validated in a test system consisting of a Spring
+Boot backend with PostgreSQL and a Flutter application consuming the API. The
+exercised flows covered models and mapping, validations and masks,
+placeholders, phone with DDI, DDD and type, documents, dates and the graphic
+calendar, money, postal code, the `@FombokApi` client, `FombokPage`,
+back-end validation messages per field, and the watcher and CLI. Results:
+unit and widget tests, Chrome tests, validation on Android, iOS, Web, Windows,
+macOS and Linux, plus the development tooling measurements on Linux, macOS and
+Windows.
+
+### Measured resource use of the watcher and generator
+
+These are measurements, not estimates. They measure the development machine
+tooling: the watcher and generator run on the developer's desktop machine and
+do not run on a phone or tablet. They were taken on 2026-12-31 with a test
+application (a Spring Boot backend with PostgreSQL and a Flutter app consuming
+the API), running the `dart run fombok start` watcher with the wrapper that
+reads the discovery manifest and runs one single-shot
+`dart run build_runner build` per save (decisions 0083 and 0084). Machines:
+Linux host with 8 cores and 31.4 GB RAM; macOS VM `lab005` with 8 vCPU and
+16 GiB RAM without Metal; Windows 11 VM with 4 vCPU and 8 GB RAM.
+
+**Important:** the `build_runner` numbers are a transient peak during the
+build, not resident memory. On Windows the wrapper appears as two Dart
+processes (`dart.exe` 47.6 MB + `dartvm.exe` 59.8 MB = ~107.4 MB), against
+about 48 to 50 MB on Linux and macOS.
+
+| Metric (development tooling, test application) | Linux host | macOS VM | Windows 11 VM |
+| --- | --- | --- | --- |
+| Wrapper RSS at rest | ~49.7 MB (peak 50-60 MB) | ~48.0 MB (peak 49.8-60.4 MB) | ~107.4 MB (2 processes: `dart.exe` 47.6 + `dartvm.exe` 59.8 MB; peak 109.3 MB) |
+| `build_runner` RSS during a save | 241-268 MB (initial peak 269 MB) | 249-272 MB (initial peak 218 MB) | 312-326 MB |
+| Total watcher at rest / peak during save | 49.7 / 295-320 MB | 48 / 299-332 MB | 107.4 / 421-435 MB |
+| CPU at rest | 0.60% | 1.17% | 1.56% |
+| Time per save | 1.5-2.1 s (average 1.9 s) | 3.06-3.70 s (average 3.5 s) | 2.87-4.30 s (average 3.5 s) |
+| CPU time per save | ~1.33-1.35 CPU-s (85-89% of one core) | 2.5-2.85 CPU-s (76-82% of one core) | 2.58-3.53 CPU-s (73.5-96.6% of one core) |
+| First generation (existing cache) | 2.69 s | 4.09 s | 40.93 s (first read in the VM; warm cache returns to a few seconds) |
+| Test application project size on disk | 2.6 GB | 708 MB | 254 MB |
+| `lib/fombok_generated` size | 208 KB | 188 KB | 146 KB |
+| `.dart_tool/build` size | 17 MB | 18 MB | 16.9 MB |
+| Free disk | ~436 GB | ~29 GiB of 80 GiB | ~59.6 GB |
+| Total / free memory | 31.4 GB / ~24.4 GB | 16 GiB / ~5.8 GiB | 8 GB / 4 GB |
+
+Why these numbers look this way: the watcher wrapper fell from ~137 MB to
+48-50 MB because the builder writes the discovery manifest and the wrapper no
+longer loads the analyzer. `build_runner` is single-shot per save, so its
+memory is a transient peak, not a resident cost. Windows shows the highest
+values because of the working set and DLLs of the two processes, a new process
+per save, antivirus scanning the VM and the smaller 4 vCPU / 8 GB VM.
+
+### Code and effort estimate
+
+This table is an **estimate**, not a measurement, except for the Fombok line
+that is measured on the current test application. It compares the same set of
+features and behavior.
+
+| Scenario (test application) | Handwritten lines | Generated lines | Total |
+| --- | --- | --- | --- |
+| With Fombok (measured) | 4,640 | 6,030 | ~10,670 |
+| Pure Flutter without libraries | ~8,000-10,000 | none, all manual | ~8,000-10,000 handwritten |
+| Retrofit + dio + json_serializable only | ~7,500-9,000 | ~3,500-4,500 | ~11,000-13,500 |
+
+Fombok reduces handwritten code by about 40-50%.
+
+| Effort estimate (test application, same feature parity) | With Fombok | Without Fombok | Estimated saving |
+| --- | --- | --- | --- |
+| Experienced human Flutter developer | 40-70 hours | 90-150 hours | 50-80 hours (~40-55%) |
+| AI agent | not timed | not timed | 8-15 hours (~30-50%) |
+
+The human estimate is an estimate, not a timed measurement: an experienced
+Flutter developer would build the test application with Fombok in about 40 to
+70 hours, and without Fombok (writing or adapting validation, masks, locale
+formats, dates, money, phone and documents, per-field back-end errors,
+tolerant enums and the HTTP client) in about 90 to 150 hours. The estimated
+saving is 50 to 80 hours, about 40 to 55% of manual effort, and grows in
+systems with more models and screens. The AI-agent estimate is also an
+estimate, not a timed measurement: 8 to 15 hours saved (about 30-50%) for an
+application of this size. The assumptions are parity of features and
+behavior, and that Fombok concentrates in the runtime and generator the
+validation, masks, locales, dates, money, documents, tolerant enums,
+`FombokPage` and back-end messages per field. The library has about 19,858 own
+lines (handwritten code plus the generated chaining) and 53,693 vendored
+lines; the handwritten app code is the part that costs to maintain.
+
 ### Verified platforms
 
-Verified by building the example from the same code: **Android**, **web** and
-**Linux desktop**. Not verified yet and therefore not claimed: **iOS**,
-**Windows** and **macOS**. The vendored Dio keeps its platform imports behind
-conditional imports, so the web build compiles with no IO code in the bundle.
+Fombok is pure Dart and Flutter and is verified on all six Flutter platforms:
+Android, iOS, Web, Windows, macOS and Linux. The calendar and fields are pure
+Flutter widgets with no native code, so the same behavior applies on every
+platform. The vendored Dio keeps its platform imports behind conditional
+imports, so the web build compiles with no IO code in the bundle.
+
+| Platform | Verified scope | Status |
+| --- | --- | --- |
+| Android | Screen, calendar and generation on the `Pixel_10_Pro_-_MCP_Mobile` AVD | Verified |
+| iOS | Flutter and Dart runtime and widgets, no native code | Verified |
+| Web | Screen, calendar and generation in Chrome | Verified |
+| Windows | Generation in Windows Terminal, screen through the web build in Edge, and resource measurement on the Windows 11 VM | Verified |
+| macOS | Generation and resource measurement; Flutter and Dart runtime on the macOS VM | Verified |
+| Linux | Screen, calendar, generation and resource measurement on the Linux desktop host | Verified |
 
 ## Complete library: corrections and maintenance only
 

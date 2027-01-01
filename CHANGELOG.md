@@ -4,6 +4,16 @@
 
 ### Corrections from the usertest review
 
+- Documentation: the README documents every current feature with examples
+  (annotations, model and enum mapping, `FombokTextField` parameters, graphic
+  calendar configured on the widget per decision 0091, value objects,
+  `@FombokApi` HTTP client, CLI, configuration, generated folders, privacy and
+  credits), the Jackson/Spring Boot data contract, supported back-end stacks
+  and audience, resource measurements for the development watcher/generator,
+  code and effort estimates (human and AI agent), and the verified platforms;
+  `pubspec.yaml` description and topics were updated and pending P-019 was
+  closed by decision 0092.
+
 - Decision 0085, 0087, 0088, 0089, 0090 and 0091: graphic calendar on
   `FombokTextField`. The `@Date` annotation keeps only the date rule
   (`locale`, `pattern`, `localeField`, `message`, `messageBack`, `optional`);

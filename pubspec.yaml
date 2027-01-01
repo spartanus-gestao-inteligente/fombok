@@ -1,10 +1,18 @@
 name: fombok
 description: >-
-  One meta-package for the Flutter data layer: annotations, mapper, Fombok HTTP
-  client and Dio in one place, in the spirit of Lombok and Jackson, for Spring
-  Boot developers arriving in Flutter.
+  One meta-package for the Flutter data layer: annotations, model and enum
+  mappers, field masks and validation, graphic calendar text field, Spring
+  Jackson contracts for Spring Boot, Quarkus and Micronaut back ends, six-locale
+  value objects and a Fombok HTTP client with vendored Dio, all configured by
+  fombok.yaml.
 version: 1.0.0
 repository: https://github.com/spartanus-gestao-inteligente/fombok
+topics:
+  - flutter
+  - dart
+  - jackson
+  - validation
+  - api-client
 
 environment:
   # Resolution window of decision 0059: ten stable releases behind the
