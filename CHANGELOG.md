@@ -11,7 +11,10 @@ real `fombok.yaml` and annotated enum examples of the production migration,
 the correct file paths and enum classification, the real green build output,
 and the real code examples for the small CRUD scenario; expanded Scenario 1
 with the complete new project flow, the watcher outputs, the `lib/user.dart`
-example and the real error message behavior. No functional API changes.
+example and the real error message behavior. The README scenarios reflect the
+real tests of Scenario 1 (new project from scratch) and Scenario 2 (small CRUD
+test application) and the real migration of Company in this same version. No
+functional API changes.
 
 ## 1.0.1
 

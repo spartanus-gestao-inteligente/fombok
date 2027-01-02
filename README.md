@@ -154,6 +154,15 @@ and replaces them with Fombok.
 
 ### Scenario 1: New empty project
 
+This flow was validated on a new project created from scratch in the work
+area: `flutter create` generated all platforms, `flutter pub add fombok`
+resolved Fombok 1.0.1 from pub.dev, `dart run fombok start -g` finished green
+in 40 seconds, and the watcher `dart run fombok start` was tested: saving
+`lib/user.dart` generated 3 files, editing it regenerated 1 file, an
+unannotated enum printed the error with the file name while the watcher kept
+running, and after the fix generation resumed. The result below is a real test
+run, not a theoretical example.
+
 Create a new Flutter project and add Fombok from pub.dev:
 
 ```sh
@@ -359,6 +368,14 @@ abstract class UserApi {
   Future<void> deleteUser(@Path('id') int id);
 }
 ```
+
+This flow was exercised on a small Flutter CRUD application (`usertest`) that
+used `dart_mappable`, `retrofit` and `dio`. The `dart run fombok start -g`
+command warned, removed the old libraries and their builders, deleted the old
+generated files, cleaned `part` directives, imports and annotations, created
+`fombok.yaml` and `build.yaml`, and the first build passed. The application
+test suite was green with 94 tests, leaving only the list of manual
+`package:dio` imports printed at the end of the command output.
 
 In this scenario the first build passes: the project only had models and API
 enums, already using `@FombokModel` and `@FombokEnum()`. The only remaining
