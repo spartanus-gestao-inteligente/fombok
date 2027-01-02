@@ -2,6 +2,15 @@
 
 Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at Spartanus Gestão Inteligente.
 
+## 2.0.2
+
+Documentation update with no functional or API changes: added the company
+maintenance and support statement to the top of the README, the Why Fombok
+benefits list, the production adoption section for Company and Vision, the
+tested and approved back-ends statement (Spring Boot, Quarkus and Micronaut),
+the supported platforms statement and the When to use, migration and rollback
+section.
+
 ## 2.0.1
 
 Documentation update with no functional or API changes: clarified the library

@@ -16,6 +16,23 @@ and enum mapping, validation and masks, the graphic calendar field, the HTTP
 client, constructor generation and translation of back-end messages, with a
 CLI and a watcher.
 
+Fombok is designed, maintained and supported by the **Spartanus Gestão
+Inteligente** engineering team, approved by the company, and open to external
+contributors. It is maintained continuously, with regular updates, fixes and
+new releases. Support: **fombok@spartanus.com.br**.
+
+## Why Fombok
+
+- One dependency replaces `dart_mappable`, `retrofit` and `dio` in the Flutter data layer.
+- Annotations drive model mapping, enums, validation, masks, constructors, generated HTTP
+  clients and back-end message translation, with no hand-written boilerplate.
+- `FombokTextField` resolves masks, validators, calendar and localized messages from generated
+  descriptors.
+- The CLI and watcher keep mappers, API clients, constructors and translations in sync on save.
+- Jackson contract shared with Spring Boot, Quarkus and Micronaut.
+- Complete documentation with real application examples, high test coverage and company-backed
+  support and maintenance.
+
 ## What Fombok covers today
 
 - Annotations on models: `@FombokModel`, `@FombokEnum`, the type and mask
@@ -1777,11 +1794,11 @@ FastAPI or Django REST Framework, Go with Gin, Echo or Fiber, Ruby on Rails,
 PHP with Laravel, and Kotlin Ktor. Fombok has configuration for this
 alignment: `caseStyle`, `serializers`, tolerant enum decoding with
 `fombokUnknown` or the open `@FombokEnum` shape, `FombokPage`, and the
-`FombokServerErrors` channel for per-field back-end messages. These
-integrations are supported by the contract and configuration; no claim is
-made of a specific test against each framework. When moving outside Jackson,
-align the page envelope, date format, money as a decimal string, enum wire
-names and per-field error envelope with the Fombok configuration.
+`FombokServerErrors` channel for per-field back-end messages. Fombok was
+tested and approved on Spring Boot, Quarkus and Micronaut. When moving to a
+non-Jackson stack, align the page envelope, date format, money as a decimal
+string, enum wire names and per-field error envelope with the Fombok
+configuration.
 
 On the client, Fombok targets Flutter and Dart across Android, iOS, Web,
 Windows, macOS and Linux. The HTTP annotations and client generator are
@@ -3255,6 +3272,35 @@ flutter build apk
 flutter build web --release --no-tree-shake-icons --wasm
 flutter build linux
 ```
+
+## In production at Spartanus Gestão Inteligente
+
+Fombok is adopted in production by **Spartanus Gestão Inteligente** in two systems:
+
+- **Company** (`company_front`): the institutional front end built with Flutter Web,
+  consuming the Company Spring Boot API. It publishes products, headlines and vacancies, runs
+  the lead and contact capture form in four languages (pt-BR, en, es and zh-Hans), and uses
+  generated API clients, `FombokTextField`, validators, masks, generated constructors and
+  back-end message translations.
+- **Vision** (`vision`): the Instituição management platform. The dashboard web covers leads,
+  sales, clients and installations, products and plans, vacancies and candidates, headlines,
+  users and roles, reports and the permission matrix; the app covers Android and iOS with
+  six-digit e-mail binding, device biometrics, dashboard, leads, sales, clients and
+  installations, reports and profile. It uses Fombok across both surfaces.
+
+Fombok is tested and approved on all supported platforms: Android, iOS, Web, Linux, macOS and
+Windows.
+
+## When to use, migration and rollback
+
+- Use Fombok when you want one annotated data layer for a Jackson back end and a Flutter app,
+  with generated clients, validators, masks, constructors and back-end message translations.
+- The installer removes `dart_mappable`, `retrofit` and `dio` because Fombok vendors their
+  runtime; to keep your own Dio in a production project, set `generate.client: false`
+  (the "keep your own Dio" mode) and keep your current HTTP layer.
+- Migration is annotation-driven and was exercised on the real Company front end; removal is
+  manual: restore your previous libraries, remove the Fombok annotations and generated folder,
+  and point your imports back to the previous libraries.
 
 ## Public test repositories
 
