@@ -1591,11 +1591,13 @@ annotation never authorises generation, so the rule is "zero annotation to
 authorise generation". Automatic discovery of decision 0060 only makes the
 default list of eligible models; exclusions and overrides still live in
 `fombok.yaml`. Annotations on the model have a different job and come
-in two families that stay separate. A class that carries any field annotation
+in families that stay separate. A class that carries any field annotation
 is marked with `@FombokModel()` (decision 0066); inside it the field annotations
 use their short Bean Validation and type names, and an annotated class without
 `@FombokModel()` stops the generation with a readable message. Enums carry
-`@FombokEnum()` (decision 0065).
+`@FombokEnum()` (decision 0065). Constructor annotations
+(`@WithoutConstructor()`, `@CompulsoryConstructor()` and `@FullConstructor()`)
+are described in [Constructor annotations](#constructor-annotations).
 
 ```dart
 @FombokModel()
@@ -1716,6 +1718,127 @@ owned surface. The Fombok HTTP annotations and types exported by the package
 `PreventNullToAbsent` and `Queries`) keep their names as the fork contract of
 decision 0011, and the vendored Mix surface of `package:fombok/ui.dart` keeps
 its vendored names. Decision 0066 records the naming rule.
+
+### Constructor annotations
+
+Fombok generates model constructors in the Lombok style, with one annotation
+per constructor kind on top of the class, next to `@FombokModel()`:
+
+```dart
+@FombokModel()
+@FullConstructor()
+class UserRequest {
+  final String name;
+
+  @FieldDefault(UserLocale.ptBr)
+  final UserLocale locale;
+
+  final String? cpf;
+}
+```
+
+- `@WithoutConstructor()` generates an unnamed constructor with no
+  parameters. Every final nullable field without an initializer is initialized
+  to `null`, and a field with a declaration initializer or `@FieldDefault(...)`
+  keeps its value. A non-nullable field without a default value stops the sync
+  with a readable error naming the file, the class and the field.
+- `@CompulsoryConstructor()` generates an unnamed constructor with named
+  parameters only for the required fields. A required field is a public
+  instance field that is not nullable, has no declaration initializer and no
+  `@FieldDefault(...)`: it becomes `required this.name`. The other fields keep
+  their declaration initializer, receive their `@FieldDefault(...)` value or
+  are initialized to `null` when nullable.
+- `@FullConstructor()` generates an unnamed constructor with one named
+  parameter per public instance field: `required this.name` for a non-nullable
+  field without a default value, `this.cpf` for a nullable field, and
+  `this.locale = UserLocale.ptBr` for a field carrying
+  `@FieldDefault(...)`. A field with a declaration initializer keeps that
+  value and is not a parameter. A private field and a `late` field are not
+  parameters either; a private field that needs a value accepts
+  `@FieldDefault(...)` or must be nullable.
+- `@FieldDefault(expr)` is the field annotation that supplies the constant
+  expression used as the default value of the generated parameter or
+  initializer, for example `@FieldDefault(UserLocale.ptBr)`,
+  `@FieldDefault('pt-BR')` or `@FieldDefault(0)`. It cannot be combined with a
+  field initializer, a `late` field or a field declaration with more than one
+  variable.
+- Every constructor annotation accepts `isConst: false` to force a non-const
+  constructor. By default the generated constructor is `const` when every
+  instance field is final and not late. A `const` constructor also requires
+  constant default expressions and a `const` superclass constructor.
+
+Before, the model carried the constructor by hand:
+
+```dart
+@FombokModel()
+class UserRequest {
+  final String name;
+  final UserLocale locale;
+  final String? cpf;
+
+  const UserRequest({
+    required this.name,
+    this.locale = UserLocale.ptBr,
+    this.cpf,
+  });
+}
+```
+
+After, the model declares only the annotation and the fields; the Fombok CLI
+syncs the constructor:
+
+```dart
+@FombokModel()
+@FullConstructor()
+class UserRequest {
+  final String name;
+
+  @FieldDefault(UserLocale.ptBr)
+  final UserLocale locale;
+
+  final String? cpf;
+
+  const UserRequest({
+    required this.name,
+    this.locale = UserLocale.ptBr,
+    this.cpf,
+  });
+}
+```
+
+The constructor lives in the class itself, as a normal member placed after the
+last declared field and before methods, getters and other constructors, with a
+blank line around it and no marker comment. Dart does not allow a generated
+library to add a constructor to an existing class, so the synchronization is
+performed by the CLI before every `build_runner` pass: `fombok start -g` runs it
+before the first generation pass and `fombok start` runs it before each watched
+build. Ownership of the generated constructor is stored outside the model, in
+`.dart_tool/fombok/constructors.json`, which records the source hash, the
+annotation, the field signature, the span and the constructor text. The model
+source stays clean. After changing a constructor annotation or a field, run
+`fombok start -g` or keep `fombok start` running; a bare
+`dart run build_runner build` only regenerates the mappers and libraries under
+`lib/fombok_generated/`.
+
+The sync rules are:
+
+- It is idempotent: when the annotation, the fields and the generated
+  constructor text did not change, the model file is not rewritten.
+- When a field, annotation or `isConst` changes, the owned constructor is
+  replaced and the file is formatted deterministically with `dart_style`.
+- When the annotation is removed, the owned constructor and its surrounding
+  blank line are removed.
+- Without a previous ownership record, a class that already declares an
+  unnamed constructor identical to the desired one is adopted silently, with
+  no file rewrite. A different unnamed constructor stops the sync with a
+  readable conflict error.
+- When a generated constructor is edited by hand it becomes a manual
+  constructor: the next sync stops with a conflict error naming the file, the
+  class and how to resolve it, or keeps it as manual when the annotation was
+  removed.
+- More than one constructor annotation on the same class is an error because
+  Dart allows only one unnamed constructor per class. A constructor annotation
+  on a class without `@FombokModel()` is also an error.
 
 ### Dynamic locale and currency fields (decision 0072)
 
@@ -2181,7 +2304,9 @@ Column(
 
 A mapped class must expose a public constructor and public fields (decision
 0019); private-only construction or no public field is a generation error
-naming the class. A class with annotated fields must also carry `@FombokModel()`
+naming the class. A public constructor can be declared by hand or generated by
+`@WithoutConstructor()`, `@CompulsoryConstructor()` or `@FullConstructor()`
+through the constructor sync of the CLI (see Constructor annotations). A class with annotated fields must also carry `@FombokModel()`
 (decision 0066). Enums have two shapes (decisions 0041 and 0065): with the
 `fombokUnknown` member the closed codec falls back to that member, preserves the
 raw string for the round trip and handles it in the generated `when`; without

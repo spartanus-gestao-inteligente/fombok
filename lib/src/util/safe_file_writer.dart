@@ -23,6 +23,25 @@ class FombokSafeFileWriter {
     File(target).writeAsStringSync(content);
   }
 
+  /// Writes [content] to [targetPath] through a temporary file in the same
+  /// folder and renames it over the target, so a concurrent reader never sees
+  /// a partially written file. The target must stay inside [rootPath], with
+  /// the same symbolic link rules as [writeString].
+  static void writeStringAtomically(
+    String rootPath,
+    String targetPath,
+    String content,
+  ) {
+    final root = _realRoot(rootPath);
+    final target = p.normalize(p.absolute(targetPath));
+    _ensureSafe(root, target);
+    File(target).parent.createSync(recursive: true);
+    final temporary = File('$target.fombok.tmp');
+    _ensureSafe(root, temporary.path);
+    temporary.writeAsStringSync(content, flush: true);
+    temporary.renameSync(target);
+  }
+
   static String _realRoot(String rootPath) {
     final directory = Directory(rootPath);
     if (!directory.existsSync()) {

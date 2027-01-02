@@ -4,6 +4,24 @@ Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at S
 
 ## 1.0.2
 
+- Constructor annotations in the Lombok style: `@WithoutConstructor()` generates
+  a constructor with no parameters, `@CompulsoryConstructor()` generates named
+  parameters only for the required fields, and `@FullConstructor()` generates
+  one named parameter per public instance field, with `required this.name` for
+  non-nullable fields without a default value and optional parameters for
+  nullable fields or fields carrying `@FieldDefault(expr)`. Every annotation
+  accepts `isConst: false`; `const` is used automatically when every instance
+  field is final and not late. The constructor is synced into the model class
+  as a normal member after the last declared field, with no marker comment, by
+  `fombok start -g` and by each `fombok start` build before `build_runner`.
+  Ownership is recorded in `.dart_tool/fombok/constructors.json` with source
+  hash, annotation, field signature, span and constructor text. The sync is
+  idempotent, updates the constructor when fields or annotations change, removes
+  it when the annotation is removed, adopts an identical manual constructor
+  silently, and stops with a readable conflict error for a differing manual
+  constructor, a hand edited generated constructor, more than one constructor
+  annotation on one class, or a constructor annotation without `@FombokModel()`.
+
 Generation error messages were simplified to show only the error, the file and
 how to resolve the problem, without internal decision numbers or references to
 the old libraries. Documentation: updated the README migration section with the

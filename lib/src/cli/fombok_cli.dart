@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fombok/src/builder/fombok_generation_exception.dart';
 import 'package:fombok/src/cli/ansi_colors.dart';
 import 'package:fombok/src/cli/build_yaml_merger.dart';
+import 'package:fombok/src/cli/constructor_syncer.dart';
 import 'package:fombok/src/cli/editor_visibility.dart';
 import 'package:fombok/src/cli/fombok_watch_loop.dart';
 import 'package:fombok/src/cli/generated_artifact_cleaner.dart';
@@ -402,6 +404,23 @@ Usage:
       return pubGet;
     }
 
+    try {
+      final constructorSync = FombokConstructorSyncer.sync(
+        projectRoot: projectRoot,
+        config: installedConfig,
+      );
+      if (constructorSync.updatedFiles.isNotEmpty) {
+        _out.writeln(
+          'Updated constructors in ${constructorSync.updatedFiles.length} '
+          'model file(s).',
+        );
+      }
+    } on FombokGenerationException catch (error) {
+      _err.writeln(error.message);
+      _err.writeln('Fix the model and run "fombok start -g" again.');
+      return 65;
+    }
+
     _out.writeln('Running the first generation pass...');
     final build = await _runTool([
       _dartExecutable,
@@ -519,6 +538,20 @@ Usage:
           fombokWatchSignature(projectRoot: projectRoot, config: config),
       runBuild: () async {
         FombokBuildDiary.clear(projectRoot);
+        try {
+          FombokConstructorSyncer.sync(
+            projectRoot: projectRoot,
+            config: config,
+          );
+        } on FombokGenerationException catch (error) {
+          FombokBuildDiary.failure(<FombokBuildDiaryError>[
+            FombokBuildDiaryError(
+              file: _fileInMessage(error.message),
+              message: error.message,
+            ),
+          ]).write(projectRoot);
+          return 1;
+        }
         return _runWatch(
           [_dartExecutable, 'run', 'build_runner', 'build'],
           (line) {},
@@ -760,6 +793,14 @@ Usage:
     }
     found.sort();
     return found;
+  }
+
+  static String? _fileInMessage(String message) {
+    final match = RegExp(r'([A-Za-z0-9_./\\-]+\.dart)').firstMatch(message);
+    if (match == null) {
+      return null;
+    }
+    return match.group(1)!.replaceAll('\\', '/');
   }
 
   static Future<bool> _askOnStdin(String question) async {

@@ -201,7 +201,8 @@ class Empty {
     });
   });
 
-  test('the CLI import closure never pulls package:analyzer (0083)', () {
+  test('the CLI import closure pulls package:analyzer only through the '
+      'constructor syncer', () {
     final visited = <String>{};
     final pending = <String>['bin/fombok.dart'];
     final analyzerRefs = <String>[];
@@ -240,7 +241,16 @@ class Empty {
         pending.add(p.normalize(p.join(p.dirname(relative), uri)));
       }
     }
-    expect(analyzerRefs, isEmpty);
+    expect(
+      analyzerRefs.every(
+        (ref) => ref.startsWith('lib/src/cli/constructor_syncer.dart -> '),
+      ),
+      isTrue,
+      reason:
+          'Only the constructor syncer may parse sources with the analyzer; '
+          'its imports were: $analyzerRefs',
+    );
+    expect(visited, contains('lib/src/cli/constructor_syncer.dart'));
     expect(visited, contains('lib/src/cli/fombok_cli.dart'));
     expect(visited, contains('lib/src/config/fombok_config_resolver.dart'));
     expect(visited, contains('lib/src/config/fombok_light_discovery.dart'));

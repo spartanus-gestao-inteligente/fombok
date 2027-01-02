@@ -32,8 +32,8 @@ lib/
   src/
     annotations/         type-mask bindings and Bean Validation constraints
     builder/             Fombok generators driving the vendored builders
-    cli/                 install, watch and upgrade commands
-    config/              fombok.yaml parser and template
+    cli/                 install, watch, upgrade and constructor sync commands
+    config/              fombok.yaml parser and template, constructor state
     date/                FombokLocalDate, FombokLocalDateTime, OffsetDateTime
     enum/                enum codec runtime
     field/               field descriptors, registry, server error channel
@@ -79,6 +79,12 @@ to each consumer by `fombok start -g`.
 
 ## Generation flow
 
+0. Before every `build_runner` pass (`fombok start -g` and each build of
+   `fombok start`), `FombokConstructorSyncer` reads the constructor annotations
+   of the models under `lib/` and synchronizes the generated constructor inside
+   each class body as a normal member, placing it after the last declared
+   field. Ownership lives in `.dart_tool/fombok/constructors.json`, never in
+   the model source, and the sync is idempotent.
 1. `fombok.yaml` is the single source of truth. Under decision 0060 every
    eligible model under `lib/`, including a file that declares a public enum
    (even an enum-only file), is discovered automatically; `exclude` removes
