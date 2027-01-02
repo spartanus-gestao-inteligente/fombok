@@ -42,6 +42,7 @@ const List<String> expectedCategoryFolders = <String>[
   'enums',
   'validations',
   'api',
+  'translations',
 ];
 
 /// Reports every output of [buildExtensions] that lands outside the expected

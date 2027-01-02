@@ -695,6 +695,118 @@ generated_files_visible: false
     ]);
   });
 
+  test('start -g creates fombok_translations.yaml only when translations is '
+      'true', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^1.0.0
+''');
+    File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
+version: 1
+generate:
+  folder: lib/fombok_generated
+  translations: true
+''');
+    final out = StringBuffer();
+    final code = await cli(out: out, err: StringBuffer()).run(['start', '-g']);
+    expect(code, 0);
+    final translations = File(p.join(project.path, 'fombok_translations.yaml'));
+    expect(translations.existsSync(), isTrue);
+    expect(translations.readAsStringSync(), contains('pt-BR: {}'));
+    expect(translations.readAsStringSync(), contains('Email already in use'));
+    expect(out.toString(), contains('fombok_translations.yaml'));
+    final buildYaml = File(p.join(project.path, 'build.yaml'))
+        .readAsStringSync();
+    expect(buildYaml, contains('- fombok_translations.yaml'));
+
+    // An existing file is never overwritten by a second start -g.
+    translations.writeAsStringSync('''
+pt-BR:
+  "Email already in use": "E-mail já está em uso"
+''');
+    final secondCode = await cli(
+      out: StringBuffer(),
+      err: StringBuffer(),
+    ).run(['start', '-g']);
+    expect(secondCode, 0);
+    expect(translations.readAsStringSync(), contains('E-mail já está em uso'));
+  });
+
+  test(
+    'start -g with translations false creates no translation file',
+    () async {
+      File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^1.0.0
+''');
+      File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
+version: 1
+generate:
+  folder: lib/fombok_generated
+  translations: false
+''');
+      final code = await cli(
+        out: StringBuffer(),
+        err: StringBuffer(),
+      ).run(['start', '-g']);
+      expect(code, 0);
+      expect(
+        File(p.join(project.path, 'fombok_translations.yaml')).existsSync(),
+        isFalse,
+      );
+      expect(
+        File(p.join(project.path, 'build.yaml')).readAsStringSync(),
+        isNot(contains('fombok_translations.yaml')),
+      );
+    },
+  );
+
+  test('start (watcher) creates the translation template and adds it to '
+      'build.yaml when missing', () async {
+    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: sample_app
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  fombok: ^1.0.0
+''');
+    File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
+version: 1
+generate:
+  folder: lib/fombok_generated
+  translations: true
+''');
+    File(p.join(project.path, 'build.yaml')).writeAsStringSync('''
+targets:
+  \$default:
+    sources:
+      - fombok.yaml
+      - lib/**
+    builders:
+      fombok:fombok_source:
+        enabled: true
+      fombok:fombok_registry:
+        enabled: true
+''');
+    final out = StringBuffer();
+    final code = await cli(out: out, err: StringBuffer()).run(['start']);
+    expect(code, 0);
+    final translations = File(p.join(project.path, 'fombok_translations.yaml'));
+    expect(translations.existsSync(), isTrue);
+    expect(translations.readAsStringSync(), contains('en: {}'));
+    final buildYaml = File(p.join(project.path, 'build.yaml'))
+        .readAsStringSync();
+    expect(buildYaml, contains('- fombok_translations.yaml'));
+    expect(buildYaml, contains('- fombok.yaml'));
+    expect(out.toString(), contains('fombok_translations.yaml'));
+  });
+
   test('start -g writes the editor exclusion when visible is false', () async {
     final code = await cli(
       out: StringBuffer(),

@@ -77,6 +77,65 @@ targets:
       },
     );
 
+    test('keeps fombok_translations.yaml out of the sources by default', () {
+      final merged = FombokBuildYamlMerger.merge(null);
+      final doc = loadYaml(merged) as Map;
+      final defaults = (doc['targets'] as Map)['\$default'] as Map;
+      expect(
+        (defaults['sources'] as List).contains('fombok_translations.yaml'),
+        isFalse,
+      );
+    });
+
+    test(
+      'adds fombok_translations.yaml to the sources when translations is on',
+      () {
+        final fresh = FombokBuildYamlMerger.merge(null, translations: true);
+        final freshDefaults =
+            ((loadYaml(fresh) as Map)['targets'] as Map)['\$default'] as Map;
+        expect(
+          (freshDefaults['sources'] as List),
+          containsAll(<String>['fombok.yaml', 'fombok_translations.yaml']),
+        );
+        expect(
+          FombokBuildYamlMerger.alreadyMerged(fresh, translations: true),
+          isTrue,
+        );
+        expect(FombokBuildYamlMerger.alreadyMerged(fresh), isTrue);
+
+        const existing = '''
+targets:
+  \$default:
+    sources:
+      - fombok.yaml
+      - lib/**
+    builders:
+      fombok:fombok_source:
+        enabled: true
+      fombok:fombok_registry:
+        enabled: true
+''';
+        expect(FombokBuildYamlMerger.alreadyMerged(existing), isTrue);
+        expect(
+          FombokBuildYamlMerger.alreadyMerged(existing, translations: true),
+          isFalse,
+        );
+        final merged = FombokBuildYamlMerger.merge(
+          existing,
+          translations: true,
+        );
+        final defaults =
+            ((loadYaml(merged) as Map)['targets'] as Map)['\$default'] as Map;
+        final sources = (defaults['sources'] as List).cast<String>();
+        expect(sources, contains('fombok_translations.yaml'));
+        expect(
+          sources.where((source) => source == 'fombok_translations.yaml'),
+          hasLength(1),
+        );
+        expect(FombokBuildYamlMerger.merge(merged, translations: true), merged);
+      },
+    );
+
     test('adds the default target when a build.yaml has other targets', () {
       const existing = '''
 targets:

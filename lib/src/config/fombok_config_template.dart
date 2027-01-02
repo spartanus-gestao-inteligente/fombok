@@ -45,6 +45,7 @@ generate:
   folder: lib/fombok_generated   # where the generated code lives
   mix: false                     # Mix and chaining generator family
   client: true                   # API client generator (false keeps your own dio)
+  translations: false            # global translation map (fombok_translations.yaml)
 
 generated_files_visible: false   # editor hiding only, never generation
 ''';

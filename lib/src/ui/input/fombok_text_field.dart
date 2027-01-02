@@ -27,6 +27,7 @@ import 'package:fombok/src/field/fombok_field_registry.dart';
 import 'package:fombok/src/field/fombok_model_values.dart';
 import 'package:fombok/src/locale/phone/fombok_phone_profile.dart';
 import 'package:fombok/src/field/fombok_server_errors.dart';
+import 'package:fombok/src/field/fombok_translations.dart';
 
 part 'fombok_calendar_symbols.dart';
 part 'fombok_graphic_calendar.dart';
@@ -384,6 +385,27 @@ class _FombokTextFieldState extends State<FombokTextField>
   FombokFieldDescriptor _resolve() =>
       FombokFieldDescriptorRegistry.resolve(widget.modelKey, widget.field);
 
+  /// Resolves the back-end message through the global translation map when
+  /// the model class carries `@Translations()` (decision 0094). A missing
+  /// translation or an unregistered map returns the original message.
+  String _translatedServerMessage(
+    BuildContext context,
+    FombokFieldDescriptor descriptor,
+    String message,
+  ) {
+    if (!descriptor.translatesServerMessages) {
+      return message;
+    }
+    final locale = Localizations.maybeLocaleOf(context);
+    if (locale == null) {
+      return message;
+    }
+    return FombokTranslations.translate(
+      message,
+      localeTag: locale.toLanguageTag(),
+    );
+  }
+
   void _validateCalendarConfig() {
     if (widget.calendarIconColor != null && !widget.calendarIcon) {
       throw ArgumentError.value(
@@ -740,9 +762,12 @@ class _FombokTextFieldState extends State<FombokTextField>
     final showsServerMessage =
         descriptor.capturesServerMessages ||
         widget.typeError == FombokTypeError.server;
-    final serverMessage = showsServerMessage
+    final rawServerMessage = showsServerMessage
         ? FombokServerErrors.messageFor(widget.modelKey, widget.field)
         : null;
+    final serverMessage = rawServerMessage == null
+        ? null
+        : _translatedServerMessage(context, descriptor, rawServerMessage);
     final hintText = widget.placeholder ?? descriptor.resolvedPlaceholder;
     final theme = Theme.of(context);
     final hintStyle =

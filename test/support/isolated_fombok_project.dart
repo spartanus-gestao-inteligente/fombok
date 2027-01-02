@@ -204,6 +204,7 @@ class IsolatedFombokProject {
     required List<IsolatedClassEntry> entries,
     String folder = generatedFolder,
     List<String> exclude = const <String>['lib/src'],
+    bool translations = false,
   }) {
     final buffer = StringBuffer()
       ..writeln(
@@ -234,6 +235,7 @@ class IsolatedFombokProject {
       ..writeln('generate:')
       ..writeln('  folder: $folder')
       ..writeln('  mix: false')
+      ..writeln('  translations: $translations')
       ..writeln()
       ..writeln('generated_files_visible: false');
     write('fombok.yaml', buffer.toString());

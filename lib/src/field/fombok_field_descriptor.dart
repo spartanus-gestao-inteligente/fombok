@@ -320,6 +320,7 @@ class FombokFieldDescriptor {
     this.locale,
     this.messageBack = false,
     this.messageBackAll = false,
+    this.translatesServerMessages = false,
     this.placeholder,
     this.localeField,
     this.currencyField,
@@ -377,6 +378,11 @@ class FombokFieldDescriptor {
   /// Whether the field carries `@MessageBack`, which captures every back-end
   /// validation message of the attribute (decision 0068).
   final bool messageBackAll;
+
+  /// Whether the model class carries `@Translations()`, so the back-end
+  /// message of the field is resolved through the global translation map
+  /// using the active Flutter locale (decision 0094).
+  final bool translatesServerMessages;
 
   /// Placeholder of the field, when the generated code carries one (decision
   /// 0070). Null lets [resolvedPlaceholder] derive the default from the type.

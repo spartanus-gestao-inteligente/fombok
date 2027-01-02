@@ -34,6 +34,7 @@ lib/
     builder/             Fombok generators driving the vendored builders
     cli/                 install, watch, upgrade and constructor sync commands
     config/              fombok.yaml parser and template, constructor state
+                         and translation template writer
     date/                FombokLocalDate, FombokLocalDateTime, OffsetDateTime
     enum/                enum codec runtime
     field/               field descriptors, registry, server error channel
@@ -43,6 +44,7 @@ lib/
     naming/              deterministic generated file names
     page/                Spring Data Page envelope
     runtime/             shared mapper registration
+    translations/        global translation YAML reader and Dart map generator
     ui/                  Mix chaining generator and input widget
     vendor/              vendored libraries, each with its licence file
     version/             version floor and vendored library table
@@ -105,7 +107,13 @@ to each consumer by `fombok start -g`.
 4. Generated output always lands in `lib/fombok_generated/` unless
    `generate.folder` changes it. It is a normal folder inside `lib/`, never
    committed, and hidden from the editor only when `generated_files_visible`
-   is false.
+   is false. When `generate.translations` is true, the CLI creates the root
+   `fombok_translations.yaml` template on `fombok start -g` and `fombok start`
+   when it is missing, adds the file to the `build.yaml` target sources, and
+   `FombokRegistryBuilder` also reads it and writes
+   `lib/fombok_generated/translations/fombok_translations.generated.dart`,
+   exported and registered by the registry. The watcher includes the file in
+   its signature, so a save regenerates the map.
 5. `FombokTextField` receives `modelKey` and `field`, resolves the generated
    descriptor from the runtime registry and reads the mask, parser, output
    formatter, locale and validator from it. `validateKey` controls when the

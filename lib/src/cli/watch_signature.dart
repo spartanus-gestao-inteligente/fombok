@@ -13,6 +13,7 @@ import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
 import 'package:fombok/src/config/fombok_discovery_manifest.dart';
 import 'package:fombok/src/config/fombok_project_config.dart';
+import 'package:fombok/src/translations/fombok_translations_names.dart';
 import 'package:path/path.dart' as p;
 
 /// Builds a comparable signature of the watched state of [projectRoot].
@@ -25,6 +26,10 @@ String fombokWatchSignature({
   parts.add('config:${_statSignature(configFile)}');
   final manifestFile = FombokDiscoveryManifest.fileIn(projectRoot);
   parts.add('manifest:${_statSignature(manifestFile)}');
+  final translationsFile = File(
+    p.join(projectRoot.path, fombokTranslationsFileName),
+  );
+  parts.add('translations:${_statSignature(translationsFile)}');
   final lib = Directory(p.join(projectRoot.path, 'lib'));
   if (lib.existsSync()) {
     for (final entity in lib.listSync(recursive: true, followLinks: false)) {

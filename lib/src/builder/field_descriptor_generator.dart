@@ -18,6 +18,7 @@ import 'package:fombok/src/annotations/fombok_constraints.dart' as constraints;
 import 'package:fombok/src/annotations/fombok_message_back.dart';
 import 'package:fombok/src/annotations/fombok_field_types.dart' as field_types;
 import 'package:fombok/src/annotations/fombok_model.dart';
+import 'package:fombok/src/annotations/fombok_translations.dart';
 import 'package:fombok/src/field/fombok_pattern_limits.dart';
 import 'package:fombok/src/field/fombok_placeholders.dart';
 import 'package:fombok/src/locale/fombok_locale.dart';
@@ -129,6 +130,9 @@ class FombokFieldDescriptorGenerator {
   };
 
   static final TypeChecker _fombokModel = TypeChecker.typeNamed(FombokModel);
+  static final TypeChecker _translationsAnnotation = TypeChecker.typeNamed(
+    Translations,
+  );
   static final TypeChecker _messageBackAnnotation = TypeChecker.typeNamed(
     MessageBack,
   );
@@ -156,6 +160,14 @@ class FombokFieldDescriptorGenerator {
         continue;
       }
       final hasFombokModel = _fombokModel.hasAnnotationOf(element);
+      final hasTranslations = _translationsAnnotation.hasAnnotationOf(element);
+      if (hasTranslations && !hasFombokModel) {
+        throw FombokGenerationException(
+          '$sourcePath: class $className carries @Translations but not '
+          '@FombokModel. Add @FombokModel() to $className or remove '
+          '@Translations().',
+        );
+      }
       for (final field in element.fields) {
         final fieldName = field.name ?? '';
         if (field.isPrivate || field.isStatic || fieldName.isEmpty) {
@@ -167,6 +179,7 @@ class FombokFieldDescriptorGenerator {
           fieldName: fieldName,
           sourcePath: sourcePath,
           lowerPrefix: lowerPrefix,
+          translatesServerMessages: hasTranslations,
         );
         if (descriptor == null) {
           continue;
@@ -231,6 +244,7 @@ class FombokFieldDescriptorGenerator {
     required String fieldName,
     required String sourcePath,
     required String lowerPrefix,
+    required bool translatesServerMessages,
   }) {
     final typeText = field.type.getDisplayString();
     String? bindingName;
@@ -524,6 +538,9 @@ class FombokFieldDescriptorGenerator {
     }
     if (hasMessageBackAnnotation) {
       buffer.write('  messageBackAll: true,\n');
+    }
+    if (translatesServerMessages) {
+      buffer.write('  translatesServerMessages: true,\n');
     }
     if (kind == 'money') {
       buffer

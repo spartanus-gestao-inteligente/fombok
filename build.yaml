@@ -27,6 +27,7 @@ targets:
   $default:
     sources:
       - fombok.yaml
+      - fombok_translations.yaml
       - lib/**
       - test/**
       - bin/**

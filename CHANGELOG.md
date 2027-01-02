@@ -4,6 +4,23 @@ Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at S
 
 ## 1.0.2
 
+- Global back-end message translations (decision 0094):
+  `generate.translations: true` in `fombok.yaml` makes `fombok start -g` and
+  `fombok start` create the root `fombok_translations.yaml` template when it
+  does not exist (never overwriting existing translations), and makes the
+  builder generate `lib/fombok_generated/translations/fombok_translations.generated.dart`
+  with the language-keyed map and `fombokRegisterTranslations()`, exported and
+  registered by `fombok_registry.dart`. The watcher watches
+  `fombok_translations.yaml`, and `translations: true` adds it to the
+  `build.yaml` target sources. The new class annotation `@Translations()`
+  marks the descriptors of a model class with `translatesServerMessages`, so
+  `FombokTextField` translates the stored `FombokServerErrors` message using
+  the active Flutter locale (`pt` resolves to `pt-BR`, `zh` to `zh-Hans`,
+  `en` and `es` keep their tags), with fallback to the original English
+  message and no new widget parameter. Missing translations, extra language
+  blocks, multi-line messages, invalid YAML errors with file and line, and
+  the default `false` (no extra file or generated code) are covered by tests.
+
 - Constructor annotations in the Lombok style: `@WithoutConstructor()` generates
   a constructor with no parameters, `@CompulsoryConstructor()` generates named
   parameters only for the required fields, and `@FullConstructor()` generates

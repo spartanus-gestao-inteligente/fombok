@@ -29,7 +29,7 @@ class FombokConfigParser {
     'override',
     'serializers',
   };
-  static const _generateKeys = {'folder', 'mix', 'client'};
+  static const _generateKeys = {'folder', 'mix', 'client', 'translations'};
 
   static FombokConfig parse(
     String source, {
@@ -173,6 +173,12 @@ class FombokConfigParser {
         '$name: generate.client',
         name,
         fallback: true,
+      ),
+      translations: _boolean(
+        value['translations'],
+        '$name: generate.translations',
+        name,
+        fallback: false,
       ),
     );
   }

@@ -15,6 +15,7 @@ void main() {
       expect(config.exclude, isEmpty);
       expect(config.generate.folder, 'lib/fombok_generated');
       expect(config.generate.mix, isFalse);
+      expect(config.generate.translations, isFalse);
       expect(config.generatedFilesVisible, isFalse);
     });
 
@@ -41,6 +42,7 @@ generated_files_visible: true
       expect(config.generate.folder, 'lib/gen');
       expect(config.generate.mix, isTrue);
       expect(config.generate.client, isTrue);
+      expect(config.generate.translations, isFalse);
       expect(config.generatedFilesVisible, isTrue);
       expect(config.exclude, ['lib/legacy_thing.dart']);
     });
@@ -298,6 +300,31 @@ classes:
       final on = FombokConfigParser.parse('version: 1\n');
       expect(off.generate.client, isFalse);
       expect(on.generate.client, isTrue);
+    });
+
+    test('generate.translations defaults to false and accepts true', () {
+      final fallback = FombokConfigParser.parse('version: 1\n');
+      expect(fallback.generate.translations, isFalse);
+      final off = FombokConfigParser.parse(
+        'version: 1\ngenerate:\n  translations: false\n',
+      );
+      expect(off.generate.translations, isFalse);
+      final on = FombokConfigParser.parse(
+        'version: 1\ngenerate:\n  translations: true\n',
+      );
+      expect(on.generate.translations, isTrue);
+      expect(
+        () => FombokConfigParser.parse(
+          'version: 1\ngenerate:\n  translations: 1\n',
+        ),
+        throwsA(
+          isA<FombokConfigException>().having(
+            (error) => error.message,
+            'message',
+            contains('generate.translations'),
+          ),
+        ),
+      );
     });
 
     test('an unknown serializer dataset is refused', () {

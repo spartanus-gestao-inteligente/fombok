@@ -17,6 +17,8 @@ import 'package:fombok/src/config/fombok_config_template.dart';
 import 'package:fombok/src/config/fombok_discovery_manifest.dart';
 import 'package:fombok/src/config/fombok_model_discovery.dart';
 import 'package:fombok/src/naming/fombok_generated_names.dart';
+import 'package:fombok/src/translations/fombok_translations_names.dart';
+import 'package:fombok/src/translations/fombok_translations_yaml.dart';
 import 'package:fombok/src/ui/chaining/fombok_chaining_generator.dart';
 import 'package:fombok/src/version/runtime_floor.dart';
 import 'package:path/path.dart' as p;
@@ -398,7 +400,11 @@ class FombokSourceBuilder implements Builder {
 /// `generate.mix` is true, the chaining library of the project (decisions
 /// 0027 and 0055).
 class FombokRegistryBuilder implements Builder {
-  FombokRegistryBuilder(this.folder, {this.mix = false});
+  FombokRegistryBuilder(
+    this.folder, {
+    this.mix = false,
+    this.translations = false,
+  });
 
   final String folder;
 
@@ -406,22 +412,46 @@ class FombokRegistryBuilder implements Builder {
   /// chaining library is not declared as an output and never written.
   final bool mix;
 
+  /// Whether `generate.translations` is on in `fombok.yaml`. When true the
+  /// builder also reads `fombok_translations.yaml` and writes the Dart
+  /// translation map under `translations/` inside the generated folder.
+  final bool translations;
+
   @override
   Map<String, List<String>> get buildExtensions => {
     '^$fombokConfigFileName': [
       '$folder/$fombokRegistryFileName',
       if (mix) '$folder/$fombokChainingFileName',
     ],
+    if (translations)
+      '^$fombokTranslationsFileName': [fombokTranslationsGeneratedPath(folder)],
   };
 
   @override
   Future<void> build(BuildStep buildStep) async {
     try {
+      if (buildStep.inputId.path == fombokTranslationsFileName) {
+        await _buildTranslations(buildStep);
+        return;
+      }
       await _buildRegistry(buildStep);
     } on FombokGenerationException catch (error) {
       _recordGenerationFailure(error);
       rethrow;
     }
+  }
+
+  Future<void> _buildTranslations(BuildStep buildStep) async {
+    ensureRuntimeSupported();
+    final source = await buildStep.readAsString(buildStep.inputId);
+    final catalog = FombokTranslationsCatalog.parse(
+      source,
+      sourcePath: fombokTranslationsFileName,
+    );
+    final output = buildStep.allowedOutputs.firstWhere(
+      (asset) => asset.path.endsWith(fombokTranslationsGeneratedFileName),
+    );
+    await buildStep.writeAsString(output, fombokTranslationsCode(catalog));
   }
 
   Future<void> _buildRegistry(BuildStep buildStep) async {
@@ -467,6 +497,17 @@ class FombokRegistryBuilder implements Builder {
           'again.',
         );
       }
+    }
+
+    if (config.generate.translations &&
+        !await buildStep.canRead(
+          AssetId(package, fombokTranslationsFileName),
+        )) {
+      throw const FombokGenerationException(
+        'fombok_translations.yaml is missing while generate.translations is '
+        'true in fombok.yaml. Run "fombok start" or "fombok start -g" to '
+        'create the template, then fill the translations and run again.',
+      );
     }
 
     final profiles = <String, FombokSourceProfile>{
@@ -540,6 +581,7 @@ Builder fombokRegistryBuilderFromProject() {
   return FombokRegistryBuilder(
     config.generate.folder,
     mix: config.generate.mix,
+    translations: config.generate.translations,
   );
 }
 

@@ -14,11 +14,14 @@ import 'package:fombok/src/cli/source_reference_cleaner.dart';
 import 'package:fombok/src/cli/watch_formatter.dart';
 import 'package:fombok/src/cli/watch_signature.dart';
 import 'package:fombok/src/config/fombok_build_diary.dart';
+import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_config_exception.dart';
 import 'package:fombok/src/config/fombok_config_file.dart';
 import 'package:fombok/src/config/fombok_config_resolver.dart';
 import 'package:fombok/src/config/fombok_config_template.dart';
 import 'package:fombok/src/config/fombok_project_config.dart';
+import 'package:fombok/src/config/fombok_translations_file.dart';
+import 'package:fombok/src/translations/fombok_translations_names.dart';
 import 'package:fombok/src/util/safe_file_writer.dart';
 import 'package:fombok/src/version/dart_executable.dart';
 import 'package:fombok/src/version/fombok_bundle.dart';
@@ -343,6 +346,12 @@ Usage:
     }
 
     final installedConfig = FombokConfigFile.read(projectRoot);
+    if (fombokEnsureTranslationsTemplate(projectRoot, installedConfig)) {
+      _out.writeln(
+        'Created $fombokTranslationsFileName with the language template. '
+        'Fill the translations; the map is generated on the next pass.',
+      );
+    }
     final visibility = FombokEditorVisibility.apply(
       projectRoot.path,
       installedConfig,
@@ -378,13 +387,19 @@ Usage:
     final existingBuild = buildYamlFile.existsSync()
         ? buildYamlFile.readAsStringSync()
         : null;
-    if (FombokBuildYamlMerger.alreadyMerged(existingBuild)) {
+    if (FombokBuildYamlMerger.alreadyMerged(
+      existingBuild,
+      translations: installedConfig.generate.translations,
+    )) {
       _out.writeln('build.yaml already enables the Fombok builders.');
     } else {
       FombokSafeFileWriter.writeString(
         projectRoot.path,
         buildYamlFile.path,
-        FombokBuildYamlMerger.merge(existingBuild),
+        FombokBuildYamlMerger.merge(
+          existingBuild,
+          translations: installedConfig.generate.translations,
+        ),
       );
       _out.writeln(
         existingBuild == null
@@ -463,6 +478,9 @@ Usage:
     }
 
     final config = FombokConfigFile.read(projectRoot);
+    if (config.generate.translations) {
+      _ensureTranslationsSetup(config);
+    }
     // Decision 0083: the builder manifest keeps the analyzer out of the
     // watcher wrapper. Without a manifest yet, a light text scanner runs.
     final resolved = FombokConfigResolver.resolve(projectRoot, config);
@@ -538,18 +556,21 @@ Usage:
           fombokWatchSignature(projectRoot: projectRoot, config: config),
       runBuild: () async {
         FombokBuildDiary.clear(projectRoot);
+        final FombokConfig currentConfig;
         try {
+          currentConfig = FombokConfigFile.read(projectRoot);
+          if (currentConfig.generate.translations) {
+            _ensureTranslationsSetup(currentConfig);
+          }
           FombokConstructorSyncer.sync(
             projectRoot: projectRoot,
-            config: config,
+            config: currentConfig,
           );
+        } on FombokConfigException catch (error) {
+          _writeBuildFailure(projectRoot, error.message);
+          return 1;
         } on FombokGenerationException catch (error) {
-          FombokBuildDiary.failure(<FombokBuildDiaryError>[
-            FombokBuildDiaryError(
-              file: _fileInMessage(error.message),
-              message: error.message,
-            ),
-          ]).write(projectRoot);
+          _writeBuildFailure(projectRoot, error.message);
           return 1;
         }
         return _runWatch(
@@ -793,6 +814,32 @@ Usage:
     }
     found.sort();
     return found;
+  }
+
+  void _ensureTranslationsSetup(FombokConfig config) {
+    if (fombokEnsureTranslationsTemplate(projectRoot, config)) {
+      _out.writeln(
+        'Created $fombokTranslationsFileName with the language template. '
+        'Fill the translations; the watcher regenerates the map on save.',
+      );
+    }
+    final buildYamlFile = File(p.join(projectRoot.path, 'build.yaml'));
+    final existing = buildYamlFile.existsSync()
+        ? buildYamlFile.readAsStringSync()
+        : null;
+    if (!FombokBuildYamlMerger.alreadyMerged(existing, translations: true)) {
+      FombokSafeFileWriter.writeString(
+        projectRoot.path,
+        buildYamlFile.path,
+        FombokBuildYamlMerger.merge(existing, translations: true),
+      );
+    }
+  }
+
+  void _writeBuildFailure(Directory projectRoot, String message) {
+    FombokBuildDiary.failure(<FombokBuildDiaryError>[
+      FombokBuildDiaryError(file: _fileInMessage(message), message: message),
+    ]).write(projectRoot);
   }
 
   static String? _fileInMessage(String message) {

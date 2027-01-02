@@ -6,6 +6,7 @@ import 'package:fombok/src/builder/generated_identifier_prefix.dart';
 import 'package:fombok/src/config/fombok_config.dart';
 import 'package:fombok/src/config/fombok_model_discovery.dart';
 import 'package:fombok/src/naming/fombok_generated_names.dart';
+import 'package:fombok/src/translations/fombok_translations_names.dart';
 
 import 'generated_file_header.dart';
 import 'generated_literal.dart';
@@ -61,6 +62,7 @@ String fombokRegistryCode(
   final files = <String>[
     for (final entry in entries) entry.relativePath,
     if (config.generate.mix) fombokChainingFileName,
+    if (config.generate.translations) fombokTranslationsRelativePath,
   ]..sort();
 
   final buffer = StringBuffer()
@@ -92,6 +94,13 @@ String fombokRegistryCode(
     buffer.write('\n');
   }
 
+  if (config.generate.translations) {
+    buffer.write(
+      'import ${dartStringLiteral(fombokTranslationsRelativePath)} '
+      'as fombokTranslations;\n\n',
+    );
+  }
+
   if (files.isEmpty) {
     buffer.write('// No eligible model was found under lib/.\n');
   } else {
@@ -109,6 +118,9 @@ String fombokRegistryCode(
     ..write('/// startup, for example in main before runApp, or in the test\n')
     ..write('/// setup.\n')
     ..write('void fombokRegisterFieldDescriptors() {\n');
+  if (config.generate.translations) {
+    buffer.write('  fombokTranslations.fombokRegisterTranslations();\n');
+  }
   for (var i = 0; i < validations.length; i++) {
     final entry = validations[i];
     final mapName =

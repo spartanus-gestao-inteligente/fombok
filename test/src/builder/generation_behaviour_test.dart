@@ -366,6 +366,10 @@ void main() {
     project.delete('lib/example/calendar_bad_locale.dart');
     project.delete('lib/example/calendar_bad_color.dart');
     project.delete('lib/example/calendar_datetime_graphic.dart');
+    project.delete('lib/example/translated_model.dart');
+    project.delete('lib/example/bad_translations_model.dart');
+    project.delete('fombok_translations.yaml');
+    project.delete('lib/fombok_generated/translations');
     project.delete('.dart_tool/fombok/build-diary.json');
   });
 
@@ -1224,6 +1228,10 @@ void _extraTests() {
   });
   setUp(() {
     project.restoreConfig();
+    project.delete('lib/example/translated_model.dart');
+    project.delete('lib/example/bad_translations_model.dart');
+    project.delete('fombok_translations.yaml');
+    project.delete('lib/fombok_generated/translations');
     project.delete('lib/example/contact_model.dart');
     project.delete('lib/example/status_only.dart');
     project.delete('lib/example/body_client.dart');
@@ -1495,6 +1503,147 @@ class SyntaxBroken {
     expect(errors, isNotEmpty);
     expect(errors.first['file'], 'lib/example/broken_customer.dart');
     expect(errors.first['message'], contains('@Cpf'));
+  }, timeout: generationTestTimeout);
+
+  test('generate.translations false writes no translation file or code', () async {
+    project.restoreConfig();
+    project.delete('fombok_translations.yaml');
+    final result = await project.generate();
+    expect(result.succeeded, isTrue, reason: result.describe);
+    expect(
+      project.exists(
+        'lib/fombok_generated/translations/fombok_translations.generated.dart',
+      ),
+      isFalse,
+    );
+    final registry = project.read('lib/fombok_generated/fombok_registry.dart');
+    expect(registry, isNot(contains('fombokTranslations')));
+    expect(
+      registry,
+      isNot(contains('translations/fombok_translations.generated.dart')),
+    );
+  }, timeout: generationTestTimeout);
+
+  test('generate.translations true generates and updates the translation map', () async {
+    project.writeConfig(
+      entries: const <IsolatedClassEntry>[],
+      translations: true,
+    );
+    project.write('fombok_translations.yaml', '''
+en:
+  "Email already in use": "Email already in use"
+pt-BR:
+  "Email already in use": "E-mail já está em uso"
+es:
+  "Email already in use": "El correo ya está en uso"
+zh-Hans:
+  "Email already in use": "邮箱已被使用"
+''');
+    final first = await project.generate();
+    expect(first.succeeded, isTrue, reason: first.describe);
+    const generatedPath =
+        'lib/fombok_generated/translations/fombok_translations.generated.dart';
+    expect(project.exists(generatedPath), isTrue);
+    final code = project.read(generatedPath);
+    expect(code, contains('fombokTranslationsMap'));
+    expect(code, contains('"Email already in use": "E-mail já está em uso"'));
+    expect(
+      code,
+      contains('"Email already in use": "El correo ya está en uso"'),
+    );
+    expect(code, contains('"Email already in use": "邮箱已被使用"'));
+    expect(code, contains('void fombokRegisterTranslations()'));
+    final registry = project.read('lib/fombok_generated/fombok_registry.dart');
+    expect(
+      registry,
+      contains('export "translations/fombok_translations.generated.dart";'),
+    );
+    expect(
+      registry,
+      contains('fombokTranslations.fombokRegisterTranslations();'),
+    );
+
+    project.write('fombok_translations.yaml', '''
+pt-BR:
+  "Email already in use": "E-mail em uso"
+''');
+    final second = await project.generate();
+    expect(second.succeeded, isTrue, reason: second.describe);
+    final updated = project.read(generatedPath);
+    expect(updated, contains('"Email already in use": "E-mail em uso"'));
+    expect(updated, isNot(contains('E-mail já está em uso')));
+    expect(updated, isNot(contains('zh-Hans')));
+  }, timeout: generationTestTimeout);
+
+  test(
+    'invalid fombok_translations.yaml stops with file, line and fix',
+    () async {
+      project.writeConfig(
+        entries: const <IsolatedClassEntry>[],
+        translations: true,
+      );
+      project.write('fombok_translations.yaml', 'pt-BR: [broken\n');
+      final result = await project.generate();
+      expect(result.succeeded, isFalse);
+      expect(result.output, contains('fombok_translations.yaml'));
+      expect(result.output, contains('line '));
+      expect(result.output, contains('Fix the syntax'));
+    },
+    timeout: generationTestTimeout,
+  );
+
+  test('@Translations marks the descriptors of the class only', () async {
+    project.writeConfig(entries: const <IsolatedClassEntry>[]);
+    project.write('lib/example/translated_model.dart', '''
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+@Translations()
+class TranslatedModel {
+  TranslatedModel({this.email});
+
+  @MessageBack()
+  @Email(optional: true)
+  final String? email;
+}
+
+@FombokModel()
+class PlainModel {
+  PlainModel({this.email});
+
+  @MessageBack()
+  @Email(optional: true)
+  final String? email;
+}
+''');
+    final result = await project.generate();
+    expect(result.succeeded, isTrue, reason: result.describe);
+    final code = project.generatedText(
+      'validations/example__translated_model.generated.dart',
+    );
+    expect(RegExp('translatesServerMessages: true').allMatches(code).length, 1);
+    expect(code, contains("className: 'TranslatedModel'"));
+    expect(code, contains("className: 'PlainModel'"));
+  }, timeout: generationTestTimeout);
+
+  test('@Translations without @FombokModel is a readable error', () async {
+    project.writeConfig(entries: const <IsolatedClassEntry>[]);
+    project.write('lib/example/bad_translations_model.dart', '''
+import 'package:fombok/fombok.dart';
+
+@Translations()
+class NoModelClass {
+  NoModelClass({this.email});
+
+  @Email(optional: true)
+  final String? email;
+}
+''');
+    final result = await project.generate();
+    expect(result.succeeded, isFalse);
+    expect(result.output, contains('lib/example/bad_translations_model.dart'));
+    expect(result.output, contains('@Translations'));
+    expect(result.output, contains('@FombokModel'));
   }, timeout: generationTestTimeout);
 
   test('date annotation generates only date rule fields (0091)', () async {

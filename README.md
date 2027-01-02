@@ -115,6 +115,7 @@ generate:
   folder: lib/fombok_generated
   mix: false
   client: true
+  translations: false
 generated_files_visible: false
 ```
 
@@ -141,9 +142,11 @@ plain text: quotes (`"` or `'`) and control characters are refused by the
 parser, and the generator escapes `\`, `'`, `$` and line breaks when emitting
 the generated key (decision 0069). `serializers` accepts the
 known Spring contracts `money`, `date` and `page`; any other name is a
-configuration error. `generate.mix` switches the chaining generator and
-`generate.client` switches the API client generator. The old `yes` key is
-still accepted for compatibility and ignored.
+configuration error. `generate.mix` switches the chaining generator,
+`generate.client` switches the API client generator and
+`generate.translations` switches the global back-end message translation map
+described in Translated back-end messages. The old `yes` key is still
+accepted for compatibility and ignored.
 
 ## Migration scenarios
 
@@ -1325,6 +1328,76 @@ CPF and birth date in `UserRequest`, postal code in `AddressRequest`. A field
 shows the back-end message under the field and clears it when the user edits
 the value. Local validation runs first and stops an invalid form before the
 request leaves the app.
+
+### Translated back-end messages (decision 0094)
+
+With `generate.translations: true` in `fombok.yaml`, the CLI creates the
+global translation file `fombok_translations.yaml` at the project root when
+`fombok start -g` or `fombok start` runs and the file does not exist yet. The
+file is organized by language tag; each key is the message exactly as the back
+end sends it in English and each value is its translation:
+
+```yaml
+en:
+  "Email already in use": "Email already in use"
+pt-BR:
+  "Email already in use": "E-mail já está em uso"
+es:
+  "Email already in use": "El correo ya está en uso"
+zh-Hans:
+  "Email already in use": "邮箱已被使用"
+```
+
+The template written on start has comments, the four language blocks and an
+empty map for each language, and it is never overwritten, so the developer's
+translations stay untouched. Extra language blocks are accepted. `pt` and
+every `pt-*` tag resolve to `pt-BR`, `zh` and every `zh-*` tag resolve to
+`zh-Hans`, and `en` and `es` keep their tags; a message missing from a
+language, or an empty translation, falls back to the original English
+message. A field with several back-end messages joined by a line break
+translates each line.
+
+The builder reads `fombok_translations.yaml` and generates
+`lib/fombok_generated/translations/fombok_translations.generated.dart` with
+`fombokTranslationsMap` and `fombokRegisterTranslations()`. The registry
+re-exports it and `fombokRegisterFieldDescriptors()` calls
+`fombokRegisterTranslations()`, so the normal startup call already registers
+the map. The file is added to the `build.yaml` target sources when
+`translations: true`, and the watcher `fombok start` watches
+`fombok_translations.yaml`: editing and saving the YAML regenerates the map
+without restarting. An invalid YAML or a wrong shape stops the build with a
+readable error naming `fombok_translations.yaml`, the line and how to fix it.
+With `translations: false` (the default) nothing changes: no YAML file is
+created and no translation code is generated.
+
+Put `@Translations()` on the model class next to `@FombokModel()` to opt in to
+the translated back-end messages of that class:
+
+```dart
+@FombokModel()
+@Translations()
+class UserRequest {
+  @MessageBack()
+  @Email()
+  final String email;
+
+  @NotNull(message: 'Informe o nome')
+  final String name;
+}
+```
+
+Without `@Translations()`, a field with `@MessageBack()` or
+`messageBack: true` shows the stored back-end message exactly as it arrived.
+With `@Translations()`, the generated descriptors of the class carry
+`translatesServerMessages: true` and `FombokTextField` resolves the stored
+message of `FombokServerErrors` through `FombokTranslations` using the active
+Flutter locale (`Localizations.maybeLocaleOf(context)`), with no new widget
+parameter and no code in the screen. When the key is absent, or when the
+translation map is not registered (for example with `translations: false`),
+the original English message is shown, so the annotation never breaks the
+build. `FombokTranslations.normalizeLanguageTag` documents the tag
+normalization and `FombokTranslations.translate(message, localeTag: ...)` can
+be called directly outside a widget.
 
 ### Paginated listing with FombokPage
 
@@ -2853,6 +2926,7 @@ lib/fombok_generated/
   enums/           enum codecs
   validations/     field descriptors and their maps
   api/             generated @FombokApi client implementations
+  translations/    global back-end message translation map (translations: true)
   fombok_chaining.dart   generated Mix chaining helpers (generate.mix on)
   fombok_registry.dart   root registry: exports everything and registers descriptors
 ```
@@ -3126,7 +3200,8 @@ What it does today:
 - Configuration in `fombok.yaml`: automatic discovery of eligible models,
   public enum files and `@FombokApi` clients, `exclude`, per file `classes`
   overrides (`caseStyle`, `override`, `serializers`), `generate.folder`,
-  `generate.mix`, `generate.client` and `generated_files_visible`.
+  `generate.mix`, `generate.client`, `generate.translations` and
+  `generated_files_visible`.
 - Generated code in `lib/fombok_generated/`, organized in category subfolders
   with one root registry (`fombok_registry.dart`) and editor hiding in VS Code
   and Android Studio.

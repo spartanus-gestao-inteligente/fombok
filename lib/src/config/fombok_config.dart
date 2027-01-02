@@ -60,6 +60,7 @@ class FombokGenerateSection {
     this.folder = defaultFolder,
     this.mix = false,
     this.client = true,
+    this.translations = false,
   });
 
   /// Folder of the generated code (decision 0034).
@@ -74,6 +75,12 @@ class FombokGenerateSection {
   /// builder emits no @FombokApi implementation, so a project that keeps its
   /// own dio still uses the mapper, the enum codec and the value objects.
   final bool client;
+
+  /// Global translation map switch (decision 0094). When true the CLI creates
+  /// `fombok_translations.yaml` at the project root and the builder generates
+  /// the Dart translation map in `lib/fombok_generated/translations/`. False
+  /// keeps the default flow, with no extra file and no translation code.
+  final bool translations;
 }
 
 /// Serializer datasets the configuration accepts on a class entry
