@@ -436,15 +436,52 @@ enum ApiErrorEnum { badRequest, conflict, notFound, unknown }
 
 #### Real migration
 
-The production front `company_front` was migrated with configuration only,
-without changing any application logic. Its complete `fombok.yaml`:
+The production front `company_front` (Flutter Web for the Spartanus
+institutional site) migrated from `dart_mappable`, `retrofit` and `dio` to
+Fombok 1.0.1 in one real migration. The install started with:
+
+```sh
+flutter pub add fombok
+dart run fombok start -g
+```
+
+The CLI warned about the replaced libraries, asked for confirmation and then
+removed `dart_mappable`, `retrofit`, `dio`, `dart_mappable_builder` and
+`retrofit_generator`. It deleted 22 old generated files (16 `*.mapper.dart`
+and 6 Retrofit `*.g.dart`), cleaned `part` directives, imports, annotations
+and mixins in 22 source files, created `build.yaml`, `fombok.yaml` and
+`.vscode/settings.json`, and listed the files that still imported
+`package:dio` for manual handling. The first generation pass exited with code
+1 while it discovered the declarations that needed configuration or
+annotation, which is the expected iterative flow of Scenario 3. With the
+configuration below and the four annotated backend enums, the pass finished
+green:
+
+```text
+Built with build_runner/aot in 8s; wrote 29 outputs.
+```
+
+The final `fombok.yaml`:
 
 ```yaml
 version: 1
 
 exclude:
   - lib/l10n
+  - lib/repositories/api_client.dart
   - lib/repositories/cep_repository.dart
+  - lib/repositories/cnpj_repository.dart
+  - lib/repositories/interest_repository.dart
+  - lib/repositories/language_repository.dart
+  - lib/repositories/lead_repository.dart
+  - lib/repositories/manchete_repository.dart
+  - lib/repositories/pendrive_repository.dart
+  - lib/repositories/product_repository.dart
+  - lib/repositories/vacancy_repository.dart
+  - lib/models/resume_file.dart
+  - lib/routes/product_target.dart
+  - lib/views/components/language_selector.dart
+  - lib/views/product_page_copy.dart
   - lib/views/product_listing.dart
   - lib/views/status_notice.dart
   - lib/views/components/error_messages.dart
@@ -460,11 +497,11 @@ classes: []
 generate:
   folder: lib/fombok_generated
   mix: false
-  client: true
+  client: false
 ```
 
-The backend enums received `@FombokEnum()`, which uses the open codec so an
-unknown value decodes to null:
+The four backend enums received `@FombokEnum()`, which uses the open codec so
+an unknown value decodes to null:
 
 `lib/enums/api_error_enum.dart`:
 
@@ -514,16 +551,85 @@ import 'package:fombok/fombok.dart';
 enum WorkModeEnum { remote, hybrid, onsite }
 ```
 
-The real migration finished green with the generation output:
+##### Keep your own Dio
 
-```text
-Built with build_runner/aot in 8s; wrote 29 outputs.
-```
+The manual `package:dio` list was resolved with the keep your own Dio mode
+(`generate.client: false`) instead of the generated HTTP client:
 
-Only `fombok.yaml` and the `@FombokEnum()` annotations were needed; no
-application logic changed. The manual `package:dio` imports listed at the end
-of the `dart run fombok start -g` output are not handled by the installer and
-remain for a later manual step.
+- The project depends on Dio types to map failures: `apiErrorFrom` and
+  `apiErrorOf`, `DioException`, `statusCode`, `response.data` and the
+  `X-Correlation-Id` header.
+- The generated client creates its own vendored Dio and would not carry the
+  project settings: 12 second timeouts, `application/json` content type, the
+  `Accept` header and the session interceptor with the Bearer token.
+- The multipart resume upload degrades in the generated client:
+  `MultipartFile` becomes `InvalidType` instead of a file part.
+- `CepRepository` calls ViaCEP from the browser and `PendriveRepository`
+  probes the local health endpoint; both need public HTTP on Flutter Web.
+- The 35 tests that use `HttpClientAdapter` fakes keep asserting the exact
+  requests unchanged.
+
+With `dio: ^5.11.1` kept, the six API repositories lost their `@FombokApi`
+interfaces and call `_dio` directly, reproducing the route, query string,
+`Accept-Language` header, body and multipart form of each old call. The
+generated model mappers and enum codecs still come from Fombok. The models
+became plain classes: 9 `fromJson` factories left by `dart_mappable` were
+removed, and the application reads the generated `XMapper.fromMap`, `toMap`
+and `copyWith` through `lib/fombok_generated/fombok_registry.dart`.
+`analysis_options.yaml` excludes `lib/fombok_generated/**` from the analyzer
+(the generated output had 7 unused imports and 77 infos). Three test files
+were adapted to import the registry and to decode `Manchete` through
+`MancheteMapper.fromMap` with `MancheteBlockMapper.ensureInitialized()` in
+`setUpAll`.
+
+In this mode, regenerate with `dart run build_runner build` or with the
+`dart run fombok start` watcher. Do not run `dart run fombok start -g` again:
+the installer always offers to remove Dio, and accepting it would require
+redoing the manual Dio migration.
+
+##### Before and after
+
+| Group | Before | After | Delta |
+| --- | --- | --- | --- |
+| Old generated mapper and g files (22 files) | 3,273 lines | 0 | -3,273 |
+| Fombok generated files in `lib/fombok_generated` (16 files) | 0 | 2,779 lines | +2,779 |
+| Manual `lib/` without generated and l10n | 19,530 lines | 19,426 lines | -104 |
+| `lib/l10n/*.dart` (untouched) | 8,121 lines | 8,121 lines | 0 |
+| Tests | 23,901 lines | 23,910 lines | +9 |
+
+Generated code went from 22 files and 3,273 lines to 16 files and 2,779 lines.
+
+##### Validation after the migration
+
+- `flutter pub get` succeeded.
+- `dart analyze --fatal-infos` finished with 0 errors and 0 warnings and the
+  same 148 pre-existing `deprecated_member_use` infos.
+- `flutter test` passed with 933 tests.
+- `flutter build web --release --no-tree-shake-icons --wasm` succeeded.
+- With the real Spring Boot backend and PostgreSQL running, all routes
+  answered 200: `/api/v1/products`, `/api/v1/manchetes`, media,
+  `/pt-BR/produtos`, `/pt-BR/produto/guarda-me`, `/pt-BR/manchetes` and
+  `/pt-BR/vagas`, with zero console errors and the same layout, colors,
+  fonts, icons and data.
+- The write contract was checked without inserting rows: `OPTIONS /leads`
+  preflight answered 200 and `POST /leads` with invalid data answered 400
+  `VALIDATION_ERROR`.
+- The database before and after the check was identical: `product` 4,
+  `manchete` 2, `vacancy` 1, `lead` 10, `manchete_view` 3. The backend and
+  the static server were stopped afterwards.
+
+##### Notes and known issues from Fombok 1.0.1
+
+- A generated nested model mapper does not initialize the child mapper. The
+  parent mapper imports the child generated library without calling
+  `ChildMapper.ensureInitialized()`, so decoding a nested model requires
+  calling it once in the app startup or test setup.
+- A generated mapper of a class with `Uint8List` does not import
+  `dart:typed_data`; `resume_file` was excluded because it is an upload
+  holder and not a wire model.
+- A generated client with a `MultipartFile` part produces `InvalidType` and
+  writes the part into `fields`; this is one of the reasons the project uses
+  the keep your own Dio mode.
 
 ## How it was applied in the reference application
 

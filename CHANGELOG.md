@@ -13,8 +13,10 @@ and the real code examples for the small CRUD scenario; expanded Scenario 1
 with the complete new project flow, the watcher outputs, the `lib/user.dart`
 example and the real error message behavior. The README scenarios reflect the
 real tests of Scenario 1 (new project from scratch) and Scenario 2 (small CRUD
-test application) and the real migration of Company in this same version. No
-functional API changes.
+test application) and document the real migration of Company (company_front)
+with its final fombok.yaml, backend enum annotations, keep your own Dio
+decision, before and after line counts, backend validation and known issues in
+this same version. No functional API changes.
 
 ## 1.0.1
 
