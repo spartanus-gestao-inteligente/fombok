@@ -7,8 +7,10 @@ Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at S
 Metadata and quality update with no functional API changes: shortened the
 pub.dev package description, updated the `built_collection`, `material_ui` and
 `http_parser` dependency constraints, formatted the Dart sources with
-`dart format` and fixed library doc comment placement. The public API and
-runtime behavior are unchanged.
+`dart format` and fixed library doc comment placement. The README gained a
+migration section covering new empty projects, small projects that still use
+the legacy libraries and production migrations configured through
+`fombok.yaml`. The public API and runtime behavior are unchanged.
 
 ## 1.0.0
 

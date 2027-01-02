@@ -145,6 +145,102 @@ configuration error. `generate.mix` switches the chaining generator and
 `generate.client` switches the API client generator. The old `yes` key is
 still accepted for compatibility and ignored.
 
+## Migration scenarios
+
+There are three adoption scenarios. Each one has its own starting point,
+sequence of commands and expected result. The old libraries (`dart_mappable`,
+`retrofit` and `dio` with their builders) are not kept in the project: the
+installer removes them and replaces them with Fombok.
+
+### Scenario 1: New empty project
+
+A new project with no legacy libraries and no generated code needs one
+command:
+
+```sh
+dart run fombok start -g
+```
+
+The command asks for confirmation, installs Fombok, writes `fombok.yaml` and
+`build.yaml`, runs the first generation pass and finishes without errors. The
+generated code appears under `lib/fombok_generated/` and the project works on
+the first run.
+
+### Scenario 2: New or small project that still uses the old libraries
+
+A small CRUD project that still has `dart_mappable`, `retrofit` and `dio`
+starts the same way:
+
+```sh
+dart run fombok start -g
+```
+
+The CLI warns about the legacy libraries and their builders, asks for
+confirmation and then removes `dart_mappable`, `retrofit`, `dio`,
+`dart_mappable_builder` and `retrofit_generator`. It also deletes the old
+generated files (`*.mapper.dart` and the Retrofit `*.g.dart` files), cleans
+`part` directives, imports and old annotations in the source files, writes
+`fombok.yaml` and `build.yaml`, and lists the files that still import
+`package:dio` so they can be migrated by hand. In this scenario the models and
+enums follow the Fombok annotations (`@FombokModel`, `@FombokEnum` with an
+optional `fombokUnknown` member for open enums), and the first build passes.
+The only remaining manual work is the `package:dio` imports listed at the end
+of the command output.
+
+### Scenario 3: Migration of a real production project
+
+A real production project has more code than models: UI enums, helpers,
+localization, repositories and files that are not data models. If the first
+`dart run fombok start -g` exits with code 1, that is not a library bug. Fombok
+discovers every public class and enum under `lib/`; when it finds a
+declaration it cannot map safely, it stops and lists the options instead of
+guessing.
+
+The production front (`company_front`) was migrated with configuration only,
+without changing any application logic. UI-only enums (`AppButtonVariantEnum`,
+`AppIconEnum`, `ListStateEnum`, `ProductReleaseEnum`, `VacancyAreaEnum`,
+`WorkModeEnum`) and non-data files (`lib/l10n`, `CepRepository`,
+`ProductListing`, `StatusContact`, `error_messages.dart` with `ValidationRule`)
+were added to `exclude:` in `fombok.yaml`:
+
+```yaml
+exclude:
+  - lib/l10n
+  - lib/data/repositories/cep_repository.dart
+  - lib/data/models/product_listing.dart
+  - lib/data/models/status_contact.dart
+  - lib/core/error_messages.dart
+  - lib/ui/enums/app_button_variant_enum.dart
+  - lib/ui/enums/app_icon_enum.dart
+  - lib/ui/enums/list_state_enum.dart
+  - lib/ui/enums/product_release_enum.dart
+  - lib/ui/enums/vacancy_area_enum.dart
+  - lib/ui/enums/work_mode_enum.dart
+```
+
+Enums that come from the backend (`ApiErrorEnum`, `LoadStatusEnum`,
+`MancheteBlockEnum`, `TokenFailureEnum`) received `@FombokEnum()` so they use
+the open codec and an unknown value decodes to null, or a `fombokUnknown`
+member when the enum needs to preserve the raw value:
+
+```dart
+@FombokEnum()
+enum ApiErrorEnum { badRequest, conflict, notFound, unknown }
+```
+
+The procedure is iterative:
+
+1. Run `dart run fombok start -g`.
+2. Read the error or list of options printed by the CLI.
+3. Either add the file or folder to `exclude:` in `fombok.yaml`, or annotate
+   the backend enum with `@FombokEnum()` (plus `fombokUnknown` if needed).
+4. Run `dart run fombok start -g` again and repeat until the command finishes
+   green.
+
+The command is always `dart run fombok start -g`; `fombok start -g` without
+`dart run` does not exist. The manual `package:dio` imports listed at the end
+of the output are not handled by the installer and need separate treatment.
+
 ## How it was applied in the reference application
 
 The reference application is a Flutter front consuming a Spring Boot backend
