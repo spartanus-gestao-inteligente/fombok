@@ -10,6 +10,12 @@ capabilities: the data layer, Mix with generated chaining (opt in), and value
 objects by locale. Nothing here controls the application lifecycle, the file
 structure or the state management.
 
+Today Fombok is a Dart and Flutter data-layer library for Jackson contract
+back ends (Spring Boot, Quarkus and Micronaut), covering annotations, model
+and enum mapping, validation and masks, the graphic calendar field, the HTTP
+client, constructor generation and translation of back-end messages, with a
+CLI and a watcher.
+
 ## What Fombok covers today
 
 - Annotations on models: `@FombokModel`, `@FombokEnum`, the type and mask
@@ -440,29 +446,21 @@ enum ApiErrorEnum { badRequest, conflict, notFound, unknown }
 #### Real migration
 
 The production front `company_front` (Flutter Web for the Spartanus
-institutional site) migrated from `dart_mappable`, `retrofit` and `dio` to
-Fombok 1.0.1 in one real migration. The install started with:
+institutional site) is the real migration reference. Its final state is Fombok
+2.0.0 at commit `e35fbb5`. The migration started with:
 
 ```sh
 flutter pub add fombok
 dart run fombok start -g
 ```
 
-The CLI warned about the replaced libraries, asked for confirmation and then
-removed `dart_mappable`, `retrofit`, `dio`, `dart_mappable_builder` and
-`retrofit_generator`. It deleted 22 old generated files (16 `*.mapper.dart`
-and 6 Retrofit `*.g.dart`), cleaned `part` directives, imports, annotations
-and mixins in 22 source files, created `build.yaml`, `fombok.yaml` and
-`.vscode/settings.json`, and listed the files that still imported
-`package:dio` for manual handling. The first generation pass exited with code
-1 while it discovered the declarations that needed configuration or
-annotation, which is the expected iterative flow of Scenario 3. With the
-configuration below and the four annotated backend enums, the pass finished
-green:
-
-```text
-Built with build_runner/aot in 8s; wrote 29 outputs.
-```
+The CLI removed `dart_mappable`, `retrofit`, `dio`, `dart_mappable_builder`
+and `retrofit_generator`, deleted the old generated artifacts (16
+`*.mapper.dart` and 6 Retrofit `*.g.dart`), cleaned `part` directives, imports,
+annotations and mixins in 22 source files, and created `build.yaml`,
+`fombok.yaml`, `fombok_translations.yaml` and `.vscode/settings.json`. The
+iterative pass then excluded non-data files and annotated the four backend
+enums, until the build finished green.
 
 The final `fombok.yaml`:
 
@@ -471,16 +469,13 @@ version: 1
 
 exclude:
   - lib/l10n
-  - lib/repositories/api_client.dart
-  - lib/repositories/cep_repository.dart
-  - lib/repositories/cnpj_repository.dart
-  - lib/repositories/interest_repository.dart
-  - lib/repositories/language_repository.dart
-  - lib/repositories/lead_repository.dart
-  - lib/repositories/manchete_repository.dart
-  - lib/repositories/pendrive_repository.dart
-  - lib/repositories/product_repository.dart
-  - lib/repositories/vacancy_repository.dart
+  - lib/repositories
+  - lib/enums/app_button_variant_enum.dart
+  - lib/enums/app_icon_enum.dart
+  - lib/enums/list_state_enum.dart
+  - lib/enums/load_status_enum.dart
+  - lib/enums/product_release_enum.dart
+  - lib/enums/token_failure_enum.dart
   - lib/models/resume_file.dart
   - lib/routes/product_target.dart
   - lib/views/components/language_selector.dart
@@ -488,23 +483,18 @@ exclude:
   - lib/views/product_listing.dart
   - lib/views/status_notice.dart
   - lib/views/components/error_messages.dart
-  - lib/enums/load_status_enum.dart
-  - lib/enums/token_failure_enum.dart
-  - lib/enums/product_release_enum.dart
-  - lib/enums/app_button_variant_enum.dart
-  - lib/enums/app_icon_enum.dart
-  - lib/enums/list_state_enum.dart
 
 classes: []
 
 generate:
   folder: lib/fombok_generated
   mix: false
-  client: false
+  client: true
+  translations: true
 ```
 
-The four backend enums received `@FombokEnum()`, which uses the open codec so
-an unknown value decodes to null:
+The four backend enums use `@FombokEnum()` with the open codec, so an unknown
+value decodes to null:
 
 `lib/enums/api_error_enum.dart`:
 
@@ -554,85 +544,306 @@ import 'package:fombok/fombok.dart';
 enum WorkModeEnum { remote, hybrid, onsite }
 ```
 
-##### Keep your own Dio
+##### Generated API layer and models
 
-The manual `package:dio` list was resolved with the keep your own Dio mode
-(`generate.client: false`) instead of the generated HTTP client:
+The Company API layer lives in `lib/api/` with `@FombokApi()` interfaces; the
+generated implementations live in `lib/fombok_generated/api/` and are built by
+`ApiClient` with the site base URL:
 
-- The project depends on Dio types to map failures: `apiErrorFrom` and
-  `apiErrorOf`, `DioException`, `statusCode`, `response.data` and the
-  `X-Correlation-Id` header.
-- The generated client creates its own vendored Dio and would not carry the
-  project settings: 12 second timeouts, `application/json` content type, the
-  `Accept` header and the session interceptor with the Bearer token.
-- The multipart resume upload degrades in the generated client:
-  `MultipartFile` becomes `InvalidType` instead of a file part.
-- `CepRepository` calls ViaCEP from the browser and `PendriveRepository`
-  probes the local health endpoint; both need public HTTP on Flutter Web.
-- The 35 tests that use `HttpClientAdapter` fakes keep asserting the exact
-  requests unchanged.
+```dart
+import 'package:fombok/fombok.dart';
 
-With `dio: ^5.11.1` kept, the six API repositories lost their `@FombokApi`
-interfaces and call `_dio` directly, reproducing the route, query string,
-`Accept-Language` header, body and multipart form of each old call. The
-generated model mappers and enum codecs still come from Fombok. The models
-became plain classes: 9 `fromJson` factories left by `dart_mappable` were
-removed, and the application reads the generated `XMapper.fromMap`, `toMap`
-and `copyWith` through `lib/fombok_generated/fombok_registry.dart`.
-`analysis_options.yaml` excludes `lib/fombok_generated/**` from the analyzer
-(the generated output had 7 unused imports and 77 infos). Three test files
-were adapted to import the registry and to decode `Manchete` through
-`MancheteMapper.fromMap` with `MancheteBlockMapper.ensureInitialized()` in
-`setUpAll`.
+import '../models/product_list_response.dart';
 
-In this mode, regenerate with `dart run build_runner build` or with the
-`dart run fombok start` watcher. Do not run `dart run fombok start -g` again:
-the installer always offers to remove Dio, and accepting it would require
-redoing the manual Dio migration.
+@FombokApi()
+abstract class ProductApi {
+  @GET('/products')
+  Future<ProductListResponse> list(
+    @Query('page') int page,
+    @Query('size') int size,
+    @Query('locale') String? locale,
+    @Header('Accept-Language') String? acceptLanguage,
+  );
 
-##### Before and after
+  @GET('/products/{slug}')
+  Future<dynamic> findBySlug(
+    @Path('slug') String slug,
+    @Query('locale') String? locale,
+    @Header('Accept-Language') String? acceptLanguage,
+  );
 
-| Group | Before | After | Delta |
-| --- | --- | --- | --- |
-| Old generated mapper and g files (22 files) | 3,273 lines | 0 | -3,273 |
-| Fombok generated files in `lib/fombok_generated` (16 files) | 0 | 2,779 lines | +2,779 |
-| Manual `lib/` without generated and l10n | 19,530 lines | 19,426 lines | -104 |
-| `lib/l10n/*.dart` (untouched) | 8,121 lines | 8,121 lines | 0 |
-| Tests | 23,901 lines | 23,910 lines | +9 |
+  @GET('/products/{slug}/plans')
+  Future<dynamic> plans(
+    @Path('slug') String slug,
+    @Query('locale') String? locale,
+    @Header('Accept-Language') String? acceptLanguage,
+  );
+}
+```
 
-Generated code went from 22 files and 3,273 lines to 16 files and 2,779 lines.
+```dart
+static ProductApi productApi() => ProductApiFombokClient(baseUrl: baseUrl);
+static MancheteApi mancheteApi() => MancheteApiFombokClient(baseUrl: baseUrl);
+static VacancyApi vacancyApi() => VacancyApiFombokClient(baseUrl: baseUrl);
+static LeadApi leadApi() => LeadApiFombokClient(baseUrl: baseUrl);
+```
 
-##### Validation after the migration
+The models are annotated with `@FombokModel()`, and the field annotations
+mirror the backend DTOs without a fixed Portuguese `message`:
 
-- `flutter pub get` succeeded.
-- `dart analyze --fatal-infos` finished with 0 errors and 0 warnings and the
-  same 148 pre-existing `deprecated_member_use` infos.
-- `flutter test` passed with 933 tests.
-- `flutter build web --release --no-tree-shake-icons --wasm` succeeded.
-- With the real Spring Boot backend and PostgreSQL running, all routes
-  answered 200: `/api/v1/products`, `/api/v1/manchetes`, media,
-  `/pt-BR/produtos`, `/pt-BR/produto/guarda-me`, `/pt-BR/manchetes` and
-  `/pt-BR/vagas`, with zero console errors and the same layout, colors,
-  fonts, icons and data.
-- The write contract was checked without inserting rows: `OPTIONS /leads`
-  preflight answered 200 and `POST /leads` with invalid data answered 400
-  `VALIDATION_ERROR`.
-- The database before and after the check was identical: `product` 4,
-  `manchete` 2, `vacancy` 1, `lead` 10, `manchete_view` 3. The backend and
-  the static server were stopped afterwards.
+```dart
+import 'package:fombok/fombok.dart';
 
-##### Notes and known issues from Fombok 1.0.1
+import 'package:company_front/models/postal_address.dart';
 
-- A generated nested model mapper does not initialize the child mapper. The
-  parent mapper imports the child generated library without calling
-  `ChildMapper.ensureInitialized()`, so decoding a nested model requires
-  calling it once in the app startup or test setup.
-- A generated mapper of a class with `Uint8List` does not import
-  `dart:typed_data`; `resume_file` was excluded because it is an upload
-  holder and not a wire model.
-- A generated client with a `MultipartFile` part produces `InvalidType` and
-  writes the part into `fields`; this is one of the reasons the project uses
-  the keep your own Dio mode.
+@FombokModel()
+@FullConstructor()
+@Translations()
+class Lead {
+  @Size(max: 120)
+  final String name;
+
+  @Size(max: 255)
+  final String? tradeName;
+
+  @MessageBack()
+  @NotNull()
+  @Cnpj()
+  final String? cnpj;
+
+  @MessageBack()
+  @Size(max: 255)
+  final String? representativeName;
+
+  @MessageBack()
+  @Email(optional: true)
+  @Size(max: 254)
+  final String? contactEmail;
+
+  @MessageBack()
+  @Phone(locale: 'pt-BR', optional: true)
+  @Size(max: 24)
+  final String? contactPhone;
+
+  @MessageBack()
+  @Phone(locale: 'pt-BR', optional: true)
+  @Size(max: 255)
+  final String? secondContact;
+
+  @FieldDefault(false)
+  final bool cnpjConfirmed;
+
+  @NotNull()
+  final int? productId;
+  final int? planId;
+
+  @NotNull()
+  final String? origin;
+
+  final bool consentAccepted;
+  final PostalAddress? address;
+
+  const Lead({
+    required this.name,
+    this.tradeName,
+    this.cnpj,
+    this.representativeName,
+    this.contactEmail,
+    this.contactPhone,
+    this.secondContact,
+    this.cnpjConfirmed = false,
+    this.productId,
+    this.planId,
+    this.origin,
+    required this.consentAccepted,
+    this.address,
+  });
+}
+```
+
+`PostalAddress` uses the same pattern with `@PostalCode(locale: 'pt-BR')`,
+`@Pattern(r'^\d{5}-?\d{3}$')`, `@Size`, `@NotNull` and `@MessageBack()` on
+the CEP, street, number, city and state fields.
+
+The pagination keeps the Company envelope names and the zero or one based
+values of the API through `PageSlice<T>` and the response models
+`ProductListResponse`, `MancheteListResponse` and `VacancyListResponse`:
+
+```dart
+@FombokModel()
+@FullConstructor()
+class ProductListResponse {
+  final List<Map<String, dynamic>>? products;
+  final int? page;
+  final int? size;
+  final int? total;
+
+  const ProductListResponse({this.products, this.page, this.size, this.total});
+}
+```
+
+`PageSlice` uses `defaultPageSize = 25` and `PageSlice.fromResponse(...)` reads
+`page`, `size` and `total` from those Company envelopes.
+
+The capture `LeadSheet` uses a `Form` with its `GlobalKey<FormState>` and 11
+`FombokTextField` fields across the two models: `Lead` (`representativeName`,
+`contactEmail`, `contactPhone`, `secondContact`, `cnpj`, `name`) and
+`PostalAddress` (`cep`, `street`, `number`, `state`, `city`). The `_LeadField`
+wrapper builds each input:
+
+```dart
+FombokTextField(
+  modelKey: widget.modelKey,
+  field: widget.field,
+  initialValue: widget.initialValue,
+  enabled: !widget.readOnly,
+  typeError: FombokTypeError.server,
+  placeholder: widget.hint,
+  onChanged: widget.onChanged,
+  onSaved: widget.onSaved,
+)
+```
+
+##### Constructors generated by Fombok 2.0.0
+
+All 15 Company models use the constructor annotations and no manual
+constructor: `@FullConstructor()` on `ApiError`, `CompanyRecord`, `Lead`,
+`Manchete`, `MancheteListResponse`, `PageSlice`, `Plan`, `PostalAddress`,
+`Product`, `ProductListResponse`, `SiteLanguage`, `Vacancy` and
+`VacancyListResponse` (13 models), and `@CompulsoryConstructor()` on the
+all-required `CepAddress` and `MancheteBlock` (2 models). Fields that had
+defaults keep them through `@FieldDefault(...)`:
+`cnpjConfirmed = false`, `showAccess = true`, `hasPublishedPrice = false`,
+empty `plans`, `viewsCount = 0`, empty `body`, `readingMinutes = 4`,
+`translated = true`, `isComplete = false`, `area = VacancyAreaEnum.other`,
+`workMode = WorkModeEnum.remote`, empty `expectations` and `benefits`,
+`openings = 1`.
+
+`Product` before, at the `dart_mappable` baseline `703d9f1` (other fields
+omitted):
+
+```dart
+@MappableClass()
+class Product with ProductMappable {
+  final bool showAccess;
+  final bool hasPublishedPrice;
+  final List<Plan> plans;
+
+  Product({
+    this.showAccess = true,
+    this.hasPublishedPrice = false,
+    this.plans = const <Plan>[],
+  });
+}
+```
+
+`Product` after, at `e35fbb5`:
+
+```dart
+@FombokModel()
+@FullConstructor()
+class Product {
+  @FieldDefault(true)
+  final bool showAccess;
+  @FieldDefault(false)
+  final bool hasPublishedPrice;
+  @FieldDefault(const <Plan>[])
+  final List<Plan> plans;
+
+  const Product({
+    this.showAccess = true,
+    this.hasPublishedPrice = false,
+    this.plans = const <Plan>[],
+  });
+}
+```
+
+`Lead` before, at `703d9f1` (other fields omitted):
+
+```dart
+@MappableClass()
+class Lead with LeadMappable {
+  final bool cnpjConfirmed;
+
+  Lead({
+    this.cnpjConfirmed = false,
+  });
+
+  factory Lead.fromJson(Map<String, dynamic> json) => LeadMapper.fromMap(json);
+}
+```
+
+`Lead` after, at `e35fbb5`: the full model above, with `@FombokModel()`,
+`@FullConstructor()`, `@Translations()`, `@FieldDefault(false)` on
+`cnpjConfirmed`, no `fromJson` factory and the synced `const Lead(...)`
+constructor. The CLI runs the constructor sync on `dart run fombok start -g`
+and on each `dart run fombok start` build; ownership lives in
+`.dart_tool/fombok/constructors.json`.
+
+##### Back-end message translations
+
+The final `fombok.yaml` sets `generate.translations: true`; the CLI created
+`fombok_translations.yaml` and the builder generates
+`lib/fombok_generated/translations/fombok_translations.generated.dart`.
+`@Translations()` is on `Lead` and `PostalAddress`, so their descriptors
+translate the stored `FombokServerErrors` message with the active Flutter
+locale (`pt` resolves to `pt-BR`, `zh` to `zh-Hans`; `en` and `es` keep their
+tags) and fall back to the original English message. The real keys are the
+messages the Company backend emits, including the Portuguese CNPJ lookup
+sentence kept verbatim as the key:
+
+```yaml
+en:
+  "One or more fields are invalid.": "One or more fields are invalid."
+  "A field is invalid in the current state.": "A field is invalid in the current state."
+  "The request conflicts with the current state.": "The request conflicts with the current state."
+  "An unknown field was sent.": "An unknown field was sent."
+  "An enumerator value is not in the closed set.": "An enumerator value is not in the closed set."
+  "Não foi possível consultar o CNPJ agora. Confira o número digitado e tente novamente em instantes.": "We could not look up the CNPJ right now. Check the number you entered and try again in a few moments."
+
+pt-BR:
+  "One or more fields are invalid.": "Um ou mais campos são inválidos."
+  "A field is invalid in the current state.": "Um campo é inválido no estado atual."
+  "The request conflicts with the current state.": "A solicitação está em conflito com o estado atual."
+  "An unknown field was sent.": "Um campo desconhecido foi enviado."
+  "An enumerator value is not in the closed set.": "Um valor de enumeração não pertence ao conjunto fechado."
+  "Não foi possível consultar o CNPJ agora. Confira o número digitado e tente novamente em instantes.": "Não foi possível consultar o CNPJ agora. Confira o número digitado e tente novamente em instantes."
+
+es:
+  "One or more fields are invalid.": "Uno o más campos son inválidos."
+  "A field is invalid in the current state.": "Un campo no es válido en el estado actual."
+  "The request conflicts with the current state.": "La solicitud entra en conflicto con el estado actual."
+  "An unknown field was sent.": "Se envió un campo desconocido."
+  "An enumerator value is not in the closed set.": "Un valor de enumeración no pertenece al conjunto cerrado."
+  "Não foi possível consultar o CNPJ agora. Confira o número digitado e tente novamente em instantes.": "No fue posible consultar el CNPJ ahora. Comprueba el número introducido e inténtalo de nuevo en unos instantes."
+
+zh-Hans:
+  "One or more fields are invalid.": "一个或多个字段无效。"
+  "A field is invalid in the current state.": "某个字段在当前状态下无效。"
+  "The request conflicts with the current state.": "该请求与当前状态冲突。"
+  "An unknown field was sent.": "发送了未知字段。"
+  "An enumerator value is not in the closed set.": "枚举值不在封闭集合中。"
+  "Não foi possível consultar o CNPJ agora. Confira o número digitado e tente novamente em instantes.": "现在无法查询 CNPJ。请核对输入的号码，稍后再试。"
+```
+
+##### Honest line counts
+
+The Company manual scope did not shrink against the old stack. At `e35fbb5`
+the README of Company reports 57 manual files and 5,175 lines in the migration
+scope, +387 lines (+8.08%) against baseline `703d9f1`, and 36 generated files
+and 4,793 lines, +1,520 lines (+46.44%). The growth is real and has named
+causes: the capture sheet gained 358 lines, the `@FombokApi` layer added 206
+lines, the generated constructor annotations and synced constructors added
+111 lines and the pagination envelopes added 50 lines, partly offset by the
+removal of 264 lines of manual rules and masks (`contact_rules.dart`,
+`document_rules.dart`, `input_masks.dart`), and the enums, touched controllers
+and `product_repository.dart` also shrank. The generated code is larger because
+Fombok emits mappers, enum codecs, field descriptors, API clients, the
+translation map and one descriptor file per model side by side. Do not read
+the total as a reduction claim; the reductions are only where they were
+measured.
+
+The Company repository records 1,171 tests passing at `e35fbb5`.
 
 ## How it was applied in the reference application
 
@@ -3044,6 +3255,20 @@ flutter build apk
 flutter build web --release --no-tree-shake-icons --wasm
 flutter build linux
 ```
+
+## Public test repositories
+
+The library is exercised first in two public test applications:
+
+- [`usertest-back-end`](https://github.com/spartanus-gestao-inteligente/usertest-back-end):
+  Spring Boot back end with a user and address CRUD.
+- [`usertest_front`](https://github.com/spartanus-gestao-inteligente/usertest_front):
+  Flutter reference client consuming that API.
+
+Use them as a reference, apply Fombok to your own project or download them to
+study the integration. The interface of `usertest_front` is in Portuguese by
+choice of its developer; anyone can change the interface in any way they
+want.
 
 ## Resource measurements, estimates and verified platforms
 

@@ -2,6 +2,15 @@
 
 Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at Spartanus Gestão Inteligente.
 
+## 2.0.1
+
+Documentation update with no functional or API changes: clarified the library
+definition at the top of the README, updated the real migration section with
+the final Company migration to Fombok 2.0.0 (generated API layer, company
+pagination, LeadSheet with FombokTextField, generated constructors and
+`@FieldDefault`, back-end message translations and honest line counts), and
+listed the public usertest back-end and front reference repositories.
+
 ## 2.0.0
 
 - Global back-end message translations (decision 0094):
