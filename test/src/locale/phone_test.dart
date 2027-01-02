@@ -28,7 +28,10 @@ void main() {
       expect(us.areaCode, '415');
       expect(us.national, '(415) 555-2671');
 
-      final es = FombokPhoneNumber.tryParse('612 34 56 78', locale: FombokLocale.es);
+      final es = FombokPhoneNumber.tryParse(
+        '612 34 56 78',
+        locale: FombokLocale.es,
+      );
       expect(es!.countryCallingCode, '34');
       expect(es.national, '612 34 56 78');
 
@@ -103,7 +106,10 @@ void main() {
 
     test('formats AsYouType for the United States, Spain, Japan and China', () {
       expect(
-        FombokPhoneNumber.formatAsYouType('4155552671', locale: FombokLocale.en),
+        FombokPhoneNumber.formatAsYouType(
+          '4155552671',
+          locale: FombokLocale.en,
+        ),
         '(415) 555-2671',
       );
       expect(
@@ -111,18 +117,27 @@ void main() {
         '612 34 56 78',
       );
       expect(
-        FombokPhoneNumber.formatAsYouType('09012345678', locale: FombokLocale.ja),
+        FombokPhoneNumber.formatAsYouType(
+          '09012345678',
+          locale: FombokLocale.ja,
+        ),
         '090-1234-5678',
       );
       expect(
-        FombokPhoneNumber.formatAsYouType('13800138000', locale: FombokLocale.zh),
+        FombokPhoneNumber.formatAsYouType(
+          '13800138000',
+          locale: FombokLocale.zh,
+        ),
         '138 0013 8000',
       );
     });
 
     test('formats international input while typing', () {
       expect(
-        FombokPhoneNumber.formatAsYouType('+5511987654321', locale: FombokLocale.ptBr),
+        FombokPhoneNumber.formatAsYouType(
+          '+5511987654321',
+          locale: FombokLocale.ptBr,
+        ),
         '+55 11 98765-4321',
       );
     });

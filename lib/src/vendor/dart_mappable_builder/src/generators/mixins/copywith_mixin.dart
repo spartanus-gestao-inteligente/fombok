@@ -8,10 +8,12 @@ import '../../utils.dart';
 import '../generator.dart';
 
 mixin CopyWithMixin on MapperGenerator<TargetClassMapperElement> {
-  late String classTypeParamsDef =
-      element.typeParamsList.map((p) => ', $p').join();
-  late String classTypeParams =
-      element.element.typeParameters.map((p) => ', ${p.name}').join();
+  late String classTypeParamsDef = element.typeParamsList
+      .map((p) => ', $p')
+      .join();
+  late String classTypeParams = element.element.typeParameters
+      .map((p) => ', ${p.name}')
+      .join();
 
   late bool hasExtendsTarget =
       element.extendsElement != null &&
@@ -75,8 +77,9 @@ mixin CopyWithMixin on MapperGenerator<TargetClassMapperElement> {
     var implements = <String>[];
 
     if (hasExtendsTarget) {
-      var superClassTypeParams =
-          element.superTypeArgs.map((a) => ', $a').join();
+      var superClassTypeParams = element.superTypeArgs
+          .map((a) => ', $a')
+          .join();
       implements.add(
         '${element.extendsElement!.uniqueClassName}CopyWith<\$R, \$In, \$Out$superClassTypeParams>',
       );
@@ -84,12 +87,11 @@ mixin CopyWithMixin on MapperGenerator<TargetClassMapperElement> {
 
     for (var interface in element.interfaceElements) {
       if (interface.shouldGenerate(GenerateMethods.copy)) {
-        var interfaceTypeParams =
-            element.element.interfaces
-                .firstWhere((t) => t.element == interface.element)
-                .typeArguments
-                .map((a) => ', ${element.parent.prefixedType(a)}')
-                .join();
+        var interfaceTypeParams = element.element.interfaces
+            .firstWhere((t) => t.element == interface.element)
+            .typeArguments
+            .map((a) => ', ${element.parent.prefixedType(a)}')
+            .join();
         implements.add(
           '${interface.uniqueClassName}CopyWith<\$R, \$In, \$Out$interfaceTypeParams>',
         );
@@ -100,8 +102,9 @@ mixin CopyWithMixin on MapperGenerator<TargetClassMapperElement> {
       implements.add('ClassCopyWith<\$R, \$In, \$Out>');
     }
 
-    var implementsStmt =
-        implements.isEmpty ? '' : ' implements ${implements.join(', ')}';
+    var implementsStmt = implements.isEmpty
+        ? ''
+        : ' implements ${implements.join(', ')}';
 
     output.write(
       '${nodocTag}abstract class ${element.uniqueClassName}CopyWith<\$R, \$In extends $selfTypeParam, \$Out$classTypeParamsDef>$implementsStmt {\n',

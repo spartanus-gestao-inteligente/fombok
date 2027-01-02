@@ -5,7 +5,8 @@ import 'package:meta/meta.dart';
 
 import 'adapters/io_adapter.dart'
     if (dart.library.js_interop) 'adapters/browser_adapter.dart'
-    if (dart.library.html) 'adapters/browser_adapter.dart' as adapter;
+    if (dart.library.html) 'adapters/browser_adapter.dart'
+    as adapter;
 import 'headers.dart';
 import 'options.dart';
 import 'redirect_record.dart';
@@ -74,8 +75,8 @@ class ResponseBody {
     this.redirects,
     void Function()? onClose,
     Map<String, List<String>>? headers,
-  })  : headers = headers ?? {},
-        _onClose = onClose;
+  }) : headers = headers ?? {},
+       _onClose = onClose;
 
   ResponseBody.fromString(
     String text,
@@ -84,9 +85,9 @@ class ResponseBody {
     this.isRedirect = false,
     void Function()? onClose,
     Map<String, List<String>>? headers,
-  })  : stream = Stream.value(Uint8List.fromList(utf8.encode(text))),
-        headers = headers ?? {},
-        _onClose = onClose;
+  }) : stream = Stream.value(Uint8List.fromList(utf8.encode(text))),
+       headers = headers ?? {},
+       _onClose = onClose;
 
   ResponseBody.fromBytes(
     List<int> bytes,
@@ -95,11 +96,11 @@ class ResponseBody {
     this.isRedirect = false,
     void Function()? onClose,
     Map<String, List<String>>? headers,
-  })  : stream = Stream.value(
-          bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
-        ),
-        headers = headers ?? {},
-        _onClose = onClose;
+  }) : stream = Stream.value(
+         bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
+       ),
+       headers = headers ?? {},
+       _onClose = onClose;
 
   /// Whether this response is a redirect.
   final bool isRedirect;

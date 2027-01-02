@@ -537,7 +537,10 @@ Builder fombokRegistryBuilderFromProject() {
   }
   final resolved = FombokModelDiscovery.resolve(Directory.current, config);
   _writeDiscoveryManifest(Directory.current, resolved);
-  return FombokRegistryBuilder(config.generate.folder, mix: config.generate.mix);
+  return FombokRegistryBuilder(
+    config.generate.folder,
+    mix: config.generate.mix,
+  );
 }
 
 /// Records the analyzer eligible files in `.dart_tool/fombok/discovered.json`
@@ -572,8 +575,7 @@ void _recordSyntaxFailure(SyntaxErrorInAssetException error) {
     }
     errors.add(
       FombokBuildDiaryError(
-        file:
-            file ?? FombokConfig.normalisePath(error.assetId.path),
+        file: file ?? FombokConfig.normalisePath(error.assetId.path),
         line: location?.lineNumber,
         column: location?.columnNumber,
         message: diagnostic.message,

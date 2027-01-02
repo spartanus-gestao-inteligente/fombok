@@ -31,21 +31,14 @@ void main() {
       p.join(root.path, '.dart_tool', 'fombok', 'discovered.json'),
     );
     expect(file.existsSync(), isTrue);
-    final decoded =
-        jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    final decoded = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     expect(decoded['version'], fombokManifestVersion);
-    expect(decoded['files'], [
-      'lib/models/order.dart',
-      'lib/models/user.dart',
-    ]);
+    expect(decoded['files'], ['lib/models/order.dart', 'lib/models/user.dart']);
 
     final read = FombokDiscoveryManifest.read(root);
     expect(read, isNotNull);
     expect(read!.version, fombokManifestVersion);
-    expect(read.files, [
-      'lib/models/order.dart',
-      'lib/models/user.dart',
-    ]);
+    expect(read.files, ['lib/models/order.dart', 'lib/models/user.dart']);
   });
 
   test('returns null when the manifest is missing or malformed', () {

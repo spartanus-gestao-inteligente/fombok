@@ -19,10 +19,9 @@ mixin DecodingMixin on MapperGenerator<TargetClassMapperElement> {
 
     var superHooks = _getSuperHooks(element);
     if (superHooks.isNotEmpty) {
-      final hook =
-          superHooks.length == 1
-              ? superHooks.first
-              : 'ChainedHook([${superHooks.map((h) => h.startsWith('const ') ? h.substring(6) : h).join(', ')}])';
+      final hook = superHooks.length == 1
+          ? superHooks.first
+          : 'ChainedHook([${superHooks.map((h) => h.startsWith('const ') ? h.substring(6) : h).join(', ')}])';
       output.write('''
         @override
         final MappingHook superHook = $hook;
@@ -48,28 +47,25 @@ mixin DecodingMixin on MapperGenerator<TargetClassMapperElement> {
       Function get typeFactory => $impl
     ''');
     } else {
-      final deepBounds =
-          element.element.typeParameters
-              .map(
-                (p) =>
-                    p.bound != null
-                        ? element.parent.prefixedType(p.bound!)
-                        : null,
-              )
-              .toList();
-      final flatBounds =
-          element.element.typeParameters.map((p) {
-            if (p.bound case InterfaceType bound) {
-              return '${p.name} extends ${element.parent.prefixOfElement(bound.element)}${bound.element.name!}';
-            } else if (p.bound != null) {
-              return '${p.name} extends ${element.parent.prefixedType(p.bound!)}';
-            } else {
-              return '${p.name}';
-            }
-          }).toList();
+      final deepBounds = element.element.typeParameters
+          .map(
+            (p) =>
+                p.bound != null ? element.parent.prefixedType(p.bound!) : null,
+          )
+          .toList();
+      final flatBounds = element.element.typeParameters.map((p) {
+        if (p.bound case InterfaceType bound) {
+          return '${p.name} extends ${element.parent.prefixOfElement(bound.element)}${bound.element.name!}';
+        } else if (p.bound != null) {
+          return '${p.name} extends ${element.parent.prefixedType(p.bound!)}';
+        } else {
+          return '${p.name}';
+        }
+      }).toList();
 
-      final flatDeclaration =
-          flatBounds.isNotEmpty ? '<${flatBounds.join(', ')}>' : '';
+      final flatDeclaration = flatBounds.isNotEmpty
+          ? '<${flatBounds.join(', ')}>'
+          : '';
 
       final condition = [
         for (final (i, bound) in deepBounds.indexed)

@@ -80,132 +80,129 @@ class DioException implements Exception {
     StackTrace? stackTrace,
     this.message,
   }) : stackTrace = identical(stackTrace, StackTrace.empty)
-            ? requestOptions.sourceStackTrace ?? StackTrace.current
-            : stackTrace ??
-                requestOptions.sourceStackTrace ??
-                StackTrace.current;
+           ? requestOptions.sourceStackTrace ?? StackTrace.current
+           : stackTrace ??
+                 requestOptions.sourceStackTrace ??
+                 StackTrace.current;
 
   factory DioException.badResponse({
     required int statusCode,
     required RequestOptions requestOptions,
     required Response response,
-  }) =>
-      DioException(
-        type: DioExceptionType.badResponse,
-        requestOptions: requestOptions,
-        response: response,
-        error: null,
-        message: _badResponseExceptionMessage(statusCode),
-      );
+  }) => DioException(
+    type: DioExceptionType.badResponse,
+    requestOptions: requestOptions,
+    response: response,
+    error: null,
+    message: _badResponseExceptionMessage(statusCode),
+  );
 
   factory DioException.connectionTimeout({
     required Duration timeout,
     required RequestOptions requestOptions,
     Object? error,
-  }) =>
-      DioException(
-        type: DioExceptionType.connectionTimeout,
-        requestOptions: requestOptions,
-        response: null,
-        error: error,
-        message: 'The request connection took longer than $timeout '
-            'and it was aborted. '
-            'To get rid of this exception, try raising the '
-            'RequestOptions.connectTimeout above the duration of $timeout or '
-            'improve the response time of the server.',
-      );
+  }) => DioException(
+    type: DioExceptionType.connectionTimeout,
+    requestOptions: requestOptions,
+    response: null,
+    error: error,
+    message:
+        'The request connection took longer than $timeout '
+        'and it was aborted. '
+        'To get rid of this exception, try raising the '
+        'RequestOptions.connectTimeout above the duration of $timeout or '
+        'improve the response time of the server.',
+  );
 
   factory DioException.sendTimeout({
     required Duration timeout,
     required RequestOptions requestOptions,
-  }) =>
-      DioException(
-        type: DioExceptionType.sendTimeout,
-        requestOptions: requestOptions,
-        response: null,
-        error: null,
-        message: 'The request took longer than $timeout to send data. '
-            'It was aborted. '
-            'To get rid of this exception, try raising the '
-            'RequestOptions.sendTimeout above the duration of $timeout or '
-            'improve the response time of the server.',
-      );
+  }) => DioException(
+    type: DioExceptionType.sendTimeout,
+    requestOptions: requestOptions,
+    response: null,
+    error: null,
+    message:
+        'The request took longer than $timeout to send data. '
+        'It was aborted. '
+        'To get rid of this exception, try raising the '
+        'RequestOptions.sendTimeout above the duration of $timeout or '
+        'improve the response time of the server.',
+  );
 
   factory DioException.receiveTimeout({
     required Duration timeout,
     required RequestOptions requestOptions,
     Object? error,
-  }) =>
-      DioException(
-        type: DioExceptionType.receiveTimeout,
-        requestOptions: requestOptions,
-        response: null,
-        error: error,
-        message: 'The request took longer than $timeout to receive data. '
-            'It was aborted. '
-            'To get rid of this exception, try raising the '
-            'RequestOptions.receiveTimeout above the duration of $timeout or '
-            'improve the response time of the server.',
-      );
+  }) => DioException(
+    type: DioExceptionType.receiveTimeout,
+    requestOptions: requestOptions,
+    response: null,
+    error: error,
+    message:
+        'The request took longer than $timeout to receive data. '
+        'It was aborted. '
+        'To get rid of this exception, try raising the '
+        'RequestOptions.receiveTimeout above the duration of $timeout or '
+        'improve the response time of the server.',
+  );
 
   factory DioException.transformTimeout({
     required Duration timeout,
     required RequestOptions requestOptions,
     Object? error,
-  }) =>
-      DioException(
-        type: DioExceptionType.transformTimeout,
-        requestOptions: requestOptions,
-        response: null,
-        error: error,
-        message: 'The request took longer than $timeout to transform data. '
-            'It was aborted. '
-            'To get rid of this exception, try raising the '
-            'RequestOptions.transformTimeout above the duration of $timeout or '
-            'improve the response data transformation.',
-      );
+  }) => DioException(
+    type: DioExceptionType.transformTimeout,
+    requestOptions: requestOptions,
+    response: null,
+    error: error,
+    message:
+        'The request took longer than $timeout to transform data. '
+        'It was aborted. '
+        'To get rid of this exception, try raising the '
+        'RequestOptions.transformTimeout above the duration of $timeout or '
+        'improve the response data transformation.',
+  );
 
   factory DioException.badCertificate({
     required RequestOptions requestOptions,
     Object? error,
-  }) =>
-      DioException(
-        type: DioExceptionType.badCertificate,
-        requestOptions: requestOptions,
-        response: null,
-        error: error,
-        message: 'The certificate of the response is not approved.',
-      );
+  }) => DioException(
+    type: DioExceptionType.badCertificate,
+    requestOptions: requestOptions,
+    response: null,
+    error: error,
+    message: 'The certificate of the response is not approved.',
+  );
 
   factory DioException.requestCancelled({
     required RequestOptions requestOptions,
     required Object? reason,
     StackTrace? stackTrace,
-  }) =>
-      DioException(
-        type: DioExceptionType.cancel,
-        requestOptions: requestOptions,
-        response: null,
-        error: reason,
-        stackTrace: stackTrace,
-        message: 'The request was manually cancelled by the user.',
-      );
+  }) => DioException(
+    type: DioExceptionType.cancel,
+    requestOptions: requestOptions,
+    response: null,
+    error: reason,
+    stackTrace: stackTrace,
+    message: 'The request was manually cancelled by the user.',
+  );
 
   factory DioException.connectionError({
     required RequestOptions requestOptions,
     required String reason,
     Object? error,
     StackTrace? stackTrace,
-  }) =>
-      DioException(
-        type: DioExceptionType.connectionError,
-        message: 'The connection errored: $reason '
-            'This indicates an error which most likely cannot be solved by the library.',
-        requestOptions: requestOptions,
-        response: null,
-        error: error,
-        stackTrace: stackTrace,
-      );
+  }) => DioException(
+    type: DioExceptionType.connectionError,
+    message:
+        'The connection errored: $reason '
+        'This indicates an error which most likely cannot be solved by the library.',
+    requestOptions: requestOptions,
+    response: null,
+    error: error,
+    stackTrace: stackTrace,
+  );
 
   /// The request info for the request that throws exception.
   ///
@@ -272,20 +269,16 @@ class DioException implements Exception {
   static String _badResponseExceptionMessage(int statusCode) {
     final String message;
     if (statusCode >= 100 && statusCode < 200) {
-      message =
-          'This is an informational response - the request was received, continuing processing';
+      message = 'This is an informational response - the request was received, continuing processing';
     } else if (statusCode >= 200 && statusCode < 300) {
       message =
           'The request was successfully received, understood, and accepted';
     } else if (statusCode >= 300 && statusCode < 400) {
-      message =
-          'Redirection: further action needs to be taken in order to complete the request';
+      message = 'Redirection: further action needs to be taken in order to complete the request';
     } else if (statusCode >= 400 && statusCode < 500) {
-      message =
-          'Client error - the request contains bad syntax or cannot be fulfilled';
+      message = 'Client error - the request contains bad syntax or cannot be fulfilled';
     } else if (statusCode >= 500 && statusCode < 600) {
-      message =
-          'Server error - the server failed to fulfil an apparently valid request';
+      message = 'Server error - the server failed to fulfil an apparently valid request';
     } else {
       message =
           'A response with a status code that is not within the range of inclusive 100 to exclusive 600'

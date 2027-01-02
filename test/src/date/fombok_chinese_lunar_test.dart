@@ -26,14 +26,17 @@ void main() {
     };
 
     chineseNewYear.forEach((gregorian, expected) {
-      test('Chinese New Year ${gregorian.$1}-${gregorian.$2}-${gregorian.$3}', () {
-        final lunar = FombokChineseLunar.fromGregorian(
-          gregorian.$1,
-          gregorian.$2,
-          gregorian.$3,
-        );
-        expect(lunar, expected);
-      });
+      test(
+        'Chinese New Year ${gregorian.$1}-${gregorian.$2}-${gregorian.$3}',
+        () {
+          final lunar = FombokChineseLunar.fromGregorian(
+            gregorian.$1,
+            gregorian.$2,
+            gregorian.$3,
+          );
+          expect(lunar, expected);
+        },
+      );
     });
 
     test('returns null before the base date 1900-01-31', () {
@@ -61,7 +64,11 @@ void main() {
 
       final onePast = lastGregorian.add(const Duration(days: 1));
       expect(
-        FombokChineseLunar.fromGregorian(onePast.year, onePast.month, onePast.day),
+        FombokChineseLunar.fromGregorian(
+          onePast.year,
+          onePast.month,
+          onePast.day,
+        ),
         isNull,
       );
       expect(FombokChineseLunar.fromGregorian(2101, 12, 31), isNull);
@@ -96,10 +103,7 @@ void main() {
   group('FombokChineseLunar.toGregorian', () {
     test('rejects a leap flag on a non-leap month', () {
       expect(FombokChineseLunar.toGregorian(_lunar(2021, 1, 1, true)), isNull);
-      expect(
-        FombokChineseLunar.toGregorian(_lunar(2023, 3, 1, true)),
-        isNull,
-      );
+      expect(FombokChineseLunar.toGregorian(_lunar(2023, 3, 1, true)), isNull);
     });
 
     test('rejects an out of range lunar date', () {
@@ -174,7 +178,11 @@ void main() {
     });
 
     test('daysInYear and daysInMonth stay in the lunar bounds', () {
-      for (var year = FombokChineseLunar.minYear; year <= FombokChineseLunar.maxYear; year++) {
+      for (
+        var year = FombokChineseLunar.minYear;
+        year <= FombokChineseLunar.maxYear;
+        year++
+      ) {
         final total = FombokChineseLunar.daysInYear(year);
         final isValidYearLength =
             (total >= 353 && total <= 355) || (total >= 383 && total <= 385);

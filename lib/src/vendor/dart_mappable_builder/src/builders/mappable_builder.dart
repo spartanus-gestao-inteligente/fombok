@@ -108,10 +108,9 @@ class MappableBuilder implements Builder {
     ).format(output.join('\n\n'));
 
     var langOverride = group.library.languageVersion.override;
-    var langComment =
-        langOverride != null
-            ? '// @dart = ${langOverride.major}.${langOverride.minor}\n'
-            : '';
+    var langComment = langOverride != null
+        ? '// @dart = ${langOverride.major}.${langOverride.minor}\n'
+        : '';
 
     await buildStep.writeAsString(
       outputId,
@@ -213,10 +212,9 @@ String writeImports(AssetId input, List<Uri> imports, String outputDirectory) {
   package.sort();
   relative.sort();
 
-  String joined(List<String> s) =>
-      s.isNotEmpty
-          ? '${s.map((s) => "import '$s'${prefixes[s] != null ? ' as p${prefixes[s]}' : ''};").join('\n')}\n\n'
-          : '';
+  String joined(List<String> s) => s.isNotEmpty
+      ? '${s.map((s) => "import '$s'${prefixes[s] != null ? ' as p${prefixes[s]}' : ''};").join('\n')}\n\n'
+      : '';
 
   return joined(package) + joined(relative);
 }

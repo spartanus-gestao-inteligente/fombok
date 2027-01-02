@@ -46,11 +46,10 @@ class CopyParamElement {
 
         var itemConfig = resolveElement(itemElement);
 
-        var itemPrefixedName =
-            itemConfig != null
-                ? element.parent.prefixOfElement(itemConfig.element) +
-                    itemConfig.uniqueClassName
-                : 'Object';
+        var itemPrefixedName = itemConfig != null
+            ? element.parent.prefixOfElement(itemConfig.element) +
+                  itemConfig.uniqueClassName
+            : 'Object';
 
         return CollectionCopyParamElement(
           parent: element.parent,
@@ -119,14 +118,12 @@ class CopyParamElement {
 
   String get invocationThen => '(v) => call(${param.superName}: v)';
 
-  String get subTypeParam =>
-      hasSubConfigs
-          ? ', ${parent.prefixedType(p.type, withNullability: false, resolveBounds: true, resolveBoundsDeep: false)}'
-          : '';
-  String get superTypeParam =>
-      hasSubConfigs || hasSuperElement
-          ? ', ${parent.prefixedType(p.type, withNullability: false)}'
-          : '';
+  String get subTypeParam => hasSubConfigs
+      ? ', ${parent.prefixedType(p.type, withNullability: false, resolveBounds: true, resolveBoundsDeep: false)}'
+      : '';
+  String get superTypeParam => hasSubConfigs || hasSuperElement
+      ? ', ${parent.prefixedType(p.type, withNullability: false)}'
+      : '';
 
   String get invocation {
     var inv = '\$value.${a.name ?? ''}';

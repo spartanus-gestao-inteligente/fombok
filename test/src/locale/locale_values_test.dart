@@ -19,14 +19,32 @@ void main() {
 
   group('PostalCode', () {
     test('validates and formats each locale', () {
-      expect(FombokPostalCodeValue.isValid('01310-100', FombokLocale.ptBr), isTrue);
-      expect(FombokPostalCodeValue.format('01310100', FombokLocale.ptBr), '01310-100');
-      expect(FombokPostalCodeValue.mask('01310100', FombokLocale.ptBr), '01310-100');
-      expect(FombokPostalCodeValue.isValid('00000-000', FombokLocale.ptBr), isFalse);
+      expect(
+        FombokPostalCodeValue.isValid('01310-100', FombokLocale.ptBr),
+        isTrue,
+      );
+      expect(
+        FombokPostalCodeValue.format('01310100', FombokLocale.ptBr),
+        '01310-100',
+      );
+      expect(
+        FombokPostalCodeValue.mask('01310100', FombokLocale.ptBr),
+        '01310-100',
+      );
+      expect(
+        FombokPostalCodeValue.isValid('00000-000', FombokLocale.ptBr),
+        isFalse,
+      );
 
       expect(FombokPostalCodeValue.isValid('94107', FombokLocale.en), isTrue);
-      expect(FombokPostalCodeValue.isValid('94107-1234', FombokLocale.en), isTrue);
-      expect(FombokPostalCodeValue.isValid('SW1A 1AA', FombokLocale.en), isTrue);
+      expect(
+        FombokPostalCodeValue.isValid('94107-1234', FombokLocale.en),
+        isTrue,
+      );
+      expect(
+        FombokPostalCodeValue.isValid('SW1A 1AA', FombokLocale.en),
+        isTrue,
+      );
       expect(FombokPostalCodeValue.isValid('9410', FombokLocale.en), isFalse);
 
       expect(FombokPostalCodeValue.isValid('28001', FombokLocale.es), isTrue);
@@ -36,8 +54,14 @@ void main() {
       expect(FombokPostalCodeValue.isValid('97100', FombokLocale.fr), isTrue);
       expect(FombokPostalCodeValue.isValid('99001', FombokLocale.fr), isFalse);
 
-      expect(FombokPostalCodeValue.isValid('100-0001', FombokLocale.ja), isTrue);
-      expect(FombokPostalCodeValue.format('1000001', FombokLocale.ja), '100-0001');
+      expect(
+        FombokPostalCodeValue.isValid('100-0001', FombokLocale.ja),
+        isTrue,
+      );
+      expect(
+        FombokPostalCodeValue.format('1000001', FombokLocale.ja),
+        '100-0001',
+      );
       expect(FombokPostalCodeValue.mask('1000', FombokLocale.ja), '100-0');
       expect(FombokPostalCodeValue.isValid('100000', FombokLocale.ja), isFalse);
 
@@ -55,7 +79,10 @@ void main() {
   group('Email', () {
     test('validates format only', () {
       expect(FombokEmailValidator.isValid('dev@example.com'), isTrue);
-      expect(FombokEmailValidator.isValid('first.last+tag@sub.example.co.uk'), isTrue);
+      expect(
+        FombokEmailValidator.isValid('first.last+tag@sub.example.co.uk'),
+        isTrue,
+      );
       expect(FombokEmailValidator.isValid('no-at-sign.example.com'), isFalse);
       expect(FombokEmailValidator.isValid('two@@example.com'), isFalse);
       expect(FombokEmailValidator.isValid('a@b'), isFalse);
@@ -80,7 +107,10 @@ void main() {
       expect(en, const FombokDateOnly(2026, 12, 31));
       expect(FombokDateOnly.tryParse('2026-12-31', FombokLocale.fr), en);
       expect(FombokDateOnly.tryParse('31/02/2026', FombokLocale.ptBr), isNull);
-      expect(FombokDateOnly.tryParse('29/02/2024', FombokLocale.ptBr), isNotNull);
+      expect(
+        FombokDateOnly.tryParse('29/02/2024', FombokLocale.ptBr),
+        isNotNull,
+      );
       expect(FombokDateOnly.mask('31122026', FombokLocale.ptBr), '31/12/2026');
       expect(FombokDateOnly.mask('3112', FombokLocale.ptBr), '31/12');
       expect(FombokDateOnly.mask('20261231', FombokLocale.zh), '2026-12-31');
@@ -105,10 +135,7 @@ void main() {
         () => FombokDateOnly(2026, 99, 99),
         throwsA(isA<AssertionError>()),
       );
-      expect(
-        () => FombokDateOnly(2026, 2, 30),
-        throwsA(isA<AssertionError>()),
-      );
+      expect(() => FombokDateOnly(2026, 2, 30), throwsA(isA<AssertionError>()));
     });
   });
 
@@ -122,10 +149,22 @@ void main() {
         FombokLocale.ptBr.currency.parse(r'R$ 1.234,56'),
         BigInt.from(123456),
       );
-      expect(FombokLocale.en.currency.format(BigInt.from(123456)), r'$ 1,234.56');
-      expect(FombokLocale.en.currency.parse(r'$ 1,234.56'), BigInt.from(123456));
-      expect(FombokLocale.es.currency.format(BigInt.from(123456)), '1.234,56 €');
-      expect(FombokLocale.fr.currency.format(BigInt.from(123456)), '1 234,56 €');
+      expect(
+        FombokLocale.en.currency.format(BigInt.from(123456)),
+        r'$ 1,234.56',
+      );
+      expect(
+        FombokLocale.en.currency.parse(r'$ 1,234.56'),
+        BigInt.from(123456),
+      );
+      expect(
+        FombokLocale.es.currency.format(BigInt.from(123456)),
+        '1.234,56 €',
+      );
+      expect(
+        FombokLocale.fr.currency.format(BigInt.from(123456)),
+        '1 234,56 €',
+      );
       expect(FombokLocale.ja.currency.format(BigInt.from(123456)), '¥ 123,456');
       expect(FombokLocale.ja.currency.minorUnits, 0);
       expect(FombokLocale.zh.currency.code, 'CNY');

@@ -23,16 +23,14 @@ class RecordMapperAnnotation extends MapperAnnotation {
 
   static Future<RecordMapperAnnotation> from(TypeAliasElement element) async {
     var n = await element.enclosingElement.getResolvedNode();
-    var node =
-        (n as CompilationUnit).declarations
-            .whereType<GenericTypeAlias>()
-            .where((d) => d.name.lexeme == element.name)
-            .first;
+    var node = (n as CompilationUnit).declarations
+        .whereType<GenericTypeAlias>()
+        .where((d) => d.name.lexeme == element.name)
+        .first;
 
     var arguments = await getAnnotationArguments(node, MappableRecord);
-    var value = TypeChecker.typeNamed(
-      MappableRecord,
-    ).firstAnnotationOf(element);
+    var value = TypeChecker.typeNamed(MappableRecord)
+        .firstAnnotationOf(element);
     return RecordMapperAnnotation(
       element,
       node.type as RecordTypeAnnotation,
@@ -85,23 +83,22 @@ abstract class AliasRecordMapperElement
     return fields;
   }();
 
-  late List<String> typeParamsList =
-      element.typeParameters
-          .map(
-            (p) =>
-                '${p.displayName}${p.bound != null ? ' extends ${parent.prefixedType(p.bound!)}' : ''}',
-          )
-          .toList();
+  late List<String> typeParamsList = element.typeParameters
+      .map(
+        (p) =>
+            '${p.displayName}${p.bound != null ? ' extends ${parent.prefixedType(p.bound!)}' : ''}',
+      )
+      .toList();
 
   @override
-  late String typeParams =
-      element.typeParameters.isNotEmpty
-          ? '<${element.typeParameters.map((p) => p.name ?? '').join(', ')}>'
-          : '';
+  late String typeParams = element.typeParameters.isNotEmpty
+      ? '<${element.typeParameters.map((p) => p.name ?? '').join(', ')}>'
+      : '';
 
   @override
-  late String typeParamsDeclaration =
-      typeParamsList.isNotEmpty ? '<${typeParamsList.join(', ')}>' : '';
+  late String typeParamsDeclaration = typeParamsList.isNotEmpty
+      ? '<${typeParamsList.join(', ')}>'
+      : '';
 
   late String selfTypeParam = '$prefixedClassName$typeParams';
 

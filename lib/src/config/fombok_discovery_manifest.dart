@@ -32,10 +32,7 @@ class FombokDiscoveryManifest {
     : version = fombokManifestVersion,
       files = _normalise(files);
 
-  const FombokDiscoveryManifest._({
-    required this.version,
-    required this.files,
-  });
+  const FombokDiscoveryManifest._({required this.version, required this.files});
 
   final int version;
   final List<String> files;

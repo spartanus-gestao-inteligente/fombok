@@ -91,8 +91,7 @@ class FombokNie {
 
   /// Whether [other] is a FombokNie with the same canonical value.
   @override
-  bool operator ==(Object other) =>
-      other is FombokNie && other.value == value;
+  bool operator ==(Object other) => other is FombokNie && other.value == value;
 
   /// Hash of the canonical value.
   @override

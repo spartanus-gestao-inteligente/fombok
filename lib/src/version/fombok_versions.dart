@@ -66,8 +66,9 @@ class FombokVersions {
     return match?.group(0) ?? version.trim();
   }
 
-  static List<int> _numbers(String version) => numberIn(version)
-      .split('.')
-      .map((part) => int.tryParse(part) ?? 0)
-      .toList(growable: false);
+  static List<int> _numbers(String version) =>
+      numberIn(version)
+          .split('.')
+          .map((part) => int.tryParse(part) ?? 0)
+          .toList(growable: false);
 }

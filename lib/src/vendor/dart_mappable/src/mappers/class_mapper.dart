@@ -139,16 +139,16 @@ abstract class ClassMapperBase<T extends Object>
   ///
   /// This excludes constructor parameters that are not assigned to a field.
   /// See [FieldMode] for more.
-  late final List<Field<T, dynamic>> _members =
-      fields.values.where((f) => f.mode != FieldMode.param).toList();
+  late final List<Field<T, dynamic>> _members = fields.values
+      .where((f) => f.mode != FieldMode.param)
+      .toList();
 
   /// The set of constructor parameters of this class.
   ///
   /// See [FieldMode] for more.
-  late final List<Field<T, dynamic>> _params =
-      fields.values
-          .where((f) => f.mode != FieldMode.member && f.getter != null)
-          .toList();
+  late final List<Field<T, dynamic>> _params = fields.values
+      .where((f) => f.mode != FieldMode.member && f.getter != null)
+      .toList();
 
   @override
   T decoder(Object? value, DecodingContext context) {

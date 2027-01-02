@@ -71,11 +71,10 @@ class MappableOptions {
       discriminatorKey: object.read('discriminatorKey')?.toStringValue(),
       generateMethods: object.read('generateMethods')?.toIntValue(),
       useNodoc: object.read('useNodoc')?.toBoolValue(),
-      initializerScope:
-          initScope?.isNull ?? true
-              ? null
-              : InitializerScope
-                  .values[initScope?.read('index')?.toIntValue() ?? 0],
+      initializerScope: initScope?.isNull ?? true
+          ? null
+          : InitializerScope.values[initScope?.read('index')?.toIntValue() ??
+                0],
     );
   }
 

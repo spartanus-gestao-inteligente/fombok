@@ -14,10 +14,7 @@ class ImplyContentTypeInterceptor extends Interceptor {
   const ImplyContentTypeInterceptor();
 
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     final Object? data = options.data;
     if (data != null && options.contentType == null) {
       final String? contentType;

@@ -58,8 +58,10 @@ abstract class PhoneParser {
         ? MetadataFinder.findMetadataForIsoCode(destinationCountry)
         : null;
 
-    final (exitCode, withoutExitCode) =
-        InternationalPrefixParser.extractExitCode(
+    final (
+      exitCode,
+      withoutExitCode,
+    ) = InternationalPrefixParser.extractExitCode(
       phoneNumber,
       destinationCountryMetadata: destinationMetadata,
       callerCountryMetadata: callerMetadata,
@@ -96,8 +98,10 @@ abstract class PhoneParser {
         withoutCountryCode,
         destinationMetadata,
       );
-      final isValid =
-          Validator.validateWithPattern(destinationMetadata.isoCode, national);
+      final isValid = Validator.validateWithPattern(
+        destinationMetadata.isoCode,
+        national,
+      );
       final isValidWithoutCountryCode = Validator.validateWithPattern(
         destinationMetadata.isoCode,
         newNational,
@@ -115,9 +119,9 @@ abstract class PhoneParser {
     // before would strip it twice (8 800 555-35-35 in RU).
     var nsn =
         NationalNumberParser.transformLocalNsnToInternationalUsingPatterns(
-      national,
-      destinationMetadata,
-    );
+          national,
+          destinationMetadata,
+        );
     // After a country code, the transform is only kept when it gives a valid
     // number without adding digits. A transform that adds digits completes a
     // short local number with its area code (295 1234 is 441 295 1234 in BM):
@@ -154,13 +158,16 @@ abstract class PhoneParser {
       return callerMetadata;
     }
     // if no caller was provided we need to make a best guess given the country code
-    final (countryCode, nsn) =
-        CountryCodeParser.extractCountryCode(phoneWithoutExitCode);
+    final (countryCode, nsn) = CountryCodeParser.extractCountryCode(
+      phoneWithoutExitCode,
+    );
     // extractCountryCode only returns once it has found metadata matching both
     // the country code and the national number, so this lookup is guaranteed to
     // find metadata as well.
-    final metadata =
-        MetadataFinder.findMetadataForCountryCode(countryCode, nsn);
+    final metadata = MetadataFinder.findMetadataForCountryCode(
+      countryCode,
+      nsn,
+    );
     assert(metadata != null, 'no metadata found for country code $countryCode');
     return metadata!;
   }
@@ -172,8 +179,9 @@ abstract class PhoneParser {
     String phoneWithoutExitCode,
   ) {
     try {
-      final (countryCode, nsn) =
-          CountryCodeParser.extractCountryCode(phoneWithoutExitCode);
+      final (countryCode, nsn) = CountryCodeParser.extractCountryCode(
+        phoneWithoutExitCode,
+      );
       return MetadataFinder.findMetadataForCountryCode(countryCode, nsn);
     } on PhoneNumberException catch (e) {
       if (e.code == Code.notFound || e.code == Code.invalid) return null;

@@ -194,10 +194,7 @@ void main() {
         FombokPhoneRule.formatInput('11987654321', ddi: true),
         '+55 (11) 98765-4321',
       );
-      expect(
-        FombokPhoneRule.formatInput('1', ddi: true),
-        '+55 1',
-      );
+      expect(FombokPhoneRule.formatInput('1', ddi: true), '+55 1');
       expect(
         FombokPhoneRule.formatInput('4155552671', locale: 'en', ddi: true),
         '+1 (415) 555-2671',
@@ -262,8 +259,12 @@ void main() {
         isEmpty,
       );
       expect(
-        FombokPhoneRule.validate('12345678', locale: 'ja', ddd: false,
-            type: FombokPhoneType.mobile),
+        FombokPhoneRule.validate(
+          '12345678',
+          locale: 'ja',
+          ddd: false,
+          type: FombokPhoneType.mobile,
+        ),
         isEmpty,
       );
     });
@@ -336,10 +337,7 @@ void main() {
         FombokPhoneRule.validate('+55 (11) 98765-4321', ddi: true),
         isEmpty,
       );
-      expect(
-        FombokPhoneRule.validate('+5511987654321', ddi: true),
-        isEmpty,
-      );
+      expect(FombokPhoneRule.validate('+5511987654321', ddi: true), isEmpty);
       expect(
         FombokPhoneRule.validate('+34 612 34 56 78', locale: 'es', ddi: true),
         isEmpty,

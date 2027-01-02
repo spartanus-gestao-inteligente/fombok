@@ -110,9 +110,8 @@ class IsolatedFombokProject {
     String label = 'project',
   }) async {
     final safeLabel = label.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-    final root = (await Directory.systemTemp.createTemp(
-      'fombok_${safeLabel}_',
-    )).path;
+    final root = (await Directory.systemTemp.createTemp('fombok_${safeLabel}_'))
+        .path;
     await Directory(root).create(recursive: true);
     _copyTree(Directory(projectRoot.path), root, '');
     final configFile = File(p.join(root, 'fombok.yaml'));
@@ -328,7 +327,8 @@ class IsolatedFombokProject {
 
   String _packageRootOf(String packageName) {
     final config = File(p.join(root, '.dart_tool', 'package_config.json'));
-    final decoded = jsonDecode(config.readAsStringSync()) as Map<String, dynamic>;
+    final decoded =
+        jsonDecode(config.readAsStringSync()) as Map<String, dynamic>;
     final packages = (decoded['packages'] as List).cast<Map<String, dynamic>>();
     final entry = packages.firstWhere(
       (item) => item['name'] == packageName,

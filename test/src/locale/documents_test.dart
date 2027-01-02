@@ -14,9 +14,15 @@ void main() {
         FombokCnpj.tryParse('11.222.333/0001-81'),
         FombokCnpj.tryParse('11222333000181'),
       );
-      expect(FombokSsn.tryParse('123-54-6789'), FombokSsn.tryParse('123546789'));
+      expect(
+        FombokSsn.tryParse('123-54-6789'),
+        FombokSsn.tryParse('123546789'),
+      );
       expect(FombokDni.tryParse('12345678Z'), FombokDni.tryParse('12345678z'));
-      expect(FombokSiren.tryParse('732 829 320'), FombokSiren.tryParse('732829320'));
+      expect(
+        FombokSiren.tryParse('732 829 320'),
+        FombokSiren.tryParse('732829320'),
+      );
     });
 
     test('SIRET validates the SIREN part too', () {

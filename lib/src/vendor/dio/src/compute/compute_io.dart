@@ -127,10 +127,7 @@ Future<R> computeWithTimeout<Q, R>(
     // native error; see Isolate.addErrorListener
     case 2:
       await Future<Never>.error(
-        RemoteError(
-          response[0] as String,
-          response[1] as String,
-        ),
+        RemoteError(response[0] as String, response[1] as String),
       );
 
     // caught error; see _buildErrorResponse
@@ -182,8 +179,9 @@ Future<void> _spawn<Q, R>(_IsolateConfiguration<Q, R> configuration) async {
   late final List<dynamic> computationResult;
 
   try {
-    computationResult =
-        _buildSuccessResponse(await configuration.applyAndTime());
+    computationResult = _buildSuccessResponse(
+      await configuration.applyAndTime(),
+    );
   } catch (e, s) {
     computationResult = _buildErrorResponse(e, s);
   }

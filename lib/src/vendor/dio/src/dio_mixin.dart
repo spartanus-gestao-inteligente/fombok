@@ -535,11 +535,11 @@ abstract mixin class DioMixin implements Dio {
       final fun = interceptor is QueuedInterceptor
           ? interceptor._handleRequest
           : (RequestOptions options, RequestInterceptorHandler handler) =>
-              _invokeCallbackDynamically(
-                interceptor.onRequest,
-                options,
-                handler,
-              );
+                _invokeCallbackDynamically(
+                  interceptor.onRequest,
+                  options,
+                  handler,
+                );
       future = future.then(requestInterceptorWrapper(fun));
     }
 
@@ -565,11 +565,11 @@ abstract mixin class DioMixin implements Dio {
       final fun = interceptor is QueuedInterceptor
           ? interceptor._handleResponse
           : (Response<dynamic> response, ResponseInterceptorHandler handler) =>
-              _invokeCallbackDynamically(
-                interceptor.onResponse,
-                response,
-                handler,
-              );
+                _invokeCallbackDynamically(
+                  interceptor.onResponse,
+                  response,
+                  handler,
+                );
       future = future.then(responseInterceptorWrapper(fun));
     }
 
@@ -578,7 +578,7 @@ abstract mixin class DioMixin implements Dio {
       final fun = interceptor is QueuedInterceptor
           ? interceptor._handleError
           : (DioException error, ErrorInterceptorHandler handler) =>
-              _invokeCallbackDynamically(interceptor.onError, error, handler);
+                _invokeCallbackDynamically(interceptor.onError, error, handler);
       future = future.catchError(errorInterceptorWrapper(fun));
     }
     // Normalize errors, converts errors to [DioException].
@@ -604,11 +604,7 @@ abstract mixin class DioMixin implements Dio {
     try {
       final stream = await _transformData(reqOpt);
       final operation = CancelableOperation.fromFuture(
-        httpClientAdapter.fetch(
-          reqOpt,
-          stream,
-          cancelToken?.whenCancel,
-        ),
+        httpClientAdapter.fetch(reqOpt, stream, cancelToken?.whenCancel),
       );
       final operationWeakReference = WeakReference(operation);
       cancelToken?.whenCancel.whenComplete(() {
@@ -676,7 +672,8 @@ abstract mixin class DioMixin implements Dio {
     //                | "/" | "[" | "]" | "?" | "="
     //                | "{" | "}" | SP | HT
     // token          = 1*<any CHAR except CTLs or separators>
-    const String validChars = r'                                '
+    const String validChars =
+        r'                                '
         r" ! #$%&'  *+ -. 0123456789      "
         r' ABCDEFGHIJKLMNOPQRSTUVWXYZ   ^_'
         r'`abcdefghijklmnopqrstuvwxyz | ~ ';
@@ -810,10 +807,7 @@ abstract mixin class DioMixin implements Dio {
     RequestOptions requestOptions,
   ) {
     if (response is! Response) {
-      return Response<T>(
-        data: response as T,
-        requestOptions: requestOptions,
-      );
+      return Response<T>(data: response as T, requestOptions: requestOptions);
     } else if (response is! Response<T>) {
       final T? data = response.data as T?;
       final Headers headers;

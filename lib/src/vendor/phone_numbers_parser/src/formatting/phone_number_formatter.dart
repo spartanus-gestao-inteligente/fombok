@@ -51,25 +51,31 @@ class PhoneNumberFormatter {
     IsoCode isoCode, [
     PhoneNumberFormat format = PhoneNumberFormat.international,
   ]) {
-    final countryCode =
-        MetadataFinder.findMetadataForIsoCode(isoCode).countryCode;
+    final countryCode = MetadataFinder.findMetadataForIsoCode(isoCode)
+        .countryCode;
     if (nsn.isEmpty) {
       return switch (format) {
         PhoneNumberFormat.e164 => '+$countryCode',
         PhoneNumberFormat.international ||
         PhoneNumberFormat.national ||
-        PhoneNumberFormat.nsn =>
-          '',
+        PhoneNumberFormat.nsn => '',
       };
     }
     return switch (format) {
       PhoneNumberFormat.e164 => '+$countryCode$nsn',
-      PhoneNumberFormat.international => '+$countryCode '
-          '${_formatNsn(nsn, isoCode, NsnFormat.international)}',
-      PhoneNumberFormat.national =>
-        _formatNsn(nsn, isoCode, NsnFormat.national),
-      PhoneNumberFormat.nsn =>
-        _formatNsn(nsn, isoCode, NsnFormat.nationalWithoutPrefix),
+      PhoneNumberFormat.international =>
+        '+$countryCode '
+            '${_formatNsn(nsn, isoCode, NsnFormat.international)}',
+      PhoneNumberFormat.national => _formatNsn(
+        nsn,
+        isoCode,
+        NsnFormat.national,
+      ),
+      PhoneNumberFormat.nsn => _formatNsn(
+        nsn,
+        isoCode,
+        NsnFormat.nationalWithoutPrefix,
+      ),
     };
   }
 
@@ -80,19 +86,15 @@ class PhoneNumberFormatter {
     String nsn,
     IsoCode isoCode, [
     NsnFormat format = NsnFormat.national,
-  ]) =>
-      _formatNsn(nsn, isoCode, format);
+  ]) => _formatNsn(nsn, isoCode, format);
 
-  static String _formatNsn(
-    String nsn,
-    IsoCode isoCode,
-    NsnFormat format,
-  ) {
+  static String _formatNsn(String nsn, IsoCode isoCode, NsnFormat format) {
     if (nsn.isEmpty) {
       return nsn;
     }
-    final formatingRules =
-        MetadataFinder.findMetadataFormatsForIsoCode(isoCode);
+    final formatingRules = MetadataFinder.findMetadataFormatsForIsoCode(
+      isoCode,
+    );
     // Prefer a format that matches the number as it is, the faked digits are
     // only there to format an incomplete number.
     var formatingRule = _getMatchingFormatRules(
@@ -103,7 +105,8 @@ class PhoneNumberFormatter {
     // are temporarily added to format a complete number.
     // A number the format matches as it is is not padded: the fake digits
     // would change how the groups of the pattern split.
-    final missingDigits = formatingRule != null &&
+    final missingDigits =
+        formatingRule != null &&
             formatingRule.pattern.matchEntirely(nsn) != null
         ? ''
         : _getMissingDigits(nsn, isoCode);
@@ -128,8 +131,8 @@ class PhoneNumberFormatter {
       transformRule = _withNationalPrefix(
         formatRule: transformRule,
         nationalPrefixRule: formatingRule.nationalPrefixFormattingRule,
-        nationalPrefix:
-            MetadataFinder.findMetadataForIsoCode(isoCode).nationalPrefix,
+        nationalPrefix: MetadataFinder.findMetadataForIsoCode(isoCode)
+            .nationalPrefix,
       );
     }
 

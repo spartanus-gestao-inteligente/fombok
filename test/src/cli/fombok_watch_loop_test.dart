@@ -67,35 +67,38 @@ void main() {
     expect(events, ['start', 'end:0', 'start', 'end:0']);
   });
 
-  test('debounce coalesces rapid changes and uses the latest signature', () async {
-    final stop = Completer<void>();
-    var current = 'a';
-    var builds = 0;
-    var waits = 0;
-    final loop = FombokWatchLoop(
-      signature: () => current,
-      runBuild: () async {
-        builds++;
-        return 0;
-      },
-      onBuildStarted: () {},
-      onBuildFinished: (_) {},
-      stop: stop.future,
-      wait: (duration) async {
-        waits++;
-        if (waits == 1) {
-          current = 'b';
-        } else if (waits == 2) {
-          current = 'c';
-        } else {
-          stop.complete();
-        }
-      },
-    );
+  test(
+    'debounce coalesces rapid changes and uses the latest signature',
+    () async {
+      final stop = Completer<void>();
+      var current = 'a';
+      var builds = 0;
+      var waits = 0;
+      final loop = FombokWatchLoop(
+        signature: () => current,
+        runBuild: () async {
+          builds++;
+          return 0;
+        },
+        onBuildStarted: () {},
+        onBuildFinished: (_) {},
+        stop: stop.future,
+        wait: (duration) async {
+          waits++;
+          if (waits == 1) {
+            current = 'b';
+          } else if (waits == 2) {
+            current = 'c';
+          } else {
+            stop.complete();
+          }
+        },
+      );
 
-    await loop.run();
-    expect(builds, 2);
-  });
+      await loop.run();
+      expect(builds, 2);
+    },
+  );
 
   test('a failed build keeps the loop alive for the next save', () async {
     final stop = Completer<void>();

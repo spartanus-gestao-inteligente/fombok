@@ -402,7 +402,7 @@ class _FombokTextFieldState extends State<FombokTextField>
         family,
         'calendarFontFamily',
         'Use a non-empty font family name such as "DejaVu Serif" or omit it '
-        '(decision 0087).',
+            '(decision 0087).',
       );
     }
     final calendarLocale = widget.calendarLocale;
@@ -412,7 +412,7 @@ class _FombokTextFieldState extends State<FombokTextField>
         calendarLocale,
         'calendarLocale',
         'Use pt-BR, en, es, fr, ja, zh, zh-chinese or zh-lunar '
-        '(decision 0085).',
+            '(decision 0085).',
       );
     }
     _databaseTypeOrNull();
@@ -443,7 +443,7 @@ class _FombokTextFieldState extends State<FombokTextField>
         raw,
         'databaseType',
         'Use dart, postgres, mysql, mariadb, sqlserver or oracle '
-        '(decision 0085).',
+            '(decision 0085).',
       );
     }
     return parsed;
@@ -463,7 +463,8 @@ class _FombokTextFieldState extends State<FombokTextField>
       arrowColor: widget.calendarArrowColor,
       fontColor: widget.calendarFontColor,
       fontFamily: family == null ? null : family.trim(),
-      markStyle: widget.calendarMarkStyle ?? FombokCalendarMarkStyle.defaultStyle,
+      markStyle:
+          widget.calendarMarkStyle ?? FombokCalendarMarkStyle.defaultStyle,
     );
   }
 

@@ -50,11 +50,12 @@ class FombokGeneratedCleaner {
     final removed = <String>[];
     final removedAbsolute = <String>{};
     final sources = <File>[];
-    final entities = lib
-        .listSync(recursive: true, followLinks: false)
-        .whereType<File>()
-        .toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
+    final entities =
+        lib
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
     for (final file in entities) {
       if (!file.path.endsWith('.dart')) {
         continue;
@@ -159,9 +160,8 @@ class FombokGeneratedCleaner {
     }
     // json_serializable: generated _$TypeFromJson, _$TypeToJson, _$TypeEnumMap
     // or _$TypeJsonSchema helpers.
-    if (RegExp(
-      r'\b_\$\w*(FromJson|ToJson|EnumMap|JsonSchema|JsonMap)\b',
-    ).hasMatch(content)) {
+    if (RegExp(r'\b_\$\w*(FromJson|ToJson|EnumMap|JsonSchema|JsonMap)\b')
+        .hasMatch(content)) {
       return true;
     }
     return false;
@@ -174,9 +174,8 @@ class FombokGeneratedCleaner {
     if (!trimmed.startsWith('part ')) {
       return null;
     }
-    final match = RegExp(
-      r'''^part\s+(?:of\s+)?['"]([^'"]+)['"]\s*;''',
-    ).firstMatch(trimmed);
+    final match = RegExp(r'''^part\s+(?:of\s+)?['"]([^'"]+)['"]\s*;''')
+        .firstMatch(trimmed);
     return match?.group(1);
   }
 
@@ -197,11 +196,7 @@ class FombokGeneratedCleaner {
     }
     // An orphan reference to a generated file that is already gone is also
     // cleaned, limited to the generated suffixes of the removed stack.
-    final removedSuffixes = const [
-      '.g.dart',
-      '.mapper.dart',
-      '.freezed.dart',
-    ];
+    final removedSuffixes = const ['.g.dart', '.mapper.dart', '.freezed.dart'];
     if (!removedSuffixes.any(uri.endsWith)) {
       return false;
     }

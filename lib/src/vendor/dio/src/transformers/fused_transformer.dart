@@ -23,14 +23,11 @@ import 'util/transform_empty_to_null.dart';
 /// but a custom threshold can be set to switch to an isolate for large responses by passing
 /// [contentLengthIsolateThreshold].
 class FusedTransformer extends Transformer {
-  FusedTransformer({
-    this.contentLengthIsolateThreshold = -1,
-  });
+  FusedTransformer({this.contentLengthIsolateThreshold = -1});
 
   /// Always decode the response in the same isolate
-  factory FusedTransformer.sync() => FusedTransformer(
-        contentLengthIsolateThreshold: -1,
-      );
+  factory FusedTransformer.sync() =>
+      FusedTransformer(contentLengthIsolateThreshold: -1);
 
   // whether to switch decoding to an isolate for large responses
   // set to -1 to disable, 0 to always use isolate
@@ -59,7 +56,8 @@ class FusedTransformer extends Transformer {
       return consolidateBytes(responseBody.stream);
     }
 
-    final isJsonContent = Transformer.isJsonMimeType(
+    final isJsonContent =
+        Transformer.isJsonMimeType(
           responseBody.headers[Headers.contentTypeHeader]?.first,
         ) &&
         responseType == ResponseType.json;
@@ -102,10 +100,7 @@ class FusedTransformer extends Transformer {
     } else {
       // If the response is not JSON and no custom decoder was specified,
       // assume it is an utf8 string
-      return utf8.decode(
-        responseBytes,
-        allowMalformed: true,
-      );
+      return utf8.decode(responseBytes, allowMalformed: true);
     }
   }
 
@@ -143,7 +138,8 @@ class FusedTransformer extends Transformer {
     // - the content length, calculated from either
     //   the content-length header if present or the eagerly decoded response bytes,
     //   is greater than or equal to contentLengthIsolateThreshold
-    final shouldUseIsolate = !(contentLengthIsolateThreshold < 0) &&
+    final shouldUseIsolate =
+        !(contentLengthIsolateThreshold < 0) &&
         contentLength >= contentLengthIsolateThreshold;
     if (shouldUseIsolate) {
       // we can't send the stream to the isolate, so we need to decode the response bytes first
@@ -176,8 +172,9 @@ class FusedTransformer extends Transformer {
         // without eagerly decoding the response bytes first.
         // If the response is empty, return null;
         // This is done by the DefaultNullIfEmptyStreamTransformer
-        final streamWithNullFallback = responseBody.stream
-            .transform(const DefaultNullIfEmptyStreamTransformer());
+        final streamWithNullFallback = responseBody.stream.transform(
+          const DefaultNullIfEmptyStreamTransformer(),
+        );
         final decodedStream = _utf8JsonDecoder.bind(streamWithNullFallback);
         final decoded = await decodedStream.toList();
         if (decoded.isEmpty) {

@@ -57,14 +57,16 @@ class FombokPostalCodeValue {
         return _isUsZip(value) || _isUkPostcode(value);
       case FombokLocale.es:
         final digits = _digitsOf(value);
-        if (digits.length != 5 || digits != value.replaceAll(RegExp(r'[\s-]'), '')) {
+        if (digits.length != 5 ||
+            digits != value.replaceAll(RegExp(r'[\s-]'), '')) {
           return false;
         }
         final province = int.parse(digits.substring(0, 2));
         return province >= 1 && province <= 52;
       case FombokLocale.fr:
         final digits = _digitsOf(value);
-        if (digits.length != 5 || digits != value.replaceAll(RegExp(r'[\s-]'), '')) {
+        if (digits.length != 5 ||
+            digits != value.replaceAll(RegExp(r'[\s-]'), '')) {
           return false;
         }
         final department = int.parse(digits.substring(0, 2));
@@ -201,9 +203,7 @@ class FombokPostalCodeValue {
   }
 
   static String _ukPostcodeMask(String input) {
-    final cleaned = input
-        .toUpperCase()
-        .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final cleaned = input.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
     final clipped = cleaned.length > 7 ? cleaned.substring(0, 7) : cleaned;
     if (_isUkPostcode(clipped)) {
       return '${clipped.substring(0, clipped.length - 3)} '
@@ -224,6 +224,5 @@ class FombokPostalCodeValue {
     return clipped;
   }
 
-  static String _digitsOf(String value) =>
-      value.replaceAll(RegExp(r'\D'), '');
+  static String _digitsOf(String value) => value.replaceAll(RegExp(r'\D'), '');
 }

@@ -32,11 +32,12 @@ class MultipartFile {
     this.filename,
     DioMediaType? contentType,
     Map<String, List<String>>? headers,
-  })  : _dataBuilder = (() => stream),
-        headers = caseInsensitiveKeyMap(headers),
-        contentType = contentType ??
-            lookupMediaType(filename) ??
-            DioMediaType('application', 'octet-stream');
+  }) : _dataBuilder = (() => stream),
+       headers = caseInsensitiveKeyMap(headers),
+       contentType =
+           contentType ??
+           lookupMediaType(filename) ??
+           DioMediaType('application', 'octet-stream');
 
   /// Creates a new [MultipartFile] from a creation method that creates
   /// chunked [Stream] of bytes. The length of the file in bytes must be known
@@ -51,11 +52,12 @@ class MultipartFile {
     this.filename,
     DioMediaType? contentType,
     Map<String, List<String>>? headers,
-  })  : _dataBuilder = data,
-        headers = caseInsensitiveKeyMap(headers),
-        contentType = contentType ??
-            lookupMediaType(filename) ??
-            DioMediaType('application', 'octet-stream');
+  }) : _dataBuilder = data,
+       headers = caseInsensitiveKeyMap(headers),
+       contentType =
+           contentType ??
+           lookupMediaType(filename) ??
+           DioMediaType('application', 'octet-stream');
 
   /// Creates a new [MultipartFile] from a byte array.
   ///

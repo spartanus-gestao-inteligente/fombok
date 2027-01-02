@@ -62,7 +62,10 @@ void main() {
 
     test('parses names case-insensitively and trims blanks', () {
       expect(FombokDatabaseType.tryParse(' MySQL '), FombokDatabaseType.mysql);
-      expect(FombokDatabaseType.tryParse('POSTGRES'), FombokDatabaseType.postgres);
+      expect(
+        FombokDatabaseType.tryParse('POSTGRES'),
+        FombokDatabaseType.postgres,
+      );
       expect(FombokDatabaseType.tryParse(''), FombokDatabaseType.dart);
       expect(FombokDatabaseType.tryParse(null), FombokDatabaseType.dart);
       expect(FombokDatabaseType.tryParse('oracle'), FombokDatabaseType.oracle);
@@ -70,7 +73,10 @@ void main() {
     });
 
     test('fombokDateRangeFor falls back to Dart for unknown input', () {
-      expect(fombokDateRangeFor('mariadb'), FombokDatabaseType.mariadb.dateRange);
+      expect(
+        fombokDateRangeFor('mariadb'),
+        FombokDatabaseType.mariadb.dateRange,
+      );
       expect(fombokDateRangeFor(null), FombokDatabaseType.dart.dateRange);
       expect(fombokDateRangeFor('nope'), FombokDatabaseType.dart.dateRange);
     });

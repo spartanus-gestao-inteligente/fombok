@@ -4,5 +4,7 @@
 /// lives behind a conditional export: the Dart VM reads the version files of
 /// the Flutter SDK that owns the executing Dart SDK, and the web build uses a
 /// stub because a build machine check never runs in a browser.
+library;
+
 export 'flutter_version_stub.dart'
     if (dart.library.io) 'flutter_version_io.dart';

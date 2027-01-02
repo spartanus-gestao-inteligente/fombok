@@ -147,11 +147,7 @@ void main() {
         '0000-0000',
       );
       expect(
-        fombokDefaultPlaceholder(
-          type: 'phone',
-          locale: 'en',
-          phoneDdd: false,
-        ),
+        fombokDefaultPlaceholder(type: 'phone', locale: 'en', phoneDdd: false),
         '000-0000',
       );
       expect(

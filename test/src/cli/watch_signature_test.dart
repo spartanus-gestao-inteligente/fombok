@@ -22,10 +22,8 @@ void main() {
     file.writeAsStringSync(content);
   }
 
-  String signature() => fombokWatchSignature(
-    projectRoot: root,
-    config: const FombokConfig(),
-  );
+  String signature() =>
+      fombokWatchSignature(projectRoot: root, config: const FombokConfig());
 
   test('changes with a source edit, a new file and the manifest', () {
     write('fombok.yaml', 'version: 1\n');

@@ -65,7 +65,8 @@ class FombokPhoneProfile {
       : templateDigits(landlinePlaceholder);
 
   /// Full national placeholder of [type], or the mobile one when null.
-  String fullPlaceholder(FombokPhoneType? type) => type == FombokPhoneType.landline
+  String fullPlaceholder(FombokPhoneType? type) =>
+      type == FombokPhoneType.landline
       ? landlinePlaceholder
       : mobilePlaceholder;
 
@@ -104,78 +105,83 @@ class FombokPhoneProfile {
     required bool ddd,
     FombokPhoneType? type,
   }) {
-    final base = ddd ? fullPlaceholder(type) : subscriberTemplateForInput(type, '');
+    final base = ddd
+        ? fullPlaceholder(type)
+        : subscriberTemplateForInput(type, '');
     return ddi ? '+$ddiZeros $base' : base;
   }
 }
 
 /// The profile of [locale].
-FombokPhoneProfile fombokPhoneProfileFor(FombokLocale locale) => switch (locale) {
-  FombokLocale.ptBr => const FombokPhoneProfile(
-    isoCode: IsoCode.BR,
-    mobilePlaceholder: '(00) 00000-0000',
-    landlinePlaceholder: '(00) 0000-0000',
-    mobileSubscriberTemplate: '00000-0000',
-    landlineSubscriberTemplate: '0000-0000',
-    mobileSubscriberPrefix: '11',
-    landlineSubscriberPrefix: '11',
-    minNationalDigits: 10,
-  ),
-  FombokLocale.en => const FombokPhoneProfile(
-    isoCode: IsoCode.US,
-    mobilePlaceholder: '(000) 000-0000',
-    landlinePlaceholder: '(000) 000-0000',
-    mobileSubscriberTemplate: '000-0000',
-    landlineSubscriberTemplate: '000-0000',
-    mobileSubscriberPrefix: '201',
-    landlineSubscriberPrefix: '201',
-    minNationalDigits: 10,
-  ),
-  FombokLocale.es => const FombokPhoneProfile(
-    isoCode: IsoCode.ES,
-    mobilePlaceholder: '000 00 00 00',
-    landlinePlaceholder: '000 00 00 00',
-    mobileSubscriberTemplate: '00 00 00',
-    landlineSubscriberTemplate: '00 00 00',
-    mobileSubscriberPrefix: '612',
-    landlineSubscriberPrefix: '810',
-    minNationalDigits: 9,
-  ),
-  FombokLocale.fr => const FombokPhoneProfile(
-    isoCode: IsoCode.FR,
-    mobilePlaceholder: '00 00 00 00 00',
-    landlinePlaceholder: '00 00 00 00 00',
-    mobileSubscriberTemplate: '00 00 00 00',
-    landlineSubscriberTemplate: '00 00 00 00',
-    mobileSubscriberPrefix: '06',
-    landlineSubscriberPrefix: '01',
-    minNationalDigits: 9,
-  ),
-  FombokLocale.ja => const FombokPhoneProfile(
-    isoCode: IsoCode.JP,
-    mobilePlaceholder: '000-0000-0000',
-    landlinePlaceholder: '00-0000-0000',
-    mobileSubscriberTemplate: '0000-0000',
-    landlineSubscriberTemplate: '0000-0000',
-    mobileSubscriberPrefix: '090',
-    landlineSubscriberPrefix: '03',
-    minNationalDigits: 9,
-  ),
-  FombokLocale.zh => const FombokPhoneProfile(
-    isoCode: IsoCode.CN,
-    mobilePlaceholder: '000 0000 0000',
-    landlinePlaceholder: '000 0000 0000',
-    mobileSubscriberTemplate: '0000 0000',
-    landlineSubscriberTemplate: '0000 0000',
-    mobileSubscriberPrefix: '131',
-    landlineSubscriberPrefix: '010',
-    minNationalDigits: 10,
-  ),
-};
+FombokPhoneProfile fombokPhoneProfileFor(FombokLocale locale) =>
+    switch (locale) {
+      FombokLocale.ptBr => const FombokPhoneProfile(
+        isoCode: IsoCode.BR,
+        mobilePlaceholder: '(00) 00000-0000',
+        landlinePlaceholder: '(00) 0000-0000',
+        mobileSubscriberTemplate: '00000-0000',
+        landlineSubscriberTemplate: '0000-0000',
+        mobileSubscriberPrefix: '11',
+        landlineSubscriberPrefix: '11',
+        minNationalDigits: 10,
+      ),
+      FombokLocale.en => const FombokPhoneProfile(
+        isoCode: IsoCode.US,
+        mobilePlaceholder: '(000) 000-0000',
+        landlinePlaceholder: '(000) 000-0000',
+        mobileSubscriberTemplate: '000-0000',
+        landlineSubscriberTemplate: '000-0000',
+        mobileSubscriberPrefix: '201',
+        landlineSubscriberPrefix: '201',
+        minNationalDigits: 10,
+      ),
+      FombokLocale.es => const FombokPhoneProfile(
+        isoCode: IsoCode.ES,
+        mobilePlaceholder: '000 00 00 00',
+        landlinePlaceholder: '000 00 00 00',
+        mobileSubscriberTemplate: '00 00 00',
+        landlineSubscriberTemplate: '00 00 00',
+        mobileSubscriberPrefix: '612',
+        landlineSubscriberPrefix: '810',
+        minNationalDigits: 9,
+      ),
+      FombokLocale.fr => const FombokPhoneProfile(
+        isoCode: IsoCode.FR,
+        mobilePlaceholder: '00 00 00 00 00',
+        landlinePlaceholder: '00 00 00 00 00',
+        mobileSubscriberTemplate: '00 00 00 00',
+        landlineSubscriberTemplate: '00 00 00 00',
+        mobileSubscriberPrefix: '06',
+        landlineSubscriberPrefix: '01',
+        minNationalDigits: 9,
+      ),
+      FombokLocale.ja => const FombokPhoneProfile(
+        isoCode: IsoCode.JP,
+        mobilePlaceholder: '000-0000-0000',
+        landlinePlaceholder: '00-0000-0000',
+        mobileSubscriberTemplate: '0000-0000',
+        landlineSubscriberTemplate: '0000-0000',
+        mobileSubscriberPrefix: '090',
+        landlineSubscriberPrefix: '03',
+        minNationalDigits: 9,
+      ),
+      FombokLocale.zh => const FombokPhoneProfile(
+        isoCode: IsoCode.CN,
+        mobilePlaceholder: '000 0000 0000',
+        landlinePlaceholder: '000 0000 0000',
+        mobileSubscriberTemplate: '0000 0000',
+        landlineSubscriberTemplate: '0000 0000',
+        mobileSubscriberPrefix: '131',
+        landlineSubscriberPrefix: '010',
+        minNationalDigits: 10,
+      ),
+    };
 
 /// The profile for a locale tag, defaulting to `pt-BR`.
 FombokPhoneProfile fombokPhoneProfileForTag(String? tag) =>
-    fombokPhoneProfileFor(FombokLocale.tryParse(tag ?? 'pt-BR') ?? FombokLocale.ptBr);
+    fombokPhoneProfileFor(
+      FombokLocale.tryParse(tag ?? 'pt-BR') ?? FombokLocale.ptBr,
+    );
 
 /// Removes the country calling code from [digits] when the input carries it,
 /// including a repeated copy typed next to the mask prefix (decision 0082).

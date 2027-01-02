@@ -32,8 +32,6 @@ class ListParam<T> {
           format == other.format;
 
   @override
-  int get hashCode => Object.hash(
-        const DeepCollectionEquality().hash(value),
-        format,
-      );
+  int get hashCode =>
+      Object.hash(const DeepCollectionEquality().hash(value), format);
 }

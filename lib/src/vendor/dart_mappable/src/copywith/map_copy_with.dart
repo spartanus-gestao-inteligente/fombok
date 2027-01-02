@@ -48,10 +48,9 @@ class _MapCopyWith<Result, Key, Value, Copy>
   Copy? operator [](Key key) => get(key);
 
   @override
-  Copy? get(Key key) =>
-      $value[key] is Value
-          ? _item($value[key] as Value, (v) => replace(key, v))
-          : null;
+  Copy? get(Key key) => $value[key] is Value
+      ? _item($value[key] as Value, (v) => replace(key, v))
+      : null;
 
   @override
   Result put(Key key, Value v) => putAll({key: v});

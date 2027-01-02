@@ -20,7 +20,23 @@ class FombokEin {
   /// The two digit prefixes the IRS does not assign: 00, 07, 08, 09, 17, 18,
   /// 19, 28, 29, 49, 69, 70, 78, 79, 89, 96 and 97.
   static const Set<int> _invalidPrefixes = {
-    0, 7, 8, 9, 17, 18, 19, 28, 29, 49, 69, 70, 78, 79, 89, 96, 97,
+    0,
+    7,
+    8,
+    9,
+    17,
+    18,
+    19,
+    28,
+    29,
+    49,
+    69,
+    70,
+    78,
+    79,
+    89,
+    96,
+    97,
   };
 
   /// Parses [input] accepting the formatted or the raw form, or returns null
@@ -67,8 +83,7 @@ class FombokEin {
 
   /// Whether [other] is a FombokEin with the same canonical value.
   @override
-  bool operator ==(Object other) =>
-      other is FombokEin && other.value == value;
+  bool operator ==(Object other) => other is FombokEin && other.value == value;
 
   /// Hash of the canonical value.
   @override

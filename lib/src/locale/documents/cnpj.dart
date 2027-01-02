@@ -22,7 +22,21 @@ class FombokCnpj {
 
   static const String _maskTemplate = 'AA.AAA.AAA/AAAA-00';
   static const List<int> _firstWeights = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-  static const List<int> _secondWeights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  static const List<int> _secondWeights = [
+    6,
+    5,
+    4,
+    3,
+    2,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+  ];
 
   /// Parses [input] accepting the formatted or the raw form, or returns null
   /// when the value is not a valid CNPJ.
@@ -53,7 +67,10 @@ class FombokCnpj {
     if (value[12] != first.toString()) {
       return false;
     }
-    final second = _checkDigit('${value.substring(0, 12)}$first', _secondWeights);
+    final second = _checkDigit(
+      '${value.substring(0, 12)}$first',
+      _secondWeights,
+    );
     return value[13] == second.toString();
   }
 
@@ -96,8 +113,7 @@ class FombokCnpj {
 
   /// Whether [other] is a FombokCnpj with the same canonical value.
   @override
-  bool operator ==(Object other) =>
-      other is FombokCnpj && other.value == value;
+  bool operator ==(Object other) => other is FombokCnpj && other.value == value;
 
   /// Hash of the canonical value.
   @override

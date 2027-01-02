@@ -27,9 +27,8 @@ Builder generatorFactoryBuilder(BuilderOptions options) {
     [RetrofitGenerator(retrofitOptions)],
     'retrofit',
     formatOutput: (code, version) {
-      final formattedCode = DartFormatter(
-        languageVersion: version,
-      ).format(code);
+      final formattedCode = DartFormatter(languageVersion: version)
+          .format(code);
       // Only add format suppressing comments if format_output is true (default)
       if (retrofitOptions.formatOutput ?? true) {
         return '// dart format off\n\n$formattedCode\n// dart format on\n';
@@ -203,9 +202,8 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.FombokApi> {
     });
 
     final emitter = DartEmitter(useNullSafetySyntax: true);
-    return DartFormatter(
-      languageVersion: DartFormatter.latestLanguageVersion,
-    ).format([_analyzerIgnores, classBuilder.accept(emitter)].join('\n\n'));
+    return DartFormatter(languageVersion: DartFormatter.latestLanguageVersion)
+        .format([_analyzerIgnores, classBuilder.accept(emitter)].join('\n\n'));
   }
 
   /// Builds the Dio field.
@@ -325,9 +323,9 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.FombokApi> {
   /// retrieve CallAdapter from method annotation or class annotation
   /// Gets the CallAdapter annotation from method or class.
   ConstantReader? getCallAdapterInterface(MethodElement m) {
-    final requestCallAdapterAnnotation = _typeChecker(
-      retrofit.UseCallAdapter,
-    ).firstAnnotationOf(m).toConstantReader();
+    final requestCallAdapterAnnotation = _typeChecker(retrofit.UseCallAdapter)
+        .firstAnnotationOf(m)
+        .toConstantReader();
     final rootCallAdapter = clientAnnotationConstantReader;
 
     final callAdapter = (requestCallAdapterAnnotation ?? rootCallAdapter)?.peek(
@@ -632,9 +630,8 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.FombokApi> {
 
   /// Gets the annotation of the specified type on the method.
   ConstantReader? _getMethodAnnotationByType(MethodElement method, Type type) {
-    final annotation = _typeChecker(
-      type,
-    ).firstAnnotationOf(method, throwOnUnresolved: false);
+    final annotation = _typeChecker(type)
+        .firstAnnotationOf(method, throwOnUnresolved: false);
     if (annotation != null) {
       return ConstantReader(annotation);
     }
@@ -675,9 +672,10 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.FombokApi> {
   Iterable<ConstantReader> _getMethodAnnotations(
     MethodElement method,
     Type type,
-  ) => _typeChecker(
-    type,
-  ).annotationsOf(method, throwOnUnresolved: false).map(ConstantReader.new);
+  ) =>
+      _typeChecker(type)
+          .annotationsOf(method, throwOnUnresolved: false)
+          .map(ConstantReader.new);
 
   /// Gets the specified type annotation on method parameters.
   Map<FormalParameterElement, ConstantReader> _getAnnotations(
@@ -1007,8 +1005,7 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.FombokApi> {
             'When using @DioResponseType(ResponseType.stream), the return type must be Stream<Uint8List> or Stream<String>. '
             'Got: ${_displayString(m.returnType)}',
             element: m,
-            todo:
-                'Change the return type to Stream<Uint8List> or Stream<String> when using ResponseType.stream',
+            todo: 'Change the return type to Stream<Uint8List> or Stream<String> when using ResponseType.stream',
           );
         }
       }
@@ -1059,9 +1056,7 @@ class RetrofitGenerator extends GeneratorForAnnotation<retrofit.FombokApi> {
     if (returnType == null || 'void' == returnType.toString()) {
       if (isWrappedWithHttpResponseWrapper) {
         blocks
-          ..add(
-            declareFinal(_resultVar).assign(dioCall('<void>')).statement,
-          )
+          ..add(declareFinal(_resultVar).assign(dioCall('<void>')).statement)
           ..add(
             Code('''
 final httpResponse = HttpResponse(null, $_resultVar);
@@ -1069,9 +1064,7 @@ $returnAsyncWrapper httpResponse;
 '''),
           );
       } else {
-        blocks.add(
-          dioCall('<void>').statement,
-        );
+        blocks.add(dioCall('<void>').statement);
       }
     } else if (parsedResponseType == ResponseType.stream &&
         _isValidStreamResponseType(m.returnType)) {
@@ -1079,9 +1072,7 @@ $returnAsyncWrapper httpResponse;
       // Dio returns ResponseBody when ResponseType.stream is used,
       // we extract the stream from it
       blocks.add(
-        declareFinal(_resultVar)
-            .assign(dioCall('<ResponseBody>'))
-            .statement,
+        declareFinal(_resultVar).assign(dioCall('<ResponseBody>')).statement,
       );
 
       if (_isStreamOfString(m.returnType)) {
@@ -1114,9 +1105,7 @@ $returnAsyncWrapper* $_valueVar;
         // so we can avoid wasteful casting
         blocks.add(
           declareFinal(_resultVar)
-              .assign(
-                dioCall('<${_displayString(returnType)}>'),
-              )
+              .assign(dioCall('<${_displayString(returnType)}>'))
               .statement,
         );
 
@@ -1126,9 +1115,8 @@ $returnAsyncWrapper* $_valueVar;
           returnType,
           refer(_valueVar)
               .assign(
-                refer(
-                  '$_resultVar.data',
-                ).asNoNullIf(returnNullable: returnType.isNullable),
+                refer('$_resultVar.data')
+                    .asNoNullIf(returnNullable: returnType.isNullable),
               )
               .statement,
         );
@@ -1137,9 +1125,7 @@ $returnAsyncWrapper* $_valueVar;
         if (_isBasicType(innerReturnType)) {
           blocks.add(
             declareFinal(_resultVar)
-                .assign(
-                  dioCall('<List<dynamic>>'),
-                )
+                .assign(dioCall('<List<dynamic>>'))
                 .statement,
           );
 
@@ -1169,9 +1155,7 @@ $returnAsyncWrapper* $_valueVar;
         } else {
           blocks.add(
             declareFinal(_resultVar)
-                .assign(
-                  dioCall('<List<dynamic>>'),
-                )
+                .assign(dioCall('<List<dynamic>>'))
                 .statement,
           );
           if (clientAnnotation.parser == retrofit.Parser.FlutterCompute) {
@@ -1250,9 +1234,7 @@ $returnAsyncWrapper* $_valueVar;
         final types = _getResponseInnerTypes(returnType)!;
         blocks.add(
           declareFinal(_resultVar)
-              .assign(
-                dioCall('<Map<String, dynamic>>'),
-              )
+              .assign(dioCall('<Map<String, dynamic>>'))
               .statement,
         );
 
@@ -1329,9 +1311,8 @@ You should create a new class to encapsulate the response.
                     .assign(
                       refer('Map.fromEntries').call([
                         refer('await Future.wait').call([
-                          refer(
-                            '$_resultVar.data!.entries.map',
-                          ).call([mapperCode]),
+                          refer('$_resultVar.data!.entries.map')
+                              .call([mapperCode]),
                         ]),
                       ]),
                     )
@@ -1404,9 +1385,8 @@ You should create a new class to encapsulate the response.
                         thisNullable: returnType.isNullable,
                         whenFalse: refer('Map.fromEntries').call([
                           refer('await Future.wait').call([
-                            refer(
-                              '$_resultVar.data!.entries.map',
-                            ).call([mapperCode]),
+                            refer('$_resultVar.data!.entries.map')
+                                .call([mapperCode]),
                           ]),
                         ]),
                       ),
@@ -1461,9 +1441,7 @@ You should create a new class to encapsulate the response.
         if (_isBasicType(returnType)) {
           blocks.add(
             declareFinal(_resultVar)
-                .assign(
-                  dioCall('<${_displayString(returnType)}>'),
-                )
+                .assign(dioCall('<${_displayString(returnType)}>'))
                 .statement,
           );
 
@@ -1473,19 +1451,14 @@ You should create a new class to encapsulate the response.
             returnType,
             refer(_valueVar)
                 .assign(
-                  refer(
-                    '$_resultVar.data',
-                  ).asNoNullIf(returnNullable: returnType.isNullable),
+                  refer('$_resultVar.data')
+                      .asNoNullIf(returnNullable: returnType.isNullable),
                 )
                 .statement,
           );
         } else if (returnType is DynamicType || returnType.isDartCoreObject) {
           blocks
-            ..add(
-              declareFinal(
-                _resultVar,
-              ).assign(dioCall('')).statement,
-            )
+            ..add(declareFinal(_resultVar).assign(dioCall('')).statement)
             ..add(const Code('final $_valueVar = $_resultVar.data;'));
         } else if (returnType is TypeParameterType) {
           // Handle bare type parameters like Future<T> get<T>()
@@ -1498,11 +1471,7 @@ You should create a new class to encapsulate the response.
             'See https://github.com/trevorwang/retrofit.dart/blob/master/example/lib/api_result.dart for an example.',
           );
           blocks
-            ..add(
-              declareFinal(
-                _resultVar,
-              ).assign(dioCall('')).statement,
-            )
+            ..add(declareFinal(_resultVar).assign(dioCall('')).statement)
             ..add(
               Code(
                 'final $_valueVar = $_resultVar.data as ${_displayString(returnType, withNullability: true)};',
@@ -1511,11 +1480,7 @@ You should create a new class to encapsulate the response.
         } else if (_isSuperOf(protobuf.GeneratedMessage, returnType)) {
           blocks
             ..add(
-              declareFinal(_resultVar)
-                  .assign(
-                    dioCall('<List<int>>'),
-                  )
-                  .statement,
+              declareFinal(_resultVar).assign(dioCall('<List<int>>')).statement,
             )
             ..add(
               Code(
@@ -1531,11 +1496,7 @@ You should create a new class to encapsulate the response.
               ? '$baseFetchType?'
               : baseFetchType;
           blocks.add(
-            declareFinal(_resultVar)
-                .assign(
-                  dioCall('<$fetchType>'),
-                )
-                .statement,
+            declareFinal(_resultVar).assign(dioCall('<$fetchType>')).statement,
           );
           Expression mapperCode;
           switch (clientAnnotation.parser) {
@@ -1904,9 +1865,8 @@ $returnAsyncWrapper httpResponse;
       blocks.add(
         declareFinal('newOptions')
             .assign(
-              refer(
-                'newRequestOptions',
-              ).call([refer(annoOptions.element.displayName)]),
+              refer('newRequestOptions')
+                  .call([refer(annoOptions.element.displayName)]),
             )
             .statement,
       );
@@ -2291,9 +2251,9 @@ if (T != dynamic &&
           case retrofit.Parser.JsonSerializable:
             if (_isDateTime(p.type)) {
               value = p.type.nullabilitySuffix == NullabilitySuffix.question
-                  ? refer(
-                      p.displayName,
-                    ).nullSafeProperty('toIso8601String').call([])
+                  ? refer(p.displayName)
+                        .nullSafeProperty('toIso8601String')
+                        .call([])
                   : refer(p.displayName).property('toIso8601String').call([]);
             } else if (_isEnum(p.type) && !_hasToJson(p.type)) {
               value = p.type.nullabilitySuffix == NullabilitySuffix.question
@@ -2501,16 +2461,16 @@ if (T != dynamic &&
           blocks
             ..add(Code('if (${bodyName.displayName} != null) {'))
             ..add(
-              refer(
-                '$dataVar.addAll',
-              ).call([refer('${bodyName.displayName}!')]).statement,
+              refer('$dataVar.addAll')
+                  .call([refer('${bodyName.displayName}!')])
+                  .statement,
             )
             ..add(const Code('}'));
         } else {
           blocks.add(
-            refer(
-              '$dataVar.addAll',
-            ).call([refer(bodyName.displayName)]).statement,
+            refer('$dataVar.addAll')
+                .call([refer(bodyName.displayName)])
+                .statement,
           );
         }
         if (preventNullToAbsent == null && nullToAbsent) {
@@ -2569,15 +2529,15 @@ if (T != dynamic &&
           );
         }
         blocks.add(
-          declareFinal(
-            dataVar,
-          ).assign(refer('${bodyName.displayName}.writeToBuffer()')).statement,
+          declareFinal(dataVar)
+              .assign(refer('${bodyName.displayName}.writeToBuffer()'))
+              .statement,
         );
       } else if (_isExactly(io.File, bodyName.type)) {
         blocks.add(
-          declareFinal(
-            dataVar,
-          ).assign(refer('${bodyName.displayName}.openRead()')).statement,
+          declareFinal(dataVar)
+              .assign(refer('${bodyName.displayName}.openRead()'))
+              .statement,
         );
       } else if (bodyName.type.element is ClassElement) {
         final ele = bodyName.type.element! as ClassElement;
@@ -2591,9 +2551,9 @@ if (T != dynamic &&
               );
             }
             blocks.add(
-              declareFinal(
-                dataVar,
-              ).assign(refer(bodyName.displayName)).statement,
+              declareFinal(dataVar)
+                  .assign(refer(bodyName.displayName))
+                  .statement,
             );
           } else {
             blocks.add(
@@ -2623,9 +2583,9 @@ if (T != dynamic &&
               );
             }
             blocks.add(
-              declareFinal(
-                dataVar,
-              ).assign(refer(bodyName.displayName)).statement,
+              declareFinal(dataVar)
+                  .assign(refer(bodyName.displayName))
+                  .statement,
             );
           } else if (_missingSerialize(
             ele.enclosingElement.firstFragment,
@@ -2636,9 +2596,9 @@ if (T != dynamic &&
               "It is programmer's responsibility to make sure the ${_displayString(bodyName.type)} is properly serialized",
             );
             blocks.add(
-              declareFinal(
-                dataVar,
-              ).assign(refer(bodyName.displayName)).statement,
+              declareFinal(dataVar)
+                  .assign(refer(bodyName.displayName))
+                  .statement,
             );
           } else {
             blocks.add(
@@ -2691,9 +2651,9 @@ if (T != dynamic &&
                 if (bodyName.type.nullabilitySuffix !=
                     NullabilitySuffix.question) {
                   blocks.add(
-                    refer('$dataVar.addAll').call([
-                      refer('${bodyName.displayName}.toMap()'),
-                    ]).statement,
+                    refer('$dataVar.addAll')
+                        .call([refer('${bodyName.displayName}.toMap()')])
+                        .statement,
                   );
                 } else {
                   blocks.add(
@@ -2794,9 +2754,9 @@ if (T != dynamic &&
         if (isFileMap || isMultipartFileMap || isByteListMap) {
           // Handle Map<String, File>, Map<String, MultipartFile>, or Map<String, List<int>>
           blocks.add(
-            declareFinal(
-              dataVar,
-            ).assign(refer('FormData').newInstance([])).statement,
+            declareFinal(dataVar)
+                .assign(refer('FormData').newInstance([]))
+                .statement,
           );
 
           final nullableCheck =
@@ -2869,9 +2829,9 @@ if (T != dynamic &&
       }
 
       blocks.add(
-        declareFinal(
-          dataVar,
-        ).assign(refer('FormData').newInstance([])).statement,
+        declareFinal(dataVar)
+            .assign(refer('FormData').newInstance([]))
+            .statement,
       );
 
       // Get PartMap parameter if it exists
@@ -2944,16 +2904,15 @@ if (T != dynamic &&
                 .property('files')
                 .property('add')
                 .call([
-                  refer(
-                    'MapEntry',
-                  ).newInstance([literal(fieldName), uploadFileInfo]),
+                  refer('MapEntry')
+                      .newInstance([literal(fieldName), uploadFileInfo]),
                 ])
                 .statement;
 
             if (p.type.isNullable || optionalFile) {
-              final condition = refer(
-                p.displayName,
-              ).notEqualTo(literalNull).code;
+              final condition = refer(p.displayName)
+                  .notEqualTo(literalNull)
+                  .code;
               blocks.addAll([
                 const Code('if('),
                 condition,
@@ -2968,9 +2927,8 @@ if (T != dynamic &&
             // No PartMap - use original static approach
             final fileName = fileNameValue != null
                 ? literalString(fileNameValue)
-                : refer(
-                    p.displayName,
-                  ).property('path.split(Platform.pathSeparator).last');
+                : refer(p.displayName)
+                      .property('path.split(Platform.pathSeparator).last');
 
             final uploadFileInfo = refer('$MultipartFile.fromFileSync').call(
               [refer(p.displayName).property('path')],
@@ -2994,16 +2952,15 @@ if (T != dynamic &&
                 .property('files')
                 .property('add')
                 .call([
-                  refer(
-                    'MapEntry',
-                  ).newInstance([literal(fieldName), uploadFileInfo]),
+                  refer('MapEntry')
+                      .newInstance([literal(fieldName), uploadFileInfo]),
                 ])
                 .statement;
 
             if (p.type.isNullable || optionalFile) {
-              final condition = refer(
-                p.displayName,
-              ).notEqualTo(literalNull).code;
+              final condition = refer(p.displayName)
+                  .notEqualTo(literalNull)
+                  .code;
               blocks.addAll([
                 const Code('if('),
                 condition,
@@ -3021,9 +2978,8 @@ if (T != dynamic &&
           }
           blocks.add(
             refer(dataVar).property('files').property('add').call([
-              refer(
-                'MapEntry',
-              ).newInstance([literal(fieldName), refer(p.displayName)]),
+              refer('MapEntry')
+                  .newInstance([literal(fieldName), refer(p.displayName)]),
             ]).statement,
           );
           if (p.type.isNullable) {
@@ -3072,8 +3028,10 @@ if (T != dynamic &&
               );
             }
 
-            final returnCode =
-                refer(dataVar).property('files').property('add').call([
+            final returnCode = refer(dataVar)
+                .property('files')
+                .property('add')
+                .call([
                   refer('''
 MapEntry(
 '$fieldName',
@@ -3082,11 +3040,12 @@ filename: $fileNameVar,
 contentType: $contentTypeVar,
 ))
 '''),
-                ]).statement;
+                ])
+                .statement;
             if (optionalFile) {
-              final condition = refer(
-                p.displayName,
-              ).notEqualTo(literalNull).code;
+              final condition = refer(p.displayName)
+                  .notEqualTo(literalNull)
+                  .code;
               blocks.addAll([
                 const Code('if('),
                 condition,
@@ -3102,8 +3061,10 @@ contentType: $contentTypeVar,
             final conType = contentType == null
                 ? ''
                 : 'contentType: DioMediaType.parse(${literal(contentType)}),';
-            final returnCode =
-                refer(dataVar).property('files').property('add').call([
+            final returnCode = refer(dataVar)
+                .property('files')
+                .property('add')
+                .call([
                   refer('''
 MapEntry(
 '$fieldName',
@@ -3113,11 +3074,12 @@ filename:${literal(fileName)},
     $conType
     ))
 '''),
-                ]).statement;
+                ])
+                .statement;
             if (optionalFile) {
-              final condition = refer(
-                p.displayName,
-              ).notEqualTo(literalNull).code;
+              final condition = refer(p.displayName)
+                  .notEqualTo(literalNull)
+                  .code;
               blocks.addAll([
                 const Code('if('),
                 condition,
@@ -3310,9 +3272,9 @@ MultipartFile.fromFileSync(i.path,
               if (_isDateTime(p.type)) {
                 final expr = [
                   if (p.type.nullabilitySuffix == NullabilitySuffix.question)
-                    refer(
-                      p.displayName,
-                    ).nullSafeProperty('toIso8601String').call([])
+                    refer(p.displayName)
+                        .nullSafeProperty('toIso8601String')
+                        .call([])
                   else
                     refer(p.displayName).property('toIso8601String').call([]),
                 ];
@@ -3426,16 +3388,15 @@ MultipartFile.fromFileSync(i.path,
                     .property('files')
                     .property('add')
                     .call([
-                      refer(
-                        'MapEntry',
-                      ).newInstance([literal(fieldName), uploadFileInfo]),
+                      refer('MapEntry')
+                          .newInstance([literal(fieldName), uploadFileInfo]),
                     ])
                     .statement;
 
                 if (optionalFile) {
-                  final condition = refer(
-                    p.displayName,
-                  ).notEqualTo(literalNull).code;
+                  final condition = refer(p.displayName)
+                      .notEqualTo(literalNull)
+                      .code;
                   blocks.addAll([
                     const Code('if('),
                     condition,
@@ -3488,15 +3449,14 @@ MultipartFile.fromFileSync(i.path,
                     .property('files')
                     .property('add')
                     .call([
-                      refer(
-                        'MapEntry',
-                      ).newInstance([literal(fieldName), uploadFileInfo]),
+                      refer('MapEntry')
+                          .newInstance([literal(fieldName), uploadFileInfo]),
                     ])
                     .statement;
                 if (optionalFile) {
-                  final condition = refer(
-                    p.displayName,
-                  ).notEqualTo(literalNull).code;
+                  final condition = refer(p.displayName)
+                      .notEqualTo(literalNull)
+                      .code;
                   blocks.addAll([
                     const Code('if('),
                     condition,
@@ -3524,9 +3484,8 @@ MultipartFile.fromFileSync(i.path,
         } else {
           blocks.add(
             refer(dataVar).property('fields').property('add').call([
-              refer(
-                'MapEntry',
-              ).newInstance([literal(fieldName), refer(p.displayName)]),
+              refer('MapEntry')
+                  .newInstance([literal(fieldName), refer(p.displayName)]),
             ]).statement,
           );
         }
@@ -3537,9 +3496,9 @@ MultipartFile.fromFileSync(i.path,
     /// There is no body
     if (globalOptions.emptyRequestBody ?? false) {
       blocks.add(
-        declareFinal(
-          dataVar,
-        ).assign(literalMap({}, refer('String'), refer('dynamic'))).statement,
+        declareFinal(dataVar)
+            .assign(literalMap({}, refer('String'), refer('dynamic')))
+            .statement,
       );
     } else {
       blocks.add(
@@ -3759,9 +3718,9 @@ MultipartFile.fromFileSync(i.path,
     }
     if (paramElement.type.nullabilitySuffix != NullabilitySuffix.question) {
       blocks.add(
-        refer('$dataVar.addAll').call([
-          refer('${paramElement.displayName}.toJson($toJsonCode)'),
-        ]).statement,
+        refer('$dataVar.addAll')
+            .call([refer('${paramElement.displayName}.toJson($toJsonCode)')])
+            .statement,
       );
     } else {
       blocks.add(

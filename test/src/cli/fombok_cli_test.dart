@@ -947,9 +947,7 @@ environment:
 dependencies:
   fombok: ^1.0.0
 ''');
-      final entries = classes
-          .map((path) => '  - path: $path')
-          .join('\n');
+      final entries = classes.map((path) => '  - path: $path').join('\n');
       final exclusions = exclude.map((path) => '  - $path').join('\n');
       File(p.join(project.path, 'fombok.yaml')).writeAsStringSync('''
 version: 1
@@ -988,9 +986,18 @@ generated_files_visible: false
         classes: const <String>[],
         exclude: const <String>['lib/models/legacy.dart'],
       );
-      writeLibFile('lib/models/user.dart', 'class User { User(); final int id = 1; }\n');
-      writeLibFile('lib/models/legacy.dart', 'class Legacy { Legacy(); final int id = 1; }\n');
-      writeLibFile('lib/models/unlisted.dart', 'class Unlisted { Unlisted(); final int id = 1; }\n');
+      writeLibFile(
+        'lib/models/user.dart',
+        'class User { User(); final int id = 1; }\n',
+      );
+      writeLibFile(
+        'lib/models/legacy.dart',
+        'class Legacy { Legacy(); final int id = 1; }\n',
+      );
+      writeLibFile(
+        'lib/models/unlisted.dart',
+        'class Unlisted { Unlisted(); final int id = 1; }\n',
+      );
       writeManifest(const <String>[
         'lib/models/user.dart',
         'lib/models/legacy.dart',
@@ -1037,31 +1044,31 @@ class CardView extends StatelessWidget {
       expect(text, contains('  lib/models/user.dart'));
       expect(text, isNot(contains('lib/widgets/card.dart')));
       expect(
-        File(
-          p.join(project.path, '.dart_tool', 'fombok', 'discovered.json'),
-        ).existsSync(),
+        File(p.join(project.path, '.dart_tool', 'fombok', 'discovered.json'))
+            .existsSync(),
         isFalse,
         reason: 'The watcher only reads the manifest; the builder writes it.',
       );
     });
 
-    test('a manifest path with a missing classes entry stops before watch', () async {
-      writeInstalledProject(
-        classes: const <String>['lib/models/gone.dart'],
-      );
-      writeLibFile(
-        'lib/models/user.dart',
-        'class User { User(); final int id = 1; }\n',
-      );
-      writeManifest(const <String>['lib/models/user.dart']);
+    test(
+      'a manifest path with a missing classes entry stops before watch',
+      () async {
+        writeInstalledProject(classes: const <String>['lib/models/gone.dart']);
+        writeLibFile(
+          'lib/models/user.dart',
+          'class User { User(); final int id = 1; }\n',
+        );
+        writeManifest(const <String>['lib/models/user.dart']);
 
-      final out = StringBuffer();
-      final err = StringBuffer();
-      final code = await cli(out: out, err: err).run(['start']);
+        final out = StringBuffer();
+        final err = StringBuffer();
+        final code = await cli(out: out, err: err).run(['start']);
 
-      expect(code, 66);
-      expect(err.toString(), contains('lib/models/gone.dart'));
-      expect(commands, isEmpty);
-    });
+        expect(code, 66);
+        expect(err.toString(), contains('lib/models/gone.dart'));
+        expect(commands, isEmpty);
+      },
+    );
   });
 }

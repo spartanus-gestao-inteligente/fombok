@@ -154,9 +154,9 @@ class MapperElementGroup {
       if (element.extendsElement == null) {
         var superElement = getElementFor(element.element.supertype);
         if (superElement != null) {
-          var superTarget =
-              await getOrAddMapperForElement(superElement)
-                  as ClassMapperElement?;
+          var superTarget = await getOrAddMapperForElement(
+            superElement,
+          ) as ClassMapperElement?;
 
           if (superTarget != null) {
             element.extendsElement = superTarget;
@@ -170,9 +170,9 @@ class MapperElementGroup {
         for (var interface in element.element.interfaces) {
           var interfaceElement = getElementFor(interface);
           if (interfaceElement != null) {
-            var interfaceTarget =
-                await getOrAddMapperForElement(interfaceElement)
-                    as ClassMapperElement?;
+            var interfaceTarget = await getOrAddMapperForElement(
+              interfaceElement,
+            ) as ClassMapperElement?;
             if (interfaceTarget != null) {
               element.interfaceElements.add(interfaceTarget);
               if (!interfaceTarget.subElements.contains(element)) {
@@ -425,10 +425,9 @@ class MapperElementGroup {
 
     if (scope == InitializerScope.package ||
         scope == InitializerScope.directory) {
-      var glob =
-          scope == InitializerScope.package
-              ? Glob('**.dart')
-              : Glob('${dirname(buildStep.inputId.path)}/**.dart');
+      var glob = scope == InitializerScope.package
+          ? Glob('**.dart')
+          : Glob('${dirname(buildStep.inputId.path)}/**.dart');
       return await buildStep
           .findAssets(glob)
           .asyncMap((id) async {

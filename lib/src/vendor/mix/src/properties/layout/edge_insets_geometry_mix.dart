@@ -25,14 +25,13 @@ sealed class EdgeInsetsGeometryMix<T extends EdgeInsetsGeometry>
 
   factory EdgeInsetsGeometryMix.value(T value) {
     return switch (value) {
-          (EdgeInsets edgeInsets) => EdgeInsetsMix.value(edgeInsets),
-          (EdgeInsetsDirectional edgeInsetsDirectional) =>
-            EdgeInsetsDirectionalMix.value(edgeInsetsDirectional),
-          _ => throw ArgumentError(
-            'Unsupported EdgeInsetsGeometry type: ${value.runtimeType}',
-          ),
-        }
-        as EdgeInsetsGeometryMix<T>;
+      (EdgeInsets edgeInsets) => EdgeInsetsMix.value(edgeInsets),
+      (EdgeInsetsDirectional edgeInsetsDirectional) =>
+        EdgeInsetsDirectionalMix.value(edgeInsetsDirectional),
+      _ => throw ArgumentError(
+        'Unsupported EdgeInsetsGeometry type: ${value.runtimeType}',
+      ),
+    } as EdgeInsetsGeometryMix<T>;
   }
 
   /// All offsets equal to [value].

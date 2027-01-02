@@ -101,39 +101,38 @@ abstract class ClassMapperElement extends InterfaceMapperElement<ClassElement>
     return fields.values.toList();
   }();
 
-  late final List<ClassMapperParamElement> copySafeParams =
-      (() {
-        if (subElements.isEmpty) return params;
+  late final List<ClassMapperParamElement> copySafeParams = (() {
+    if (subElements.isEmpty) return params;
 
-        var safeParams = <ClassMapperParamElement>[];
+    var safeParams = <ClassMapperParamElement>[];
 
-        bool isCopySafe(ClassMapperParamElement param) {
-          return subElements.every(
-            (e) => e.copySafeParams.any((subParam) {
-              if (subParam is SuperParamElement &&
-                  (subParam.superParameter.parameter.baseElement ==
-                          param.parameter.baseElement ||
-                      subParam.superParameter.accessor?.baseElement ==
-                          param.accessor?.baseElement)) {
-                return true;
-              }
-              if (subParam is FieldParamElement &&
-                  subParam.superField == param.accessor) {
-                return true;
-              }
-              return false;
-            }),
-          );
-        }
-
-        for (var param in params) {
-          if (isCopySafe(param)) {
-            safeParams.add(param);
+    bool isCopySafe(ClassMapperParamElement param) {
+      return subElements.every(
+        (e) => e.copySafeParams.any((subParam) {
+          if (subParam is SuperParamElement &&
+              (subParam.superParameter.parameter.baseElement ==
+                      param.parameter.baseElement ||
+                  subParam.superParameter.accessor?.baseElement ==
+                      param.accessor?.baseElement)) {
+            return true;
           }
-        }
+          if (subParam is FieldParamElement &&
+              subParam.superField == param.accessor) {
+            return true;
+          }
+          return false;
+        }),
+      );
+    }
 
-        return safeParams;
-      })();
+    for (var param in params) {
+      if (isCopySafe(param)) {
+        safeParams.add(param);
+      }
+    }
+
+    return safeParams;
+  })();
 
   late final Iterable<PropertyInducingElement> _allFields = () sync* {
     yield* extendsElement?._allFields ?? [];

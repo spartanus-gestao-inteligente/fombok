@@ -366,10 +366,7 @@ class FombokSourceCleaner {
     String content,
     List<String> changes,
   ) {
-    final renamed = content.replaceAll(
-      RegExp(r'@RestApi\b'),
-      '@FombokApi',
-    );
+    final renamed = content.replaceAll(RegExp(r'@RestApi\b'), '@FombokApi');
     if (renamed != content) {
       _addChange(changes, 'renamed @RestApi to @FombokApi');
     }
@@ -428,7 +425,10 @@ class FombokSourceCleaner {
       index = close + 1;
     }
     if (removedAny) {
-      _addChange(changes, 'removed parser: Parser.DartMappable from @FombokApi');
+      _addChange(
+        changes,
+        'removed parser: Parser.DartMappable from @FombokApi',
+      );
     }
     return output.toString();
   }

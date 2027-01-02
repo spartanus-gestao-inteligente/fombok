@@ -69,10 +69,7 @@ class LogInterceptor extends Interceptor {
   void Function(Object object) logPrint;
 
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     _printRequest(options);
     handler.next(options);
   }

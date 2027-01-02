@@ -7,17 +7,16 @@ typedef HeaderForEachCallback = void Function(String name, List<String> values);
 
 /// The headers class for requests and responses.
 class Headers {
-  Headers({
-    this.preserveHeaderCase = false,
-  }) : _map = caseInsensitiveKeyMap<List<String>>();
+  Headers({this.preserveHeaderCase = false})
+    : _map = caseInsensitiveKeyMap<List<String>>();
 
   /// Create the [Headers] from a [Map] instance.
   Headers.fromMap(
     Map<String, List<String>> map, {
     this.preserveHeaderCase = false,
   }) : _map = caseInsensitiveKeyMap<List<String>>(
-          map.map((k, v) => MapEntry(k.trim(), v)),
-        );
+         map.map((k, v) => MapEntry(k.trim(), v)),
+       );
 
   static const acceptHeader = 'accept';
   static const contentEncodingHeader = 'content-encoding';

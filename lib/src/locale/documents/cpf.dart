@@ -74,8 +74,7 @@ class FombokCpf {
 
   /// Whether [other] is a FombokCpf with the same canonical value.
   @override
-  bool operator ==(Object other) =>
-      other is FombokCpf && other.value == value;
+  bool operator ==(Object other) => other is FombokCpf && other.value == value;
 
   /// Hash of the canonical value.
   @override

@@ -346,31 +346,26 @@ void main() {
     });
   });
 
-    testWidgets('the hint is excluded from semantics and a wrapping label '
-        'names the input', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _app(
-          Semantics(
-            label: 'CPF',
-            child: _field(_cpfDescriptor()),
-          ),
-        ),
-      );
-      final editable = find.descendant(
-        of: find.byType(TextField),
-        matching: find.byType(EditableText),
-      );
-      final empty = tester.getSemantics(editable);
-      expect(empty.label, 'CPF');
-      expect(empty.flagsCollection.isTextField, isTrue);
-      expect(find.bySemanticsLabel('000.000.000-00'), findsNothing);
+  testWidgets('the hint is excluded from semantics and a wrapping label '
+      'names the input', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(Semantics(label: 'CPF', child: _field(_cpfDescriptor()))),
+    );
+    final editable = find.descendant(
+      of: find.byType(TextField),
+      matching: find.byType(EditableText),
+    );
+    final empty = tester.getSemantics(editable);
+    expect(empty.label, 'CPF');
+    expect(empty.flagsCollection.isTextField, isTrue);
+    expect(find.bySemanticsLabel('000.000.000-00'), findsNothing);
 
-      await tester.enterText(find.byType(TextFormField), '52998224725');
-      await tester.pump();
-      final filled = tester.getSemantics(editable);
-      expect(filled.label, 'CPF');
-      expect(filled.value, '529.982.247-25');
-      handle.dispose();
-    });
+    await tester.enterText(find.byType(TextFormField), '52998224725');
+    await tester.pump();
+    final filled = tester.getSemantics(editable);
+    expect(filled.label, 'CPF');
+    expect(filled.value, '529.982.247-25');
+    handle.dispose();
+  });
 }

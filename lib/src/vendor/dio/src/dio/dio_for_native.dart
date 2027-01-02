@@ -140,28 +140,31 @@ class DioForNative with DioMixin implements Dio {
       (data) {
         subscription.pause();
         // Write file asynchronously
-        asyncWrite = raf.writeFrom(data).then((result) {
-          // Notify progress
-          received += data.length;
-          onReceiveProgress?.call(received, total);
-          raf = result;
-          if (cancelToken == null || !cancelToken.isCancelled) {
-            subscription.resume();
-          }
-        }).catchError((Object e) async {
-          try {
-            await subscription.cancel().catchError((_) {});
-            closed = true;
-            await raf.close().catchError((_) => raf);
-            if (deleteOnError && file.existsSync()) {
-              await file.delete().catchError((_) => file);
-            }
-          } finally {
-            completer.completeError(
-              DioMixin.assureDioException(e, response.requestOptions),
-            );
-          }
-        });
+        asyncWrite = raf
+            .writeFrom(data)
+            .then((result) {
+              // Notify progress
+              received += data.length;
+              onReceiveProgress?.call(received, total);
+              raf = result;
+              if (cancelToken == null || !cancelToken.isCancelled) {
+                subscription.resume();
+              }
+            })
+            .catchError((Object e) async {
+              try {
+                await subscription.cancel().catchError((_) {});
+                closed = true;
+                await raf.close().catchError((_) => raf);
+                if (deleteOnError && file.existsSync()) {
+                  await file.delete().catchError((_) => file);
+                }
+              } finally {
+                completer.completeError(
+                  DioMixin.assureDioException(e, response.requestOptions),
+                );
+              }
+            });
       },
       onDone: () async {
         try {

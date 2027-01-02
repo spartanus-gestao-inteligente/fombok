@@ -46,7 +46,11 @@ class FombokCurrencyInfo {
   /// [minorUnits] is a [BigInt] so no precision is lost, exactly as the money
   /// contract of decision 0042 requires. [withSymbol] includes the currency
   /// symbol and [withSign] keeps the minus sign of a negative amount.
-  String format(BigInt minorUnits, {bool withSymbol = true, bool withSign = true}) {
+  String format(
+    BigInt minorUnits, {
+    bool withSymbol = true,
+    bool withSign = true,
+  }) {
     final negative = minorUnits.isNegative;
     var digits = minorUnits.abs().toString();
     String fraction = '';
@@ -58,7 +62,9 @@ class FombokCurrencyInfo {
       digits = padded.substring(0, padded.length - this.minorUnits);
     }
     final grouped = _group(digits);
-    final number = fraction.isEmpty ? grouped : '$grouped$decimalSeparator$fraction';
+    final number = fraction.isEmpty
+        ? grouped
+        : '$grouped$decimalSeparator$fraction';
     final sign = negative && withSign ? '-' : '';
     if (!withSymbol) {
       return '$sign$number';

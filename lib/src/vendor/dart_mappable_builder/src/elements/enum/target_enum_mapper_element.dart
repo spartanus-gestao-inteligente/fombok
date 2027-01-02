@@ -48,21 +48,24 @@ class TargetEnumMapperElement extends EnumMapperElement {
 
   late final CaseStyle? caseStyle =
       annotation.value != null && !annotation.value!.read('caseStyle')!.isNull
-          ? caseStyleFromAnnotation(annotation.value!.read('caseStyle')!)
-          : options.enumCaseStyle;
+      ? caseStyleFromAnnotation(annotation.value!.read('caseStyle')!)
+      : options.enumCaseStyle;
 
-  late final int? defaultValue =
-      annotation.value?.read('defaultValue')!.read('index')?.toIntValue();
+  late final int? defaultValue = annotation.value
+      ?.read('defaultValue')!
+      .read('index')
+      ?.toIntValue();
 
-  late final List<FieldElement> fields =
-      element.fields.where((f) => f.isEnumConstant).toList();
+  late final List<FieldElement> fields = element.fields
+      .where((f) => f.isEnumConstant)
+      .toList();
 
   late final bool hasAllStringValues =
       mode == ValuesMode.named &&
       fields.every((f) => !enumValueChecker.hasAnnotationOf(f));
 
-  late final List<({String name, dynamic value})> values =
-      valueNodes.mapIndexed((i, v) {
+  late final List<({String name, dynamic value})> values = valueNodes
+      .mapIndexed((i, v) {
         var name = v.$1.name ?? '';
         if (v.$2 != null) {
           return (name: name, value: v.$2!.toSource());
@@ -71,7 +74,8 @@ class TargetEnumMapperElement extends EnumMapperElement {
         } else {
           return (name: name, value: i);
         }
-      }).toList();
+      })
+      .toList();
 
   static Future<List<(FieldElement, AstNode?)>> getValues(
     EnumElement element,

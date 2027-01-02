@@ -133,10 +133,7 @@ class Method {
   ///
   /// * [method] - The HTTP method (e.g., 'GET', 'POST', 'PUT', etc.)
   /// * [path] - The relative or absolute path for the endpoint
-  const Method(
-    this.method,
-    this.path,
-  );
+  const Method(this.method, this.path);
 
   /// HTTP request method which can be found in [HttpMethod].
   final String method;

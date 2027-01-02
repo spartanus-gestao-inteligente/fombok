@@ -61,18 +61,21 @@ targets:
       expect((doc['targets'] as Map)['\$default'] as Map, contains('sources'));
     });
 
-    test('an invalid build.yaml fails with a readable error, not a stack trace', () {
-      expect(
-        () => FombokBuildYamlMerger.merge('targets: [unclosed'),
-        throwsA(
-          isA<FombokConfigException>().having(
-            (error) => error.message,
-            'message',
-            allOf(contains('build.yaml'), contains('YAML')),
+    test(
+      'an invalid build.yaml fails with a readable error, not a stack trace',
+      () {
+        expect(
+          () => FombokBuildYamlMerger.merge('targets: [unclosed'),
+          throwsA(
+            isA<FombokConfigException>().having(
+              (error) => error.message,
+              'message',
+              allOf(contains('build.yaml'), contains('YAML')),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
 
     test('adds the default target when a build.yaml has other targets', () {
       const existing = '''

@@ -14,13 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('ensureRuntimeSupported', () {
     test('a flutter version below the floor is refused with the acrostic line', () {
-      const belowFloor = [
-        '3.10.0',
-        '3.24.5',
-        '3.47.4',
-        '3.47.9',
-        '3.50.3',
-      ];
+      const belowFloor = ['3.10.0', '3.24.5', '3.47.4', '3.47.9', '3.50.3'];
 
       for (final version in belowFloor) {
         expect(
@@ -70,25 +64,28 @@ void main() {
       }
     });
 
-    test('the pubspec carries the resolution window, not the effective floor', () {
-      final pubspec = File('pubspec.yaml').readAsStringSync();
-      expect(
-        pubspec,
-        contains("sdk: '>=${FombokVersions.resolutionMinDart} <4.0.0'"),
-      );
-      expect(
-        pubspec,
-        contains("flutter: '>=${FombokVersions.resolutionMinFlutter}'"),
-      );
-      expect(
-        pubspec,
-        isNot(contains("flutter: '>=${FombokVersions.minFlutter}'")),
-      );
-      expect(
-        pubspec,
-        isNot(contains("sdk: '>=${FombokVersions.minDart} <4.0.0'")),
-      );
-    });
+    test(
+      'the pubspec carries the resolution window, not the effective floor',
+      () {
+        final pubspec = File('pubspec.yaml').readAsStringSync();
+        expect(
+          pubspec,
+          contains("sdk: '>=${FombokVersions.resolutionMinDart} <4.0.0'"),
+        );
+        expect(
+          pubspec,
+          contains("flutter: '>=${FombokVersions.resolutionMinFlutter}'"),
+        );
+        expect(
+          pubspec,
+          isNot(contains("flutter: '>=${FombokVersions.minFlutter}'")),
+        );
+        expect(
+          pubspec,
+          isNot(contains("sdk: '>=${FombokVersions.minDart} <4.0.0'")),
+        );
+      },
+    );
 
     test('the resolution window sits ten stable releases behind the floor', () {
       expect(FombokVersions.resolutionMinFlutter, '3.47.4');

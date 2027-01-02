@@ -158,9 +158,7 @@ class ResponseInterceptorHandler extends _BaseHandler {
   /// manipulating the [response].
   void next(Response response) {
     _throwIfCompleted();
-    _completer.complete(
-      InterceptorState<Response>(response),
-    );
+    _completer.complete(InterceptorState<Response>(response));
     _processNextInQueue?.call();
   }
 
@@ -168,10 +166,7 @@ class ResponseInterceptorHandler extends _BaseHandler {
   void resolve(Response response) {
     _throwIfCompleted();
     _completer.complete(
-      InterceptorState<Response>(
-        response,
-        InterceptorResultType.resolve,
-      ),
+      InterceptorState<Response>(response, InterceptorResultType.resolve),
     );
     _processNextInQueue?.call();
   }
@@ -220,10 +215,7 @@ class ErrorInterceptorHandler extends _BaseHandler {
   void resolve(Response response) {
     _throwIfCompleted();
     _completer.complete(
-      InterceptorState<Response>(
-        response,
-        InterceptorResultType.resolve,
-      ),
+      InterceptorState<Response>(response, InterceptorResultType.resolve),
     );
     _processNextInQueue?.call();
   }
@@ -278,26 +270,17 @@ class Interceptor {
   const Interceptor();
 
   /// Called when the request is about to be sent.
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     handler.next(options);
   }
 
   /// Called when the response is about to be resolved.
-  void onResponse(
-    Response response,
-    ResponseInterceptorHandler handler,
-  ) {
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
     handler.next(response);
   }
 
   /// Called when an exception was occurred during the request.
-  void onError(
-    DioException err,
-    ErrorInterceptorHandler handler,
-  ) {
+  void onError(DioException err, ErrorInterceptorHandler handler) {
     handler.next(err);
   }
 }
@@ -329,10 +312,7 @@ mixin _InterceptorWrapperMixin on Interceptor {
   // dynamically so an async callback still exposes its runtime Future.
 
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     final callback = _onRequest;
     if (callback == null) {
       handler.next(options);
@@ -366,21 +346,14 @@ mixin _InterceptorWrapperMixin on Interceptor {
       result,
       handler,
       (error, stackTrace) => handler.reject(
-        DioMixin.assureDioException(
-          error,
-          response.requestOptions,
-          stackTrace,
-        ),
+        DioMixin.assureDioException(error, response.requestOptions, stackTrace),
         true,
       ),
     );
   }
 
   @override
-  void onError(
-    DioException err,
-    ErrorInterceptorHandler handler,
-  ) {
+  void onError(DioException err, ErrorInterceptorHandler handler) {
     final callback = _onError;
     if (callback == null) {
       handler.next(err);
@@ -392,11 +365,7 @@ mixin _InterceptorWrapperMixin on Interceptor {
       result,
       handler,
       (error, stackTrace) => handler.next(
-        DioMixin.assureDioException(
-          error,
-          err.requestOptions,
-          stackTrace,
-        ),
+        DioMixin.assureDioException(error, err.requestOptions, stackTrace),
       ),
     );
   }
@@ -411,9 +380,9 @@ class InterceptorsWrapper extends Interceptor with _InterceptorWrapperMixin {
     InterceptorSendCallback? onRequest,
     InterceptorSuccessCallback? onResponse,
     InterceptorErrorCallback? onError,
-  })  : __onRequest = onRequest,
-        __onResponse = onResponse,
-        __onError = onError;
+  }) : __onRequest = onRequest,
+       __onResponse = onResponse,
+       __onError = onError;
 
   @override
   InterceptorSendCallback? get _onRequest => __onRequest;
@@ -540,10 +509,7 @@ class QueuedInterceptor extends Interceptor {
     return null;
   }
 
-  Object? _handleError(
-    DioException error,
-    ErrorInterceptorHandler handler,
-  ) {
+  Object? _handleError(DioException error, ErrorInterceptorHandler handler) {
     _handleQueue(
       _errorQueue,
       error,
@@ -679,9 +645,9 @@ class QueuedInterceptorsWrapper extends QueuedInterceptor
     InterceptorSendCallback? onRequest,
     InterceptorSuccessCallback? onResponse,
     InterceptorErrorCallback? onError,
-  })  : __onRequest = onRequest,
-        __onResponse = onResponse,
-        __onError = onError;
+  }) : __onRequest = onRequest,
+       __onResponse = onResponse,
+       __onError = onError;
 
   @override
   InterceptorSendCallback? get _onRequest => __onRequest;

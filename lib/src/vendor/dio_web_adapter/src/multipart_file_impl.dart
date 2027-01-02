@@ -9,13 +9,11 @@ Never multipartFileFromPath(
   String? filename,
   MediaType? contentType,
   Map<String, List<String>>? headers,
-}) =>
-    throw _err;
+}) => throw _err;
 
 Never multipartFileFromPathSync(
   String filePath, {
   String? filename,
   MediaType? contentType,
   Map<String, List<String>>? headers,
-}) =>
-    throw _err;
+}) => throw _err;

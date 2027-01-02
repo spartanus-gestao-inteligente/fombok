@@ -4,8 +4,7 @@
 class DocumentUtils {
   const DocumentUtils._();
 
-  static String digitsOnly(String input) =>
-      input.replaceAll(RegExp(r'\D'), '');
+  static String digitsOnly(String input) => input.replaceAll(RegExp(r'\D'), '');
 
   static String alnumUpper(String input) =>
       input.toUpperCase().replaceAll(RegExp(r'[^0-9A-Z]'), '');

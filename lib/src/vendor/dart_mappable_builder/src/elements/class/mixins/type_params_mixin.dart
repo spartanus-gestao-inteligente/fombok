@@ -11,13 +11,12 @@ mixin TypeParamsMixin on MapperElement<ClassElement> {
 
   late String selfTypeParam = '$prefixedClassName$typeParams';
 
-  late List<String> typeParamsList =
-      element.typeParameters
-          .map(
-            (p) =>
-                '${p.name}${p.bound != null ? ' extends ${parent.prefixedType(p.bound!)}' : ''}',
-          )
-          .toList();
+  late List<String> typeParamsList = element.typeParameters
+      .map(
+        (p) =>
+            '${p.name}${p.bound != null ? ' extends ${parent.prefixedType(p.bound!)}' : ''}',
+      )
+      .toList();
 
   late List<String> superTypeArgs = () {
     if (extendsElement == null) return <String>[];
@@ -129,18 +128,17 @@ mixin TypeParamsMixin on MapperElement<ClassElement> {
     return 'dynamic';
   }
 
-  late String typeParams =
-      element.typeParameters.isNotEmpty
-          ? '<${element.typeParameters.map((p) => p.name ?? '').join(', ')}>'
-          : '';
+  late String typeParams = element.typeParameters.isNotEmpty
+      ? '<${element.typeParameters.map((p) => p.name ?? '').join(', ')}>'
+      : '';
 
-  late String superTypeParams =
-      element.typeParameters.isNotEmpty
-          ? '<${element.typeParameters.map((p) => element.supertype!.typeArguments.any((t) => t is TypeParameterType && t.element == p) ? p.name ?? '' : 'dynamic').join(', ')}>'
-          : '';
+  late String superTypeParams = element.typeParameters.isNotEmpty
+      ? '<${element.typeParameters.map((p) => element.supertype!.typeArguments.any((t) => t is TypeParameterType && t.element == p) ? p.name ?? '' : 'dynamic').join(', ')}>'
+      : '';
 
-  late String typeParamsDeclaration =
-      typeParamsList.isNotEmpty ? '<${typeParamsList.join(', ')}>' : '';
+  late String typeParamsDeclaration = typeParamsList.isNotEmpty
+      ? '<${typeParamsList.join(', ')}>'
+      : '';
 
   late bool hasRecursiveTypeParams = element.typeParameters.any((p) {
     return p.bound != null && _isRecursiveType(p.bound!, {});

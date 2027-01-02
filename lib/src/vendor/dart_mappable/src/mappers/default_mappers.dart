@@ -101,8 +101,11 @@ typedef SerializableEncoder1<T> =
 typedef TypeFactory1 = Object? Function<A>(Object? Function<V>() f);
 
 /// The decoding function of a serializable class (`fromJson`) with two generic type parameters.
-typedef SerializableDecoder2<T, V> =
-    T Function<A, B>(V, A Function(Object?), B Function(Object?));
+typedef SerializableDecoder2<T, V> = T Function<A, B>(
+  V,
+  A Function(Object?),
+  B Function(Object?),
+);
 
 /// The encoding function of a serializable class (`toJson`) with two generic type parameters.
 typedef SerializableEncoder2<T> =
@@ -141,14 +144,11 @@ class SerializableMapper<T extends Object, V extends Object>
     required SerializableEncoder1<T> encode,
     required TypeFactory1 type,
   }) {
-    _decoder =
-        ((v, c) =>
-            c.callWith1(<A>(_) => decode<A>(v, c.container.fromValue<A>)));
-    _encoder =
-        ((v, c) =>
-            c.callWith1(
-              <A>(_) => encode(v)((o) => c.container.toValue<A>(o as A)),
-            )!);
+    _decoder = ((v, c) =>
+        c.callWith1(<A>(_) => decode<A>(v, c.container.fromValue<A>)));
+    _encoder = ((v, c) => c.callWith1(
+      <A>(_) => encode(v)((o) => c.container.toValue<A>(o as A)),
+    )!);
     typeFactory = type;
   }
 
@@ -157,21 +157,16 @@ class SerializableMapper<T extends Object, V extends Object>
     required SerializableEncoder2<T> encode,
     required TypeFactory2 type,
   }) {
-    _decoder =
-        ((v, c) => c.callWith2(
-          <A, B>(_) => decode<A, B>(
-            v,
-            c.container.fromValue<A>,
-            c.container.fromValue<B>,
-          ),
-        ));
-    _encoder =
-        ((v, c) => c.callWith2(
-          <A, B>(_) => encode(v)(
-            (o) => c.container.toValue<A>(o as A),
-            (o) => c.container.toValue<B>(o as B),
-          ),
-        ));
+    _decoder = ((v, c) => c.callWith2(
+      <A, B>(_) =>
+          decode<A, B>(v, c.container.fromValue<A>, c.container.fromValue<B>),
+    ));
+    _encoder = ((v, c) => c.callWith2(
+      <A, B>(_) => encode(v)(
+        (o) => c.container.toValue<A>(o as A),
+        (o) => c.container.toValue<B>(o as B),
+      ),
+    ));
     typeFactory = type;
   }
 

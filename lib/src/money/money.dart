@@ -103,9 +103,17 @@ class FombokMoney implements Comparable<FombokMoney> {
     int scale = defaultScale,
   }) {
     if (scale < 0) {
-      throw ArgumentError.value(scale, 'scale', 'FombokMoney scale must not be negative.');
+      throw ArgumentError.value(
+        scale,
+        'scale',
+        'FombokMoney scale must not be negative.',
+      );
     }
-    return FombokMoney(minorUnits: BigInt.zero, scale: scale, currency: currency);
+    return FombokMoney(
+      minorUnits: BigInt.zero,
+      scale: scale,
+      currency: currency,
+    );
   }
 
   /// Writes the amount in plain decimal notation, without an exponent.
@@ -153,11 +161,8 @@ class FombokMoney implements Comparable<FombokMoney> {
   }
 
   /// Negates the amount, keeping scale and currency.
-  FombokMoney operator -() => FombokMoney(
-    minorUnits: -minorUnits,
-    scale: scale,
-    currency: currency,
-  );
+  FombokMoney operator -() =>
+      FombokMoney(minorUnits: -minorUnits, scale: scale, currency: currency);
 
   int _alignedScale(FombokMoney other) {
     if (other.currency != currency) {
@@ -188,9 +193,7 @@ class FombokMoney implements Comparable<FombokMoney> {
   @override
   int compareTo(FombokMoney other) {
     if (other.currency != currency) {
-      throw ArgumentError(
-        'Cannot compare $currency with ${other.currency}.',
-      );
+      throw ArgumentError('Cannot compare $currency with ${other.currency}.');
     }
     final target = _alignedScale(other);
     return _rescaled(target).compareTo(other._rescaled(target));
@@ -262,7 +265,6 @@ class FombokMoneyMapper extends SimpleMapper<FombokMoney> {
   @override
   Object? encode(FombokMoney self) => self.toWireString();
 }
-
 
 /// Field hook that decodes and encodes a [FombokMoney] with the currency declared by
 /// `@Money(currency: ...)` instead of the global default (decision 0042).

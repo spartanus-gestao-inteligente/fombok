@@ -40,13 +40,12 @@ sealed class DecorationMix<T extends Decoration> extends Mix<T> {
   /// Creates from [Decoration].
   factory DecorationMix.value(Decoration decoration) {
     return switch (decoration) {
-          BoxDecoration d => BoxDecorationMix.value(d),
-          ShapeDecoration d => ShapeDecorationMix.value(d),
-          _ => throw ArgumentError(
-            'Unsupported Decoration type: ${decoration.runtimeType}',
-          ),
-        }
-        as DecorationMix<T>;
+      BoxDecoration d => BoxDecorationMix.value(d),
+      ShapeDecoration d => ShapeDecorationMix.value(d),
+      _ => throw ArgumentError(
+        'Unsupported Decoration type: ${decoration.runtimeType}',
+      ),
+    } as DecorationMix<T>;
   }
 
   /// Creates with color.

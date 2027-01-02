@@ -37,12 +37,11 @@ typedef FombokToolRunner = Future<int> Function(List<String> command);
 /// [command] is the executable followed by its arguments; the future completes
 /// with the exit code of the process. The watcher passes discard callbacks
 /// (decision 0084).
-typedef FombokWatchRunner =
-    Future<int> Function(
-      List<String> command,
-      void Function(String line) onStdoutLine,
-      void Function(String line) onStderrLine,
-    );
+typedef FombokWatchRunner = Future<int> Function(
+  List<String> command,
+  void Function(String line) onStdoutLine,
+  void Function(String line) onStderrLine,
+);
 
 /// Asks a yes or no question and answers false on anything but yes.
 ///
@@ -252,7 +251,11 @@ Usage:
         names: present,
         constraint: '^$fombokPackageVersion',
       );
-      FombokSafeFileWriter.writeString(projectRoot.path, pubspec.path, edit.content);
+      FombokSafeFileWriter.writeString(
+        projectRoot.path,
+        pubspec.path,
+        edit.content,
+      );
       _out.writeln(
         'Removed ${edit.removed.join(', ')} and '
         '${edit.added ? 'added fombok ^$fombokPackageVersion' : 'kept fombok'}.',
@@ -315,7 +318,11 @@ Usage:
         names: const [],
         constraint: '^$fombokPackageVersion',
       );
-      FombokSafeFileWriter.writeString(projectRoot.path, pubspec.path, edit.content);
+      FombokSafeFileWriter.writeString(
+        projectRoot.path,
+        pubspec.path,
+        edit.content,
+      );
       _out.writeln('Added fombok ^$fombokPackageVersion.');
     } else {
       _out.writeln(
@@ -354,7 +361,11 @@ Usage:
     final withBuildRunner = PubspecEditor.parse(pubspecText)
         .ensureDevDependency('build_runner', '^2.17.1');
     if (withBuildRunner.changed) {
-      FombokSafeFileWriter.writeString(projectRoot.path, pubspec.path, withBuildRunner.content);
+      FombokSafeFileWriter.writeString(
+        projectRoot.path,
+        pubspec.path,
+        withBuildRunner.content,
+      );
       _out.writeln('Added build_runner to dev_dependencies.');
     }
 
@@ -504,10 +515,8 @@ Usage:
       }
     }
     final loop = FombokWatchLoop(
-      signature: () => fombokWatchSignature(
-        projectRoot: projectRoot,
-        config: config,
-      ),
+      signature: () =>
+          fombokWatchSignature(projectRoot: projectRoot, config: config),
       runBuild: () async {
         FombokBuildDiary.clear(projectRoot);
         return _runWatch(

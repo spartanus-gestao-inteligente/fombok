@@ -112,11 +112,7 @@ class FombokPhoneAsYouType {
   }
 
   /// Splits the digits into the groups of [lengths] as far as they exist.
-  static String _render(
-    String digits,
-    String template,
-    List<int> lengths,
-  ) {
+  static String _render(String digits, String template, List<int> lengths) {
     final groups = <int, String>{};
     var cursor = 0;
     for (var i = 0; i < lengths.length && cursor < digits.length; i++) {
@@ -175,7 +171,8 @@ class FombokPhoneAsYouType {
       }
       // A literal is written when more digits follow it, or when it is the
       // closing parenthesis of a complete first group.
-      final isClosingParen = token.literal == ')' &&
+      final isClosingParen =
+          token.literal == ')' &&
           lastCompleteGroup != null &&
           buffer.toString().contains('(');
       if (hasLaterDigit[index] || isClosingParen) {
@@ -234,7 +231,8 @@ class FombokPhoneAsYouType {
       // switching to a shorter fixed line rule mid typing.
       final moreSpecific = match > bestMatch;
       final prefixMode = digits.length <= 1;
-      final sameSpecificity = match == bestMatch &&
+      final sameSpecificity =
+          match == bestMatch &&
           (bestTotal == null ||
               (prefixMode ? total < bestTotal : total > bestTotal));
       if (best == null || moreSpecific || sameSpecificity) {

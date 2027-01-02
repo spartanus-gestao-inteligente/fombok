@@ -71,14 +71,11 @@ String? _flutterRootOfExecutable(String executable) {
 }
 
 bool _looksLikeFlutterRoot(Directory directory) {
-  if (File(
-    p.join(directory.path, 'bin', 'cache', 'flutter.version.json'),
-  ).existsSync()) {
+  if (File(p.join(directory.path, 'bin', 'cache', 'flutter.version.json'))
+      .existsSync()) {
     return true;
   }
-  final hasVersionFile = File(
-    p.join(directory.path, 'version'),
-  ).existsSync();
+  final hasVersionFile = File(p.join(directory.path, 'version')).existsSync();
   final hasFlutterScript =
       File(p.join(directory.path, 'bin', 'flutter')).existsSync() ||
       File(p.join(directory.path, 'bin', 'flutter.bat')).existsSync();

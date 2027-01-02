@@ -69,9 +69,8 @@ mixin _$FractionallySizedBoxModifier
 
   @override
   String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) =>
-      toDiagnosticsNode(
-        style: DiagnosticsTreeStyle.singleLine,
-      ).toString(minLevel: minLevel);
+      toDiagnosticsNode(style: DiagnosticsTreeStyle.singleLine)
+          .toString(minLevel: minLevel);
 
   @override
   DiagnosticsNode toDiagnosticsNode({

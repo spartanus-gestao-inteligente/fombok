@@ -59,8 +59,9 @@ String encodeMap(
   final leftBracket = isQuery || !encode ? '[' : '%5B';
   final rightBracket = isQuery || !encode ? ']' : '%5D';
 
-  final String Function(String) encodeComponent =
-      encode ? Uri.encodeQueryComponent : (e) => e;
+  final String Function(String) encodeComponent = encode
+      ? Uri.encodeQueryComponent
+      : (e) => e;
   Object? maybeEncode(Object? value) {
     if (!isQuery || value == null || value is! String) {
       return value;

@@ -2,6 +2,14 @@
 
 Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at Spartanus Gestão Inteligente.
 
+## 1.0.1
+
+Metadata and quality update with no functional API changes: shortened the
+pub.dev package description, updated the `built_collection`, `material_ui` and
+`http_parser` dependency constraints, formatted the Dart sources with
+`dart format` and fixed library doc comment placement. The public API and
+runtime behavior are unchanged.
+
 ## 1.0.0
 
 ### Corrections from the reference application review

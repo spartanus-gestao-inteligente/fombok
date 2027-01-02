@@ -79,7 +79,9 @@ class FombokPage<T> {
   ) {
     final dynamic decoded = jsonDecode(json);
     if (decoded is! Map) {
-      throw const FormatException('A Spring Page payload must be a JSON object.');
+      throw const FormatException(
+        'A Spring Page payload must be a JSON object.',
+      );
     }
     return FombokPage.fromSpringMap(
       Map<String, dynamic>.from(decoded),

@@ -66,8 +66,8 @@ class DioForBrowser with DioMixin implements Dio {
     final bytes = responseBytes == null
         ? Uint8List(0)
         : responseBytes is Uint8List
-            ? responseBytes
-            : Uint8List.fromList(responseBytes);
+        ? responseBytes
+        : Uint8List.fromList(responseBytes);
     try {
       download_trigger.triggerBrowserDownload(
         bytes: bytes,

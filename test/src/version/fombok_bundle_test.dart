@@ -21,12 +21,15 @@ void main() {
     );
   });
 
-  test('every vendored library carries a version, a licence and a copyright', () {
-    for (final item in fombokVendoredLibraries) {
-      expect(item.version, isNotEmpty, reason: item.name);
-      expect(item.license, isNotEmpty, reason: item.name);
-      expect(item.copyright, isNotEmpty, reason: item.name);
-      expect(item.url, startsWith('https://'), reason: item.name);
-    }
-  });
+  test(
+    'every vendored library carries a version, a licence and a copyright',
+    () {
+      for (final item in fombokVendoredLibraries) {
+        expect(item.version, isNotEmpty, reason: item.name);
+        expect(item.license, isNotEmpty, reason: item.name);
+        expect(item.copyright, isNotEmpty, reason: item.name);
+        expect(item.url, startsWith('https://'), reason: item.name);
+      }
+    },
+  );
 }

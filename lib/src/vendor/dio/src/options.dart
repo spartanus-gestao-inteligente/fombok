@@ -114,7 +114,7 @@ mixin OptionsMixin {
   /// List values use the default [ListFormat.multiCompatible].
   /// The value can be overridden per parameter by adding a [ListParam]
   /// object wrapping the actual List value and the desired format.
-  late Map<String, dynamic /*String|Iterable<String>*/ > queryParameters;
+  late Map<String, dynamic /*String|Iterable<String>*/> queryParameters;
 
   /// Timeout when opening a request.
   ///
@@ -238,14 +238,14 @@ class Options {
     this.requestEncoder,
     this.responseDecoder,
     this.listFormat,
-  })  : assert(receiveTimeout == null || !receiveTimeout.isNegative),
-        _receiveTimeout = receiveTimeout,
-        assert(sendTimeout == null || !sendTimeout.isNegative),
-        _sendTimeout = sendTimeout,
-        assert(transformTimeout == null || !transformTimeout.isNegative),
-        _transformTimeout = transformTimeout,
-        assert(connectTimeout == null || !connectTimeout.isNegative),
-        _connectTimeout = connectTimeout;
+  }) : assert(receiveTimeout == null || !receiveTimeout.isNegative),
+       _receiveTimeout = receiveTimeout,
+       assert(sendTimeout == null || !sendTimeout.isNegative),
+       _sendTimeout = sendTimeout,
+       assert(transformTimeout == null || !transformTimeout.isNegative),
+       _transformTimeout = transformTimeout,
+       assert(connectTimeout == null || !connectTimeout.isNegative),
+       _connectTimeout = connectTimeout;
 
   /// Create a Option from current instance with merging attributes.
   Options copyWith({
@@ -602,7 +602,8 @@ class RequestOptions extends _RequestConfig with OptionsMixin {
     ListFormat? listFormat,
     bool? setRequestContentTypeWhenNoPayload,
   }) {
-    final contentTypeInHeader = headers != null &&
+    final contentTypeInHeader =
+        headers != null &&
         headers.keys
             .map((e) => e.toLowerCase())
             .contains(Headers.contentTypeHeader);
@@ -717,25 +718,26 @@ class _RequestConfig {
     ResponseType? responseType,
     this.requestEncoder,
     this.responseDecoder,
-  })  : assert(receiveTimeout == null || !receiveTimeout.isNegative),
-        _receiveTimeout = receiveTimeout,
-        assert(sendTimeout == null || !sendTimeout.isNegative),
-        _sendTimeout = sendTimeout,
-        assert(transformTimeout == null || !transformTimeout.isNegative),
-        _transformTimeout = transformTimeout,
-        method = method ?? 'GET',
-        preserveHeaderCase = preserveHeaderCase ?? false,
-        listFormat = listFormat ?? ListFormat.multi,
-        extra = extra ?? {},
-        followRedirects = followRedirects ?? true,
-        maxRedirects = maxRedirects ?? 5,
-        persistentConnection = persistentConnection ?? true,
-        receiveDataWhenStatusError = receiveDataWhenStatusError ?? true,
-        validateStatus = validateStatus ?? _defaultValidateStatus,
-        responseType = responseType ?? ResponseType.json {
+  }) : assert(receiveTimeout == null || !receiveTimeout.isNegative),
+       _receiveTimeout = receiveTimeout,
+       assert(sendTimeout == null || !sendTimeout.isNegative),
+       _sendTimeout = sendTimeout,
+       assert(transformTimeout == null || !transformTimeout.isNegative),
+       _transformTimeout = transformTimeout,
+       method = method ?? 'GET',
+       preserveHeaderCase = preserveHeaderCase ?? false,
+       listFormat = listFormat ?? ListFormat.multi,
+       extra = extra ?? {},
+       followRedirects = followRedirects ?? true,
+       maxRedirects = maxRedirects ?? 5,
+       persistentConnection = persistentConnection ?? true,
+       receiveDataWhenStatusError = receiveDataWhenStatusError ?? true,
+       validateStatus = validateStatus ?? _defaultValidateStatus,
+       responseType = responseType ?? ResponseType.json {
     this.headers = headers;
-    final hasContentTypeHeader =
-        this.headers.containsKey(Headers.contentTypeHeader);
+    final hasContentTypeHeader = this.headers.containsKey(
+      Headers.contentTypeHeader,
+    );
     if (contentType != null &&
         hasContentTypeHeader &&
         this.headers[Headers.contentTypeHeader] != contentType) {

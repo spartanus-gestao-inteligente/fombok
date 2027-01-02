@@ -50,9 +50,8 @@ mixin _$IntrinsicHeightModifier
 
   @override
   String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) =>
-      toDiagnosticsNode(
-        style: DiagnosticsTreeStyle.singleLine,
-      ).toString(minLevel: minLevel);
+      toDiagnosticsNode(style: DiagnosticsTreeStyle.singleLine)
+          .toString(minLevel: minLevel);
 
   @override
   DiagnosticsNode toDiagnosticsNode({
@@ -139,9 +138,8 @@ mixin _$IntrinsicWidthModifier
 
   @override
   String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) =>
-      toDiagnosticsNode(
-        style: DiagnosticsTreeStyle.singleLine,
-      ).toString(minLevel: minLevel);
+      toDiagnosticsNode(style: DiagnosticsTreeStyle.singleLine)
+          .toString(minLevel: minLevel);
 
   @override
   DiagnosticsNode toDiagnosticsNode({

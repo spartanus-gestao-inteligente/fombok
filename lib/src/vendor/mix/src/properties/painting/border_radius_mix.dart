@@ -168,20 +168,18 @@ sealed class BorderRadiusGeometryMix<T extends BorderRadiusGeometry>
         a.merge(b) as B,
       (BorderRadiusMix a, BorderRadiusDirectionalMix b) =>
         BorderRadiusDirectionalMix.create(
-              topStart: a.$topLeft,
-              topEnd: a.$topRight,
-              bottomStart: a.$bottomLeft,
-              bottomEnd: a.$bottomRight,
-            ).merge(b)
-            as B,
+          topStart: a.$topLeft,
+          topEnd: a.$topRight,
+          bottomStart: a.$bottomLeft,
+          bottomEnd: a.$bottomRight,
+        ).merge(b) as B,
       (BorderRadiusDirectionalMix a, BorderRadiusMix b) =>
         BorderRadiusMix.create(
-              topLeft: a.$topStart,
-              topRight: a.$topEnd,
-              bottomLeft: a.$bottomStart,
-              bottomRight: a.$bottomEnd,
-            ).merge(b)
-            as B,
+          topLeft: a.$topStart,
+          topRight: a.$topEnd,
+          bottomLeft: a.$bottomStart,
+          bottomRight: a.$bottomEnd,
+        ).merge(b) as B,
     };
   }
 

@@ -327,18 +327,17 @@ void main() {
 
   group('the UI entrypoint carries the Flutter surface (0055)', () {
     test('lib/ui.dart imports Flutter widgets through its surface', () {
-        expect(
-          uiEdges.any((edge) => edge.uri.startsWith('package:flutter/')),
-          isTrue,
-        );
-        expect(
-          uiEdges.any(
-            (edge) => edge.uri == 'dart:ui' || edge.uri.startsWith('dart:ui/'),
-          ),
-          isTrue,
-        );
-      },
-    );
+      expect(
+        uiEdges.any((edge) => edge.uri.startsWith('package:flutter/')),
+        isTrue,
+      );
+      expect(
+        uiEdges.any(
+          (edge) => edge.uri == 'dart:ui' || edge.uri.startsWith('dart:ui/'),
+        ),
+        isTrue,
+      );
+    });
 
     test('lib/ui.dart exports the input widget and Mix without a static '
         'chaining extension', () {
@@ -438,22 +437,21 @@ void main() {
       expect(pubspec, contains('  flutter:\n    sdk: flutter'));
     });
 
-    test(
-      'the environment declares the resolution window of decision 0059, ten '
-      'stable releases behind the effective floor',
-      () {
-        final pubspec = File('pubspec.yaml').readAsStringSync();
+    test('the environment declares the resolution window of decision 0059, ten '
+        'stable releases behind the effective floor', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
 
-        expect(pubspec, contains("  sdk: '>=3.13.3 <4.0.0'"));
-        expect(pubspec, contains("  flutter: '>=3.47.4'"));
-        expect(File('example/pubspec.yaml').readAsStringSync(), contains(
-          "  sdk: '>=3.13.3 <4.0.0'",
-        ));
-        expect(File('example/pubspec.yaml').readAsStringSync(), contains(
-          "  flutter: '>=3.47.4'",
-        ));
-      },
-    );
+      expect(pubspec, contains("  sdk: '>=3.13.3 <4.0.0'"));
+      expect(pubspec, contains("  flutter: '>=3.47.4'"));
+      expect(
+        File('example/pubspec.yaml').readAsStringSync(),
+        contains("  sdk: '>=3.13.3 <4.0.0'"),
+      );
+      expect(
+        File('example/pubspec.yaml').readAsStringSync(),
+        contains("  flutter: '>=3.47.4'"),
+      );
+    });
   });
 }
 

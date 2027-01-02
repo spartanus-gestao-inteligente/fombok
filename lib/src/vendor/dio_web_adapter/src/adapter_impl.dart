@@ -80,7 +80,8 @@ class BrowserHttpClientAdapter implements HttpClientAdapter {
     // Detect configurations that will trigger a CORS preflight request so we
     // can warn the developer and enrich the eventual error message.
     // See https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS#simple_requests
-    final willRegisterUploadListener = requestStream != null &&
+    final willRegisterUploadListener =
+        requestStream != null &&
         (sendTimeout > Duration.zero || onSendProgress != null);
     final preflightReasons = collectCorsPreflightReasons(
       options,
@@ -124,7 +125,8 @@ class BrowserHttpClientAdapter implements HttpClientAdapter {
           xhr.status,
           headers: xhr.getResponseHeaders(),
           statusMessage: xhr.statusText,
-          isRedirect: xhr.status == 302 ||
+          isRedirect:
+              xhr.status == 302 ||
               xhr.status == 301 ||
               options.uri.toString() != xhr.responseURL,
         ),
@@ -133,31 +135,28 @@ class BrowserHttpClientAdapter implements HttpClientAdapter {
 
     Timer? connectTimeoutTimer;
     if (connectTimeout > Duration.zero) {
-      connectTimeoutTimer = Timer(
-        connectTimeout,
-        () {
-          connectTimeoutTimer = null;
-          if (completer.isCompleted) {
-            // connectTimeout is triggered after the fetch has been completed.
-            return;
-          }
-          // Only treat as connection timeout if headers have not been received.
-          // readyState < HEADERS_RECEIVED means the connection is not yet
-          // established, so this is a genuine connection timeout.
-          // If headers were already received, the receive timeout timer
-          // will handle the timeout instead.
-          if (xhr.readyState < web.XMLHttpRequest.HEADERS_RECEIVED) {
-            xhr.abort();
-            completer.completeError(
-              DioException.connectionTimeout(
-                requestOptions: options,
-                timeout: connectTimeout,
-              ),
-              StackTrace.current,
-            );
-          }
-        },
-      );
+      connectTimeoutTimer = Timer(connectTimeout, () {
+        connectTimeoutTimer = null;
+        if (completer.isCompleted) {
+          // connectTimeout is triggered after the fetch has been completed.
+          return;
+        }
+        // Only treat as connection timeout if headers have not been received.
+        // readyState < HEADERS_RECEIVED means the connection is not yet
+        // established, so this is a genuine connection timeout.
+        // If headers were already received, the receive timeout timer
+        // will handle the timeout instead.
+        if (xhr.readyState < web.XMLHttpRequest.HEADERS_RECEIVED) {
+          xhr.abort();
+          completer.completeError(
+            DioException.connectionTimeout(
+              requestOptions: options,
+              timeout: connectTimeout,
+            ),
+            StackTrace.current,
+          );
+        }
+      });
     }
 
     // This code is structured to call `xhr.upload.onProgress.listen` only when
@@ -167,8 +166,8 @@ class BrowserHttpClientAdapter implements HttpClientAdapter {
     // Upload progress events only get triggered if the request body exists,
     // so we can check it beforehand.
     if (requestStream != null) {
-      final xhrUploadProgressStream =
-          web.EventStreamProviders.progressEvent.forTarget(xhr.upload);
+      final xhrUploadProgressStream = web.EventStreamProviders.progressEvent
+          .forTarget(xhr.upload);
 
       if (connectTimeoutTimer != null) {
         xhrUploadProgressStream.listen((_) {
@@ -251,19 +250,16 @@ class BrowserHttpClientAdapter implements HttpClientAdapter {
       });
     }
 
-    xhr.onProgress.listen(
-      (event) {
-        if (connectTimeoutTimer != null) {
-          connectTimeoutTimer!.cancel();
-          connectTimeoutTimer = null;
-        }
-        watchReceiveTimeout();
-        if (options.onReceiveProgress != null) {
-          options.onReceiveProgress!(event.loaded, event.total);
-        }
-      },
-      onDone: () => stopWatchReceiveTimeout(),
-    );
+    xhr.onProgress.listen((event) {
+      if (connectTimeoutTimer != null) {
+        connectTimeoutTimer!.cancel();
+        connectTimeoutTimer = null;
+      }
+      watchReceiveTimeout();
+      if (options.onReceiveProgress != null) {
+        options.onReceiveProgress!(event.loaded, event.total);
+      }
+    }, onDone: () => stopWatchReceiveTimeout());
 
     xhr.onError.first.then((_) {
       connectTimeoutTimer?.cancel();

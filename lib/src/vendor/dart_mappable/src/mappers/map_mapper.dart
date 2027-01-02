@@ -36,7 +36,7 @@ class MapMapper<M extends Map> extends MapperBase<M>
   @override
   String stringify(M value, MappingContext context) =>
       '{${value.entries.map((e) => '${context.container.asString(e.key)}: '
-      '${context.container.asString(e.value)}').join(', ')}}';
+          '${context.container.asString(e.value)}').join(', ')}}';
 }
 
 class _MapDecoder<M extends Map> {

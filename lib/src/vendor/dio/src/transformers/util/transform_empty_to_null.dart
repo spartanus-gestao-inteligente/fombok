@@ -22,8 +22,12 @@ class _DefaultIfEmptyStreamSink implements EventSink<Uint8List> {
   _DefaultIfEmptyStreamSink(this._outputSink);
 
   /// Hard-coded constant for replacement value, "null"
-  static final Uint8List _nullUtf8Value =
-      Uint8List.fromList(const [110, 117, 108, 108]);
+  static final Uint8List _nullUtf8Value = Uint8List.fromList(const [
+    110,
+    117,
+    108,
+    108,
+  ]);
 
   final EventSink<Uint8List> _outputSink;
   bool _hasData = false;

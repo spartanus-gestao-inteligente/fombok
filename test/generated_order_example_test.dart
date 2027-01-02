@@ -7,9 +7,8 @@ import 'package:fombok/fombok_generated/fombok_registry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _springOrder() {
-  final text = File(
-    'test/fixtures/spring/order_payment_status.json',
-  ).readAsStringSync();
+  final text = File('test/fixtures/spring/order_payment_status.json')
+      .readAsStringSync();
   return Map<String, dynamic>.from(jsonDecode(text) as Map);
 }
 
@@ -30,7 +29,8 @@ void main() {
     });
 
     test('reads UPPER_SNAKE, title case and lower snake alike', () {
-      final codec = ExampleOrderModelPaymentStatusFombokCodec.ensureInitialized();
+      final codec =
+          ExampleOrderModelPaymentStatusFombokCodec.ensureInitialized();
       expect(codec.decodeWire('PENDING_PAYMENT'), PaymentStatus.pendingPayment);
       expect(codec.decodeWire('pending_payment'), PaymentStatus.pendingPayment);
       expect(codec.decodeWire('pendingPayment'), PaymentStatus.pendingPayment);
@@ -39,13 +39,15 @@ void main() {
     });
 
     test('unknown value falls back to fombokUnknown and round trips raw', () {
-      final codec = ExampleOrderModelPaymentStatusFombokCodec.ensureInitialized();
+      final codec =
+          ExampleOrderModelPaymentStatusFombokCodec.ensureInitialized();
       expect(codec.decodeWire('REFUND_PENDING'), PaymentStatus.fombokUnknown);
       expect(codec.encodeWire(PaymentStatus.fombokUnknown), 'REFUND_PENDING');
     });
 
     test('empty payload falls back to fombokUnknown', () {
-      final codec = ExampleOrderModelCustomerStandingFombokCodec.ensureInitialized();
+      final codec =
+          ExampleOrderModelCustomerStandingFombokCodec.ensureInitialized();
       expect(codec.decodeWire(''), CustomerStanding.fombokUnknown);
       expect(codec.encodeWire(CustomerStanding.fombokUnknown), '');
     });
@@ -140,7 +142,10 @@ void main() {
       expect(createdAt.type, FombokFieldType.date);
       expect(createdAt.datePattern, 'dd/MM/yyyy');
       expect(createdAt.parse('29/12/2026'), '2026-12-29');
-      expect(createdAt.format(FombokLocalDate.parse('2026-12-29')), '29/12/2026');
+      expect(
+        createdAt.format(FombokLocalDate.parse('2026-12-29')),
+        '29/12/2026',
+      );
     });
 
     test('the constraints of the model reach the descriptor', () {

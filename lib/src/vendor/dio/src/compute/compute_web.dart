@@ -1,10 +1,12 @@
 import 'dart:async';
 
-import 'package:fombok/src/vendor/dio_web_adapter/dio_web_adapter.dart' as web_adapter;
+import 'package:fombok/src/vendor/dio_web_adapter/dio_web_adapter.dart'
+    as web_adapter;
 
 import 'compute.dart' as c;
 
-export 'package:fombok/src/vendor/dio_web_adapter/dio_web_adapter.dart' show compute;
+export 'package:fombok/src/vendor/dio_web_adapter/dio_web_adapter.dart'
+    show compute;
 
 Future<R> computeWithTimeout<Q, R>(
   c.ComputeCallback<Q, R> callback,
@@ -12,11 +14,7 @@ Future<R> computeWithTimeout<Q, R>(
   String? debugLabel,
   Duration? timeout,
 }) async {
-  final result = web_adapter.compute(
-    callback,
-    message,
-    debugLabel: debugLabel,
-  );
+  final result = web_adapter.compute(callback, message, debugLabel: debugLabel);
   if (timeout == null || timeout <= Duration.zero) {
     return result;
   }

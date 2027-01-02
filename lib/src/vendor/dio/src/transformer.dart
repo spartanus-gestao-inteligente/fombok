@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:http_parser/http_parser.dart';
 
 import 'adapter.dart';
@@ -43,16 +44,12 @@ abstract class Transformer {
     Map<String, dynamic> map, [
     ListFormat listFormat = ListFormat.multi,
   ]) {
-    return encodeMap(
-      map,
-      (key, value) {
-        if (value == null) {
-          return key;
-        }
-        return '$key=${Uri.encodeQueryComponent(value.toString())}';
-      },
-      listFormat: listFormat,
-    );
+    return encodeMap(map, (key, value) {
+      if (value == null) {
+        return key;
+      }
+      return '$key=${Uri.encodeQueryComponent(value.toString())}';
+    }, listFormat: listFormat);
   }
 
   /// Deep encode the [Map<String, dynamic>] to a query parameter string.

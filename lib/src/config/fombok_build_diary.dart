@@ -85,12 +85,11 @@ class FombokBuildDiary {
   });
 
   /// Records a failed build with [errors].
-  factory FombokBuildDiary.failure(
-    Iterable<FombokBuildDiaryError> errors,
-  ) => FombokBuildDiary(
-    ok: false,
-    errors: List<FombokBuildDiaryError>.unmodifiable(errors),
-  );
+  factory FombokBuildDiary.failure(Iterable<FombokBuildDiaryError> errors) =>
+      FombokBuildDiary(
+        ok: false,
+        errors: List<FombokBuildDiaryError>.unmodifiable(errors),
+      );
 
   final int version;
 
@@ -167,12 +166,10 @@ class FombokBuildDiary {
   String toJsonString() {
     const encoder = JsonEncoder.withIndent('  ');
     return '${encoder.convert(<String, Object>{
-          'version': version,
-          'ok': ok,
-          'errors': <Map<String, Object?>>[
-            for (final error in errors) error.toJson(),
-          ],
-        })}\n';
+      'version': version,
+      'ok': ok,
+      'errors': <Map<String, Object?>>[for (final error in errors) error.toJson()],
+    })}\n';
   }
 
   /// Writes the diary of [projectRoot] atomically. Identical content is left

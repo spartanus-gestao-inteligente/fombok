@@ -31,8 +31,9 @@ mixin InheritedElementsMixin on MapperElement<ClassElement> {
       options.discriminatorKey ??
       superElement?.discriminatorKey;
 
-  late String? discriminatorValueCode =
-      annotation.getPropertyNode('discriminatorValue')?.toSource();
+  late String? discriminatorValueCode = annotation
+      .getPropertyNode('discriminatorValue')
+      ?.toSource();
 
   List<ClassElement> getSubClasses() {
     return annotation.value

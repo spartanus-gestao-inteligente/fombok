@@ -101,18 +101,21 @@ class FormData {
   /// contain only ASCII characters.
   String _headerForFile(MapEntry<String, MultipartFile> entry) {
     final file = entry.value;
-    String header = '$_contentDispositionKey'
+    String header =
+        '$_contentDispositionKey'
         ': form-data; name="${_browserEncode(entry.key)}"';
     if (file.filename != null) {
       header = '$header; filename="${_browserEncode(file.filename)}"';
     }
-    header = '$header$_rn'
+    header =
+        '$header$_rn'
         'content-type: ${file.contentType}';
     if (file.headers != null) {
       // append additional headers
       file.headers!.forEach((key, values) {
         for (final value in values) {
-          header = '$header$_rn'
+          header =
+              '$header$_rn'
               '$key: $value';
         }
       });
@@ -140,7 +143,8 @@ class FormData {
   int get length {
     int length = 0;
     for (final entry in fields) {
-      length += '--'.length +
+      length +=
+          '--'.length +
           _boundary.length +
           _rn.length +
           utf8.encode(_headerForField(entry.key, entry.value)).length +
@@ -149,7 +153,8 @@ class FormData {
     }
 
     for (final file in files) {
-      length += '--'.length +
+      length +=
+          '--'.length +
           _boundary.length +
           _rn.length +
           utf8.encode(_headerForFile(file)).length +
@@ -185,17 +190,22 @@ class FormData {
     }
 
     Future<void>(() async {
-      for (final file in files) {
-        writeUtf8('--$boundary$_rn');
-        writeUtf8(_headerForFile(file));
-        await writeStreamToSink<Uint8List>(file.value.finalize(), controller);
-        writeLine();
-      }
-    }).then((_) {
-      writeUtf8('--$boundary--$_rn');
-    }).whenComplete(() {
-      controller.close();
-    });
+          for (final file in files) {
+            writeUtf8('--$boundary$_rn');
+            writeUtf8(_headerForFile(file));
+            await writeStreamToSink<Uint8List>(
+              file.value.finalize(),
+              controller,
+            );
+            writeLine();
+          }
+        })
+        .then((_) {
+          writeUtf8('--$boundary--$_rn');
+        })
+        .whenComplete(() {
+          controller.close();
+        });
 
     return controller.stream;
   }

@@ -108,7 +108,8 @@ class FombokLocalDate implements Comparable<FombokLocalDate> {
   final int day;
 
   /// `yyyy-MM-dd`, the Spring wire form.
-  String toIso8601String() => '${year.toString().padLeft(4, '0')}-${_two(month)}-${_two(day)}';
+  String toIso8601String() =>
+      '${year.toString().padLeft(4, '0')}-${_two(month)}-${_two(day)}';
 
   /// Explicit opt-in conversion to a device zone [DateTime] at midnight.
   /// Never used implicitly by the codec.
@@ -253,7 +254,8 @@ class FombokLocalDateTime implements Comparable<FombokLocalDateTime> {
   final int microsecond;
 
   /// The date part.
-  FombokLocalDate get date => FombokLocalDate(year: year, month: month, day: day);
+  FombokLocalDate get date =>
+      FombokLocalDate(year: year, month: month, day: day);
 
   /// `yyyy-MM-ddTHH:mm:ss[.ffffff]`, with no zone and no shift.
   String toIso8601String() {
@@ -338,7 +340,9 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
         'received "$iso".',
       );
     }
-    final local = FombokLocalDateTime.parse(text.substring(0, match.end - match.group(8)!.length));
+    final local = FombokLocalDateTime.parse(
+      text.substring(0, match.end - match.group(8)!.length),
+    );
     final offsetText = match.group(8)!;
     return FombokOffsetDateTime(
       local: local,
@@ -370,7 +374,9 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
     final hours = int.parse(text.substring(1, 3));
     final minutes = int.parse(text.substring(4, 6));
     if (hours > 18 || minutes > 59 || (hours == 18 && minutes > 0)) {
-      throw FormatException('The offset "$text" is not a valid ISO-8601 offset.');
+      throw FormatException(
+        'The offset "$text" is not a valid ISO-8601 offset.',
+      );
     }
     return Duration(hours: sign * hours, minutes: sign * minutes);
   }
@@ -426,8 +432,7 @@ class FombokOffsetDateTime implements Comparable<FombokOffsetDateTime> {
 }
 
 /// Maps a [FombokLocalDateTime] to its ISO-8601 form without zone.
-class FombokLocalDateTimeMapper
-    extends SimpleMapper<FombokLocalDateTime> {
+class FombokLocalDateTimeMapper extends SimpleMapper<FombokLocalDateTime> {
   /// Creates the mapper for [FombokLocalDateTime].
   const FombokLocalDateTimeMapper();
 

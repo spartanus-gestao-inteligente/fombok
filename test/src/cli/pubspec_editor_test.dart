@@ -30,7 +30,10 @@ void main() {
   group('PubspecEditor', () {
     test('finds the replaced packages in every dependency section', () {
       final editor = PubspecEditor.parse(_sample);
-      expect(editor.allPackages, containsAll(['dart_mappable', 'dio', 'retrofit']));
+      expect(
+        editor.allPackages,
+        containsAll(['dart_mappable', 'dio', 'retrofit']),
+      );
       expect(editor.allPackages, contains('provider'));
       expect(editor.allPackages, contains('flutter'));
       expect(editor.allPackages, isNot(contains('sdk')));
@@ -115,14 +118,12 @@ dependencies:
   flutter:
     sdk: flutter
 ''';
-      final first = PubspecEditor.parse(
-        withoutBuildRunner,
-      ).ensureDevDependency('build_runner', '^2.17.1');
+      final first = PubspecEditor.parse(withoutBuildRunner)
+          .ensureDevDependency('build_runner', '^2.17.1');
       expect(first.changed, isTrue);
       expect(first.content, contains('  build_runner: ^2.17.1'));
-      final second = PubspecEditor.parse(
-        first.content,
-      ).ensureDevDependency('build_runner', '^2.17.1');
+      final second = PubspecEditor.parse(first.content)
+          .ensureDevDependency('build_runner', '^2.17.1');
       expect(second.changed, isFalse);
       expect(second.content, first.content);
     });

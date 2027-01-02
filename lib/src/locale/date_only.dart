@@ -110,18 +110,20 @@ class FombokDateOnly {
     final pattern = locale.datePattern;
     final separator = _separatorOf(pattern);
     final order = _orderOf(pattern);
-    final parts = order.map((token) {
-      switch (token) {
-        case 'yyyy':
-          return year.toString().padLeft(4, '0');
-        case 'MM':
-          return month.toString().padLeft(2, '0');
-        case 'dd':
-          return day.toString().padLeft(2, '0');
-        default:
-          return '';
-      }
-    }).toList(growable: false);
+    final parts = order
+        .map((token) {
+          switch (token) {
+            case 'yyyy':
+              return year.toString().padLeft(4, '0');
+            case 'MM':
+              return month.toString().padLeft(2, '0');
+            case 'dd':
+              return day.toString().padLeft(2, '0');
+            default:
+              return '';
+          }
+        })
+        .toList(growable: false);
     return parts.join(separator);
   }
 
@@ -194,9 +196,8 @@ class FombokDateOnly {
     return match?.group(0) ?? '/';
   }
 
-  static int _yearLengthOf(String pattern) => _orderOf(pattern).contains('yyyy')
-      ? 4
-      : 2;
+  static int _yearLengthOf(String pattern) =>
+      _orderOf(pattern).contains('yyyy') ? 4 : 2;
 
   /// Whether [other] is a [FombokDateOnly] with the same components.
   @override
@@ -218,11 +219,9 @@ class FombokDateOnly {
       '${day.toString().padLeft(2, '0')}';
 }
 
-
 /// Interop from the core local date to the locale date-only type.
 extension FombokLocalDateToDateOnly on FombokLocalDate {
   /// Converts this core local date into a [FombokDateOnly] with the same
   /// components.
-  FombokDateOnly toDateOnly() =>
-      FombokDateOnly(year, month, day);
+  FombokDateOnly toDateOnly() => FombokDateOnly(year, month, day);
 }

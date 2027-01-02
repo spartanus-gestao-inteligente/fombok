@@ -11,7 +11,10 @@ void main() {
 
     test('multi word camel case becomes upper snake', () {
       expect(fombokEnumWireName('pendingPayment'), 'PENDING_PAYMENT');
-      expect(fombokEnumWireName('awaitingDocumentReview'), 'AWAITING_DOCUMENT_REVIEW');
+      expect(
+        fombokEnumWireName('awaitingDocumentReview'),
+        'AWAITING_DOCUMENT_REVIEW',
+      );
     });
 
     test('acronym followed by a word splits at the boundary', () {
@@ -21,12 +24,18 @@ void main() {
 
   group('fombokIdentifierPrefixFor', () {
     test('builds an upper camel prefix from the source path', () {
-      expect(fombokIdentifierPrefixFor('lib/features/user/model.dart'),
-          'FeaturesUserModel');
-      expect(fombokIdentifierPrefixFor('lib/example/order_model.dart'),
-          'ExampleOrderModel');
-      expect(fombokLowerIdentifierPrefixFor('lib/example/order_model.dart'),
-          'exampleOrderModel');
+      expect(
+        fombokIdentifierPrefixFor('lib/features/user/model.dart'),
+        'FeaturesUserModel',
+      );
+      expect(
+        fombokIdentifierPrefixFor('lib/example/order_model.dart'),
+        'ExampleOrderModel',
+      );
+      expect(
+        fombokLowerIdentifierPrefixFor('lib/example/order_model.dart'),
+        'exampleOrderModel',
+      );
     });
   });
 

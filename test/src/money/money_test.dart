@@ -20,7 +20,14 @@ void main() {
     });
 
     test('two decimals round trip with zero precision loss', () {
-      for (final wire in ['0.01', '0.10', '0.29', '19.99', '1234.56', '1234567.89']) {
+      for (final wire in [
+        '0.01',
+        '0.10',
+        '0.29',
+        '19.99',
+        '1234.56',
+        '1234567.89',
+      ]) {
         expect(FombokMoney.parse(wire).toWireString(), wire);
       }
     });
@@ -45,8 +52,14 @@ void main() {
 
     test('aligns scales when comparing and combining', () {
       expect(FombokMoney.parse('12.5'), FombokMoney.parse('12.50'));
-      expect(FombokMoney.parse('12.5').hashCode, FombokMoney.parse('12.50').hashCode);
-      expect((FombokMoney.parse('12.5') + FombokMoney.parse('0.05')).toWireString(), '12.55');
+      expect(
+        FombokMoney.parse('12.5').hashCode,
+        FombokMoney.parse('12.50').hashCode,
+      );
+      expect(
+        (FombokMoney.parse('12.5') + FombokMoney.parse('0.05')).toWireString(),
+        '12.55',
+      );
     });
 
     test('refuses to combine different currencies', () {

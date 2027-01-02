@@ -97,8 +97,7 @@ class FombokSsn {
 
   /// Whether [other] is a FombokSsn with the same canonical value.
   @override
-  bool operator ==(Object other) =>
-      other is FombokSsn && other.value == value;
+  bool operator ==(Object other) => other is FombokSsn && other.value == value;
 
   /// Hash of the canonical value.
   @override

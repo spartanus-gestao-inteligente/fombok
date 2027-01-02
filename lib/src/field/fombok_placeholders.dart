@@ -76,11 +76,9 @@ String _phonePlaceholder(
   bool ddi,
   bool ddd,
   FombokPhoneType? type,
-) => fombokPhoneProfileFor(_localeOf(locale)).placeholder(
-  ddi: ddi,
-  ddd: ddd,
-  type: type,
-);
+) =>
+    fombokPhoneProfileFor(_localeOf(locale))
+        .placeholder(ddi: ddi, ddd: ddd, type: type);
 
 String _postalCodePlaceholder(String? locale) => switch (_localeOf(locale)) {
   FombokLocale.ptBr => '00000-000',

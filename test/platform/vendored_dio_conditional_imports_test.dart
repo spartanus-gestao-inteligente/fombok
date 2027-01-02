@@ -37,6 +37,9 @@ const List<String> _ioOnlyFiles = [
 String _read(String relativePath) =>
     File('$_vendoredDio/$relativePath').readAsStringSync();
 
+String _readFlat(String relativePath) =>
+    _read(relativePath).replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   group('the vendored Dio keeps its platform imports conditional', () {
     test('every web reachable file exists', () {
@@ -56,7 +59,8 @@ void main() {
           expect(
             source.contains(forbidden),
             isFalse,
-            reason: '$_vendoredDio/$file is reachable from a web build and '
+            reason:
+                '$_vendoredDio/$file is reachable from a web build and '
                 'must not carry $forbidden',
           );
         }
@@ -64,34 +68,51 @@ void main() {
     });
 
     test('the platform choice stays behind conditional imports', () {
-      final dio = _read('src/dio.dart');
+      final dio = _readFlat('src/dio.dart');
       expect(dio, contains("import 'dio/dio_for_native.dart'"));
       expect(
         dio,
         contains("if (dart.library.js_interop) 'dio/dio_for_browser.dart'"),
       );
-      expect(dio, contains("if (dart.library.html) 'dio/dio_for_browser.dart'"));
+      expect(
+        dio,
+        contains("if (dart.library.html) 'dio/dio_for_browser.dart'"),
+      );
 
-      final adapter = _read('src/adapter.dart');
-      expect(adapter, contains("if (dart.library.js_interop) 'adapters/browser_adapter.dart'"));
+      final adapter = _readFlat('src/adapter.dart');
       expect(
         adapter,
-        contains("if (dart.library.html) 'adapters/browser_adapter.dart' as adapter;"),
+        contains(
+          "if (dart.library.js_interop) 'adapters/browser_adapter.dart'",
+        ),
+      );
+      expect(
+        adapter,
+        contains(
+          "if (dart.library.html) 'adapters/browser_adapter.dart' as adapter;",
+        ),
       );
 
-      final multipart = _read('src/multipart_file.dart');
+      final multipart = _readFlat('src/multipart_file.dart');
       expect(
         multipart,
-        contains("if (dart.library.js_interop) 'multipart_file/browser_multipart_file.dart'"),
+        contains(
+          "if (dart.library.js_interop) 'multipart_file/browser_multipart_file.dart'",
+        ),
       );
 
-      final compute = _read('src/compute/compute.dart');
-      expect(compute, contains("if (dart.library.js_interop) 'compute_web.dart'"));
+      final compute = _readFlat('src/compute/compute.dart');
+      expect(
+        compute,
+        contains("if (dart.library.js_interop) 'compute_web.dart'"),
+      );
 
-      final mixin = _read('src/dio_mixin.dart');
+      final mixin = _readFlat('src/dio_mixin.dart');
       expect(
         mixin,
-        contains("if (dart.library.js_interop) 'progress_stream/browser_progress_stream.dart'"),
+        contains(
+          "if (dart.library.js_interop) 'progress_stream/browser_progress_stream.dart'",
+        ),
       );
     });
 
@@ -114,7 +135,9 @@ void main() {
           continue;
         }
         final relative = file.path
-            .substring(file.path.indexOf(_vendoredDio) + _vendoredDio.length + 1)
+            .substring(
+              file.path.indexOf(_vendoredDio) + _vendoredDio.length + 1,
+            )
             .replaceAll('\\', '/');
         unconditionalIo.add(relative);
       }
@@ -123,7 +146,8 @@ void main() {
       expect(
         unconditionalIo,
         unorderedEquals(_ioOnlyFiles),
-        reason: 'decision 0053: dart:io must appear only in the files a web '
+        reason:
+            'decision 0053: dart:io must appear only in the files a web '
             'build never reaches',
       );
     });
@@ -131,7 +155,9 @@ void main() {
     test('the browser adapter reaches the vendored web adapter package', () {
       expect(
         _read('src/dio/dio_for_browser.dart'),
-        contains('package:fombok/src/vendor/dio_web_adapter/dio_web_adapter.dart'),
+        contains(
+          'package:fombok/src/vendor/dio_web_adapter/dio_web_adapter.dart',
+        ),
       );
     });
   });

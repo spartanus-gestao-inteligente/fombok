@@ -67,11 +67,10 @@ class SuperParamElement extends ClassMapperParamElement {
 
   @override
   bool get isCovariant {
-    var isCov =
-        !parameter.library!.typeSystem.isAssignableTo(
-          superParameter.parameter.type,
-          parameter.type,
-        );
+    var isCov = !parameter.library!.typeSystem.isAssignableTo(
+      superParameter.parameter.type,
+      parameter.type,
+    );
     return isCov || superParameter.isCovariant;
   }
 

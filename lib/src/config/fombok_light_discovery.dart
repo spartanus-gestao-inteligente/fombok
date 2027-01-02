@@ -117,8 +117,7 @@ class FombokLightDiscovery {
       if (body == null) {
         continue;
       }
-      if (_hasPublicConstructor(body, name) &&
-          _hasPublicFieldOrGetter(body)) {
+      if (_hasPublicConstructor(body, name) && _hasPublicFieldOrGetter(body)) {
         return true;
       }
     }

@@ -32,8 +32,7 @@ void main() {
       p.join(root.path, '.dart_tool', 'fombok', 'build-diary.json'),
     );
     expect(file.existsSync(), isTrue);
-    final decoded =
-        jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    final decoded = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     expect(decoded['version'], fombokDiaryVersion);
     expect(decoded['ok'], isFalse);
     final rawErrors = (decoded['errors'] as List).cast<Map<String, dynamic>>();

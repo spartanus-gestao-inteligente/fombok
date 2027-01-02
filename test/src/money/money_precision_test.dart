@@ -271,7 +271,10 @@ void main() {
         BigInt.parse('12345678901234567890123456789012'),
       );
       expect(FombokMoney.parse(decoded['fee'] as String).isNegative, isTrue);
-      expect(FombokMoney.parse(decoded['overdraftLimit'] as String).isZero, isTrue);
+      expect(
+        FombokMoney.parse(decoded['overdraftLimit'] as String).isZero,
+        isTrue,
+      );
     });
   });
 }

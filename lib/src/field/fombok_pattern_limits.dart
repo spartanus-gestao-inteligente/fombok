@@ -110,7 +110,7 @@ bool fombokPatternHasNestedQuantifier(String pattern) {
           (quantifier != null && quantifier.isOptional);
       continue;
     }
-    if (char == '?' ) {
+    if (char == '?') {
       stack.last.hasOptional = true;
       i = _skipLazySuffix(pattern, i + 1);
       continue;
@@ -169,13 +169,25 @@ _PatternQuantifier? _quantifierAt(String pattern, int start) {
   }
   final char = pattern[start];
   if (char == '+') {
-    return _PatternQuantifier(end: start + 1, isRepeat: true, isOptional: false);
+    return _PatternQuantifier(
+      end: start + 1,
+      isRepeat: true,
+      isOptional: false,
+    );
   }
   if (char == '*') {
-    return _PatternQuantifier(end: start + 1, isRepeat: true, isOptional: false);
+    return _PatternQuantifier(
+      end: start + 1,
+      isRepeat: true,
+      isOptional: false,
+    );
   }
   if (char == '?') {
-    return _PatternQuantifier(end: start + 1, isRepeat: false, isOptional: true);
+    return _PatternQuantifier(
+      end: start + 1,
+      isRepeat: false,
+      isOptional: true,
+    );
   }
   if (char != '{') {
     return null;

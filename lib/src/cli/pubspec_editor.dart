@@ -8,7 +8,11 @@
 library;
 
 /// The three runtime packages that cannot coexist with Fombok (decision 0017).
-const List<String> fombokReplacedPackages = ['dart_mappable', 'retrofit', 'dio'];
+const List<String> fombokReplacedPackages = [
+  'dart_mappable',
+  'retrofit',
+  'dio',
+];
 
 /// The dev dependencies of the replaced libraries (decision 0060). The
 /// install removes them too and keeps `build_runner`, which Fombok uses.
@@ -166,7 +170,6 @@ class PubspecEditor {
     }
     return PubspecEditResult(editor.content, removed, added);
   }
-
 
   /// Whether [name] appears in a specific dependency section.
   bool hasIn(String sectionName, String name) =>

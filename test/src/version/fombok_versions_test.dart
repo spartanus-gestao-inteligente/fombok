@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('FombokVersions', () {
     test('floor error is the approved acrostic sentence', () {
-      final message = FombokVersions.floorError(required: '3.24', found: '3.10');
+      final message = FombokVersions.floorError(
+        required: '3.24',
+        found: '3.10',
+      );
       expect(
         message,
         'Flutter 3.24 upgrade; cannot keep your old 3.10 unsupported '

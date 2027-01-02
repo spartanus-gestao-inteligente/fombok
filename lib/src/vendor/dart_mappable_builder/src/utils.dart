@@ -62,11 +62,10 @@ Future<ArgumentList?> getAnnotationArguments(
   }
 
   var checker = TypeChecker.typeNamed(annotationType);
-  var annotation =
-      annotations.where((a) {
-        var type = a.elementAnnotation?.computeConstantValue()?.type;
-        return type != null && checker.isAssignableFromType(type);
-      }).firstOrNull;
+  var annotation = annotations.where((a) {
+    var type = a.elementAnnotation?.computeConstantValue()?.type;
+    return type != null && checker.isAssignableFromType(type);
+  }).firstOrNull;
   var arguments = annotation?.arguments;
   if (arguments != null) {
     return arguments;
@@ -174,10 +173,10 @@ DartObject? fieldAnnotation(FormalParameterElement param) {
 CaseStyle? caseStyleFromAnnotation(DartObject? obj) {
   return obj != null && !obj.isNull
       ? CaseStyle(
-        head: textTransformFromAnnotation(obj.read('head')),
-        tail: textTransformFromAnnotation(obj.read('tail')),
-        separator: obj.read('separator')?.toStringValue() ?? '',
-      )
+          head: textTransformFromAnnotation(obj.read('head')),
+          tail: textTransformFromAnnotation(obj.read('tail')),
+          separator: obj.read('separator')?.toStringValue() ?? '',
+        )
       : null;
 }
 

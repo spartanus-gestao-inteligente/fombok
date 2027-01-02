@@ -80,9 +80,8 @@ exclude:
 
     test('reports missing classes entries by stat', () {
       write('lib/models/user.dart', _plainModel);
-      FombokDiscoveryManifest(
-        files: const <String>['lib/models/user.dart'],
-      ).write(root);
+      FombokDiscoveryManifest(files: const <String>['lib/models/user.dart'])
+          .write(root);
       final config = FombokConfigParser.parse('''
 version: 1
 classes:
@@ -131,18 +130,16 @@ exclude:
         'lib/models/user.dart',
       ]);
       expect(resolved.discoveredPaths, resolved.enabledPaths);
-      expect(
-        resolved.eligiblePaths,
-        ['lib/models/legacy.dart', 'lib/models/status.dart', 'lib/models/user.dart'],
-      );
+      expect(resolved.eligiblePaths, [
+        'lib/models/legacy.dart',
+        'lib/models/status.dart',
+        'lib/models/user.dart',
+      ]);
     });
 
     test('a light scanner skips UI types, private names and static only '
         'classes', () {
-      expect(
-        FombokLightDiscovery.isLikelyEligibleSource(_plainModel),
-        isTrue,
-      );
+      expect(FombokLightDiscovery.isLikelyEligibleSource(_plainModel), isTrue);
       expect(
         FombokLightDiscovery.isLikelyEligibleSource(
           'enum Status { active, fombokUnknown }',
@@ -247,6 +244,9 @@ class Empty {
     expect(visited, contains('lib/src/cli/fombok_cli.dart'));
     expect(visited, contains('lib/src/config/fombok_config_resolver.dart'));
     expect(visited, contains('lib/src/config/fombok_light_discovery.dart'));
-    expect(visited, isNot(contains('lib/src/config/fombok_model_discovery.dart')));
+    expect(
+      visited,
+      isNot(contains('lib/src/config/fombok_model_discovery.dart')),
+    );
   });
 }

@@ -348,13 +348,22 @@ void main() {
             '06 11 22 33 44',
             'area 06, the two digit zone of the national numbering plan',
           ),
-          ('01 42 68 53 00', 'area 01, the two digit zone of the national numbering plan'),
+          (
+            '01 42 68 53 00',
+            'area 01, the two digit zone of the national numbering plan',
+          ),
           (
             '04 11 22 33 44',
             'area 04, the two digit zone of the national numbering plan',
           ),
-          ('05 11 22 33 44', 'area 05, the two digit zone of the national numbering plan'),
-          ('09 12 34 56 78', 'area 09, the two digit zone of the national numbering plan'),
+          (
+            '05 11 22 33 44',
+            'area 05, the two digit zone of the national numbering plan',
+          ),
+          (
+            '09 12 34 56 78',
+            'area 09, the two digit zone of the national numbering plan',
+          ),
         ],
         FombokLocale.ja: [
           ('03-1234-5678', 'area 3, Tokyo, the area code without the trunk 0'),

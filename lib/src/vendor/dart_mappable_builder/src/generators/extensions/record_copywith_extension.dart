@@ -46,8 +46,9 @@ extension RecordCopyWithMixin on MapperGenerator<RecordMapperElement> {
       implements.add('RecordCopyWith<\$R, $selfTypeParam>');
     }
 
-    var implementsStmt =
-        implements.isEmpty ? '' : ' implements ${implements.join(', ')}';
+    var implementsStmt = implements.isEmpty
+        ? ''
+        : ' implements ${implements.join(', ')}';
 
     output.write(
       ''

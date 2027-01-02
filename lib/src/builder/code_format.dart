@@ -7,9 +7,8 @@ import 'fombok_generation_exception.dart';
 /// compare it byte by byte.
 String formatGeneratedCode(String code, String sourcePath) {
   try {
-    return DartFormatter(
-      languageVersion: DartFormatter.latestLanguageVersion,
-    ).format(code);
+    return DartFormatter(languageVersion: DartFormatter.latestLanguageVersion)
+        .format(code);
   } on FormatterException catch (error) {
     throw FombokGenerationException(
       '$sourcePath: the generated code is not valid Dart, so it was not '

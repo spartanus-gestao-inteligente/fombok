@@ -81,10 +81,9 @@ class Field<T extends Object, V> {
     if (data != null) {
       options = DecodingOptions(data: data);
     }
-    var result =
-        opt || def != null
-            ? context.$dec<R?>(value[key], key, hook, options)
-            : context.$dec<R>(value[key], key, hook, options);
+    var result = opt || def != null
+        ? context.$dec<R?>(value[key], key, hook, options)
+        : context.$dec<R>(value[key], key, hook, options);
     return result ?? (def as R);
   }
 }

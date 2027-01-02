@@ -36,10 +36,7 @@ void main() {
         json['createdAtWithFraction'] as String,
       );
       expect(withFraction.microsecond, 123456);
-      expect(
-        withFraction.toIso8601String(),
-        '2026-12-29T14:30:15.123456',
-      );
+      expect(withFraction.toIso8601String(), '2026-12-29T14:30:15.123456');
     });
 
     test('rejects an offset so a naive value is never guessed', () {
@@ -90,8 +87,10 @@ void main() {
     });
 
     test('rejects a time part on a date only value', () {
-      expect(() => FombokLocalDate.parse('2026-12-31T00:00:00'),
-          throwsFormatException);
+      expect(
+        () => FombokLocalDate.parse('2026-12-31T00:00:00'),
+        throwsFormatException,
+      );
     });
   });
 
@@ -132,8 +131,14 @@ void main() {
   group('FombokDateOnly guards', () {
     test('an overlong numeric part returns null instead of throwing', () {
       final huge = '9' * 400;
-      expect(FombokDateOnly.tryParse('$huge/12/2026', FombokLocale.ptBr), isNull);
-      expect(FombokDateOnly.tryParse('12/$huge/2026', FombokLocale.ptBr), isNull);
+      expect(
+        FombokDateOnly.tryParse('$huge/12/2026', FombokLocale.ptBr),
+        isNull,
+      );
+      expect(
+        FombokDateOnly.tryParse('12/$huge/2026', FombokLocale.ptBr),
+        isNull,
+      );
       expect(FombokDateOnly.tryParse('12/12/$huge', FombokLocale.ptBr), isNull);
     });
 

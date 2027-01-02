@@ -8,5 +8,10 @@ abstract class ParseErrorLogger {
   /// - [stackTrace] is the stack trace of the error.
   /// - [options] are the options that were used to make the request.
   /// - [response] is the response that was received (optional).
-  void logError(Object error, StackTrace stackTrace, RequestOptions options, {Response? response});
+  void logError(
+    Object error,
+    StackTrace stackTrace,
+    RequestOptions options, {
+    Response? response,
+  });
 }

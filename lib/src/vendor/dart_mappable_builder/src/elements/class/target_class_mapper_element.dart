@@ -40,8 +40,9 @@ class TargetClassMapperElement extends ClassMapperElement
 
   late final String prefixedDecodingClassName = prefixedClassName;
 
-  late final String? customMappers =
-      annotation.getPropertyNode('includeCustomMappers')?.toSource();
+  late final String? customMappers = annotation
+      .getPropertyNode('includeCustomMappers')
+      ?.toSource();
 
   late final List<(String, List<String>)> customTypes = () {
     var types = <(String, List<String>)>[];
@@ -75,6 +76,7 @@ class TargetClassMapperElement extends ClassMapperElement
   late final bool shallowEncoding =
       annotation.value?.read('shallowEncoding')?.toBoolValue() ?? false;
 
-  late final bool? includeTypeId =
-      annotation.value?.read('includeTypeId')?.toBoolValue();
+  late final bool? includeTypeId = annotation.value
+      ?.read('includeTypeId')
+      ?.toBoolValue();
 }

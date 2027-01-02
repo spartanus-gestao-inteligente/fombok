@@ -236,7 +236,9 @@ void main() {
     test('reads the camel case enum of a Quarkus payload', () {
       final payload = Map<String, dynamic>.from(
         jsonDecode(
-          readProjectFile('$springFixtureFolder/../quarkus/order_payment_status.json'),
+          readProjectFile(
+            '$springFixtureFolder/../quarkus/order_payment_status.json',
+          ),
         ) as Map,
       );
       final order = OrderMapper.fromMap(payload);
@@ -255,7 +257,9 @@ void main() {
     test('reads the lower case enum of a Quarkus customer payload', () {
       final payload = Map<String, dynamic>.from(
         jsonDecode(
-          readProjectFile('$springFixtureFolder/../quarkus/customer_response.json'),
+          readProjectFile(
+            '$springFixtureFolder/../quarkus/customer_response.json',
+          ),
         ) as Map,
       );
       final codec =

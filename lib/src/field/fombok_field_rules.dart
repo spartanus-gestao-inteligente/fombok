@@ -18,6 +18,7 @@ import 'package:fombok/src/locale/phone/fombok_phone_profile.dart';
 import 'package:fombok/src/locale/phone/fombok_phone_type.dart';
 
 export '../locale/phone/fombok_phone_type.dart';
+
 import 'package:fombok/src/locale/postal_code.dart';
 import 'package:fombok/src/money/money.dart';
 
@@ -217,13 +218,7 @@ abstract final class FombokPhoneRule {
       final parsed = FombokPhoneNumber.tryParse(raw, locale: loc);
       return parsed?.national ?? raw;
     }
-    var candidates = _phoneCandidates(
-      raw,
-      loc,
-      ddi: ddi,
-      ddd: ddd,
-      type: type,
-    );
+    var candidates = _phoneCandidates(raw, loc, ddi: ddi, ddd: ddd, type: type);
     if (candidates.isEmpty && ddi) {
       // A stored value is the national digits; format it with the DDI
       // prefix for the initial value of the field.
@@ -268,13 +263,7 @@ abstract final class FombokPhoneRule {
     bool ddi = false,
     bool ddd = true,
     FombokPhoneType? type,
-  }) => validate(
-    raw,
-    locale: locale,
-    ddi: ddi,
-    ddd: ddd,
-    type: type,
-  ).isEmpty;
+  }) => validate(raw, locale: locale, ddi: ddi, ddd: ddd, type: type).isEmpty;
 
   /// Validates [value] for [locale] and the options, returning
   /// `phone.format`, `phone.invalid`, `phone.mobile` or `phone.landline`, or
