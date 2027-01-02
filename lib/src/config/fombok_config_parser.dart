@@ -202,13 +202,13 @@ class FombokConfigParser {
     if (!folderPath.startsWith('lib/')) {
       throw FombokConfigException(
         '$name: generate.folder "$folderPath" must live under lib/, so the '
-        'generated code is importable with a package: URI (decision 0034).',
+        'generated code is importable with a package: URI.',
       );
     }
     if (!RegExp(r'^[A-Za-z0-9_./-]+$').hasMatch(folderPath)) {
       throw FombokConfigException(
         '$name: generate.folder "$folderPath" may only contain letters, '
-        'digits, underscore, dot, slash and hyphen (decision 0069).',
+        'digits, underscore, dot, slash and hyphen.',
       );
     }
     return folderPath;
@@ -305,8 +305,7 @@ class FombokConfigParser {
           _hasOverrideForbiddenChar(valueText)) {
         throw FombokConfigException(
           '$where: override entries must not contain quotes (" or \') or '
-          'control characters. Use plain text for the wire key and value '
-          '(decision 0069).',
+          'control characters. Use plain text for the wire key and value.',
         );
       }
       result[key] = valueText;

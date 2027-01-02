@@ -285,7 +285,7 @@ class FombokSourceBuilder implements Builder {
       if (outputPath == null) {
         throw FombokGenerationException(
           '${entry.path} is an API client, but the build extension did not '
-          'declare an api output in $folder (decision 0067).',
+          'declare an api output in $folder.',
         );
       }
       await buildStep.writeAsString(AssetId(package, outputPath), content);
@@ -436,7 +436,7 @@ class FombokRegistryBuilder implements Builder {
     for (final conflict in resolved.excludedConflicts) {
       log.warning(
         'fombok.yaml: "$conflict" is listed in classes and also in exclude. '
-        'Exclude wins (decision 0043), so the file is not generated.',
+        'Exclude wins, so the file is not generated.',
       );
     }
 
@@ -445,7 +445,7 @@ class FombokRegistryBuilder implements Builder {
       throw FombokGenerationException(
         'fombok.yaml lists "$path" in classes, and it no longer resolves to a '
         'file. It was probably renamed, moved or deleted. Fix the entry and '
-        'run again (decision 0060).',
+        'run again.',
       );
     }
 
@@ -455,7 +455,7 @@ class FombokRegistryBuilder implements Builder {
       final clash = collisions.entries.first;
       throw FombokGenerationException(
         'Two files land on the same generated name "${clash.key}": '
-        '${clash.value.join(' and ')}. Rename one of them (decision 0039).',
+        '${clash.value.join(' and ')}. Rename one of them.',
       );
     }
 
@@ -464,7 +464,7 @@ class FombokRegistryBuilder implements Builder {
         throw FombokGenerationException(
           'fombok.yaml lists "$path", which no longer resolves to a file. It '
           'was probably renamed, moved or deleted. Fix the entry and run '
-          'again (decision 0039).',
+          'again.',
         );
       }
     }

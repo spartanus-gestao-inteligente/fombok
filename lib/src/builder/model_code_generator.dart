@@ -136,7 +136,7 @@ class FombokModelCodeGenerator {
       if (TypeChecker.typeNamed(FombokModel).hasAnnotationOf(element)) {
         throw FombokGenerationException(
           '$sourcePath: @FombokModel on enum ${element.name} is only valid on '
-          'a class (decision 0066). Remove the annotation or keep the enum '
+          'a class. Remove the annotation or keep the enum '
           'managed with @FombokEnum.',
         );
       }
@@ -146,7 +146,7 @@ class FombokModelCodeGenerator {
       if (TypeChecker.typeNamed(FombokEnum).hasAnnotationOf(element)) {
         throw FombokGenerationException(
           '$sourcePath: @FombokEnum on class ${element.name} is only valid on '
-          'an enum (decision 0065). Remove the annotation or apply it to the '
+          'an enum. Remove the annotation or apply it to the '
           'enum declaration.',
         );
       }
@@ -220,8 +220,8 @@ class FombokModelCodeGenerator {
           throw FombokGenerationException(
             '$sourcePath: override names "$key", which is not a member of an '
             'enum or a public field of a class of this file. The override '
-            'map maps enum members or class fields to their wire value '
-            '(decisions 0041 and 0043). Fix it in fombok.yaml.',
+            'map maps enum members or class fields to their wire value. '
+            'Fix it in fombok.yaml.',
           );
         }
         if (override[key]!.trim().isEmpty) {
@@ -355,7 +355,7 @@ class FombokModelCodeGenerator {
     if (generative.isEmpty) {
       throw FombokGenerationException(
         'Class $name in $sourcePath has no public constructor, so it cannot '
-        'be mapped (decision 0019). Add one or exclude the file in fombok.yaml.',
+        'be mapped. Add one or exclude the file in fombok.yaml.',
       );
     }
     final publicFields = element.fields
@@ -364,8 +364,7 @@ class FombokModelCodeGenerator {
     if (publicFields.isEmpty) {
       throw FombokGenerationException(
         'Class $name in $sourcePath has no public field, so it cannot be '
-        'mapped (decision 0019). Expose the fields or exclude the file in '
-        'fombok.yaml.',
+        'mapped. Expose the fields or exclude the file in fombok.yaml.',
       );
     }
   }

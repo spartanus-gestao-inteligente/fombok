@@ -67,9 +67,8 @@ String fombokEnumCodecCode(
     throw FombokGenerationException(
       '$sourcePath: enum $enumName must declare the member $fombokUnknownMemberName '
       'or carry @FombokEnum so an unknown back end value has a defined '
-      'behavior (decision 0041 and decision 0065). Add '
-      '"$fombokUnknownMemberName" to the enum, annotate the enum with '
-      '@FombokEnum, or remove the file from classes in fombok.yaml.',
+      'behavior. Add "$fombokUnknownMemberName" to the enum, annotate the '
+      'enum with @FombokEnum, or add the file to exclude in fombok.yaml.',
     );
   }
 

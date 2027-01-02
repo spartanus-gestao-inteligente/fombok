@@ -34,9 +34,8 @@ mixin ParamElementsMixin on MapperElement<ClassElement> {
         'parameters.\n\nThe following problematic parameters were detected:\n'
         '${unresolved.map((p) => '- ${p.parameter.name}: ${p.message}').join('\n')}\n\n'
         'Please make sure every constructor parameter can be resolved to a '
-        'field or getter.\nIf you think this is a bug with dart_mappable '
-        'and the listed parameters should be resolved correctly, please file '
-        'an issue here: https://github.com/schultek/dart_mappable/issues\n',
+        'field or getter.\nIf you think this is a bug in Fombok, please report '
+        'it at https://github.com/spartanus-gestao-inteligente/fombok/issues\n',
       );
     }
 

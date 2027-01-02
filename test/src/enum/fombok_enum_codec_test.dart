@@ -155,8 +155,7 @@ void main() {
                 error.toString().contains('NEW_BACKEND_VALUE') &&
                 error.toString().contains('OpenSample') &&
                 error.toString().contains('fombokUnknown') &&
-                error.toString().contains('nullable') &&
-                error.toString().contains('decision 0065'),
+                error.toString().contains('nullable'),
           ),
         ),
       );

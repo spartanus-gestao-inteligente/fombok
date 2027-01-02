@@ -87,7 +87,7 @@ String? fombokFieldTypeMismatch({
       : '${allowed.sublist(0, allowed.length - 1).join(', ')} or ${allowed.last}';
   return '$sourcePath: field "$className.$fieldName" carries @$annotation, '
       'which binds it to $expected, but its Dart type is $fieldType. Change '
-      'the field type or remove the annotation (decision 0035).';
+      'the field type or remove the annotation.';
 }
 
 /// The generated descriptor code of the annotated fields of one library.
@@ -176,7 +176,7 @@ class FombokFieldDescriptorGenerator {
             '$sourcePath: class $className has the annotated field '
             '"$fieldName", but the class does not carry @FombokModel. Add '
             '@FombokModel to $className so the short field annotations belong '
-            'to a Fombok managed model (decision 0066).',
+            'to a Fombok managed model.',
           );
         }
         descriptors.add(descriptor);
@@ -241,7 +241,7 @@ class FombokFieldDescriptorGenerator {
         if (bindingName != null) {
           throw FombokGenerationException(
             '$sourcePath: field "$className.$fieldName" carries both @$bindingName '
-            'and @${entry.key}. Keep one type binding per field (decision 0035).',
+            'and @${entry.key}. Keep one type binding per field.',
           );
         }
         bindingName = entry.key;
@@ -320,14 +320,14 @@ class FombokFieldDescriptorGenerator {
     if (localeField != null && localeField.isEmpty) {
       throw FombokGenerationException(
         '$sourcePath: @$bindingName on $className.$fieldName has an empty '
-        'localeField. Name another field of $className (decision 0072).',
+        'localeField. Name another field of $className.',
       );
     }
     if (localeField != null && !_validateFieldReference(field, localeField)) {
       throw FombokGenerationException(
         '$sourcePath: @$bindingName on $className.$fieldName references '
         'localeField "$localeField", but $className has no public field '
-        'with that name (decision 0072).',
+        'with that name.',
       );
     }
     final rawCurrencyField = binding
@@ -337,7 +337,7 @@ class FombokFieldDescriptorGenerator {
     if (currencyField != null && currencyField.isEmpty) {
       throw FombokGenerationException(
         '$sourcePath: @Money on $className.$fieldName has an empty '
-        'currencyField. Name another field of $className (decision 0072).',
+        'currencyField. Name another field of $className.',
       );
     }
     if (currencyField != null &&
@@ -345,7 +345,7 @@ class FombokFieldDescriptorGenerator {
       throw FombokGenerationException(
         '$sourcePath: @Money on $className.$fieldName references '
         'currencyField "$currencyField", but $className has no public field '
-        'with that name (decision 0072).',
+        'with that name.',
       );
     }
     final localeText = kind == 'phone' || kind == 'postalCode' || kind == 'date'
@@ -358,7 +358,7 @@ class FombokFieldDescriptorGenerator {
       throw FombokGenerationException(
         '$sourcePath: @$bindingName on $className.$fieldName names the locale '
         '"$localeText", which is not one of the six locales pt-BR, en, es, '
-        'fr, ja and zh (decision 0030).',
+        'fr, ja and zh.',
       );
     }
     final currency = kind == 'money'
@@ -386,7 +386,7 @@ class FombokFieldDescriptorGenerator {
       throw FombokGenerationException(
         '$sourcePath: @Date on $className.$fieldName cannot combine pattern '
         'with localeField. Keep the locale-driven pattern or remove '
-        'localeField (decision 0072).',
+        'localeField.',
       );
     }
     final datePattern = kind == 'date'
@@ -417,7 +417,7 @@ class FombokFieldDescriptorGenerator {
           throw FombokGenerationException(
             '$sourcePath: @Phone on $className.$fieldName has an unknown '
             'type "$name". Use FombokPhoneType.mobile or '
-            'FombokPhoneType.landline (decision 0078).',
+            'FombokPhoneType.landline.',
           );
         }
         phoneTypeName = name;
@@ -627,7 +627,7 @@ class FombokFieldDescriptorGenerator {
         '$sourcePath: @$annotationName on $className.$fieldName cannot '
         'combine message and messageBack: true. Keep message for a local '
         'message or use messageBack: true to show the back-end message, not '
-        'both (decision 0068).',
+        'both.',
       );
     }
     return message;
@@ -711,8 +711,7 @@ class FombokFieldDescriptorGenerator {
           'quantifier or ambiguous repetition (a repeated group repeated '
           'again, or a repeated group containing alternation or an optional '
           'item), which can freeze the UI isolate with a hostile input. '
-          'Rewrite the pattern without the ambiguous repetition (decision 0069 '
-          'and decision 0081).',
+          'Rewrite the pattern without the ambiguous repetition.',
         );
       }
       try {

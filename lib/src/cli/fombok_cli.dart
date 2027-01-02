@@ -454,7 +454,7 @@ Usage:
         _err.writeln(
           '$fombokConfigFileName lists "$path" in classes, and it no longer '
           'resolves to a file. It was probably renamed, moved or deleted. '
-          'Fix the entry and run again (decision 0060).',
+          'Fix the entry and run again.',
         );
       }
       return 66;

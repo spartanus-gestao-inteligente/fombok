@@ -282,7 +282,7 @@ classes:
               allOf(
                 contains('override'),
                 contains('control'),
-                contains('decision 0069'),
+                contains('plain text'),
               ),
             ),
           ),

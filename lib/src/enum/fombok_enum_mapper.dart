@@ -71,7 +71,7 @@ class FombokUnknownEnumValueException implements Exception {
   String toString() =>
       "Fombok: unknown wire value '$raw' for enum $enumType. Use a nullable "
       'field for the enum or add the optional fombokUnknown member to the '
-      'enum (decision 0065).';
+      'enum.';
 }
 
 /// The shared lookup table and raw string memory of both enum mappers.

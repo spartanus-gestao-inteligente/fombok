@@ -469,7 +469,7 @@ void main() {
         contains('int'),
         reason: 'The message has to name the type it found.',
       );
-      expect(result.output, contains('decision 0035'));
+      expect(result.output, contains('remove the annotation'));
       expect(
         project.hasGenerated(
           'validations/example__broken_customer.generated.dart',
@@ -540,7 +540,7 @@ void main() {
         expect(result.output, contains('lib/example/loose_model.dart'));
         expect(result.output, contains('LooseModel'));
         expect(result.output, contains('@FombokModel'));
-        expect(result.output, contains('decision 0066'));
+        expect(result.output, contains('Fombok managed model'));
         expect(
           project.hasGenerated(
             'validations/example__loose_model.generated.dart',
@@ -668,8 +668,7 @@ void main() {
       expect(result.output, contains('AmbiguousPattern.value'));
       expect(result.output, contains('@Pattern'));
       expect(result.output, contains('ambiguous repetition'));
-      expect(result.output, contains('decision 0069'));
-      expect(result.output, contains('decision 0081'));
+      expect(result.output, contains('Rewrite the pattern'));
       expect(
         project.hasGenerated(
           'validations/example__ambiguous_pattern.generated.dart',
@@ -714,7 +713,7 @@ void main() {
       expect(result.output, contains('@Email'));
       expect(result.output, contains('message'));
       expect(result.output, contains('messageBack'));
-      expect(result.output, contains('decision 0068'));
+      expect(result.output, contains('not both'));
       expect(
         project.hasGenerated(
           'validations/example__conflicting_email_message_back.generated.dart',
@@ -740,7 +739,7 @@ void main() {
       expect(result.output, contains('@NotNull'));
       expect(result.output, contains('message'));
       expect(result.output, contains('messageBack'));
-      expect(result.output, contains('decision 0068'));
+      expect(result.output, contains('not both'));
     });
   });
 
@@ -762,7 +761,7 @@ void main() {
       expect(result.output, contains('override'));
       expect(result.output, contains('quotes'));
       expect(result.output, contains('control'));
-      expect(result.output, contains('decision 0069'));
+      expect(result.output, contains('plain text'));
       expect(
         project.hasGenerated('models/example__override_target.generated.dart'),
         isFalse,
@@ -817,7 +816,7 @@ void main() {
       expect(result.output, contains('NestedPattern.value'));
       expect(result.output, contains('@Pattern'));
       expect(result.output, contains('nested quantifier'));
-      expect(result.output, contains('decision 0069'));
+      expect(result.output, contains('Rewrite the pattern'));
       expect(
         project.hasGenerated(
           'validations/example__nested_pattern.generated.dart',
@@ -985,9 +984,8 @@ void main() {
             'Decision 0041 requires the member, so the message has to '
             'name it.',
       );
-      expect(result.output, contains('decision 0041'));
       expect(result.output, contains('@FombokEnum'));
-      expect(result.output, contains('decision 0065'));
+      expect(result.output, contains('add the file to exclude'));
     });
 
     test(
@@ -1065,7 +1063,7 @@ void main() {
       expect(result.output, contains('@FombokEnum'));
       expect(result.output, contains('BrokenState'));
       expect(result.output, contains('enum'));
-      expect(result.output, contains('decision 0065'));
+      expect(result.output, contains('only valid on an enum'));
     });
   });
   _extraTests();

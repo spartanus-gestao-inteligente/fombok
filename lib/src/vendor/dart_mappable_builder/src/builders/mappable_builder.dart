@@ -42,9 +42,9 @@ class MappableBuilder implements Builder {
     } catch (e, st) {
       print(
         'An unexpected error occurred.\n'
-        'This is probably a bug in dart_mappable.\n'
+        'This is probably a bug in Fombok.\n'
         'Please report this here: '
-        'https://github.com/schultek/dart_mappable/issues\n\n'
+        'https://github.com/spartanus-gestao-inteligente/fombok/issues\n\n'
         'The error was:\n$e\n\n$st',
       );
       rethrow;
