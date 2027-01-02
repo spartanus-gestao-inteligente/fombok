@@ -3,7 +3,7 @@ name: fombok
 description: >-
   One meta-package for the Flutter data layer: annotations, mapper,
   validations, masks, graphical calendar and HTTP client.
-version: 1.0.1
+version: 1.0.2
 repository: https://github.com/spartanus-gestao-inteligente/fombok
 topics:
   - flutter

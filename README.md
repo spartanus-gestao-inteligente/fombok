@@ -147,10 +147,10 @@ still accepted for compatibility and ignored.
 
 ## Migration scenarios
 
-There are three adoption scenarios. Each one has its own starting point,
-sequence of commands and expected result. The old libraries (`dart_mappable`,
-`retrofit` and `dio` with their builders) are not kept in the project: the
-installer removes them and replaces them with Fombok.
+There are three adoption scenarios, each with its own starting point and
+sequence of commands. The old libraries (`dart_mappable`, `retrofit` and `dio`
+with their builders) are not kept in the project: the installer removes them
+and replaces them with Fombok.
 
 ### Scenario 1: New empty project
 
@@ -177,31 +177,143 @@ dart run fombok start -g
 
 The CLI warns about the legacy libraries and their builders, asks for
 confirmation and then removes `dart_mappable`, `retrofit`, `dio`,
-`dart_mappable_builder` and `retrofit_generator`. It also deletes the old
-generated files (`*.mapper.dart` and the Retrofit `*.g.dart` files), cleans
-`part` directives, imports and old annotations in the source files, writes
+`dart_mappable_builder` and `retrofit_generator`. It deletes the old generated
+files (`*.mapper.dart` and the Retrofit `*.g.dart` files), cleans `part`
+directives, imports and old annotations in the source files, writes
 `fombok.yaml` and `build.yaml`, and lists the files that still import
-`package:dio` so they can be migrated by hand. In this scenario the models and
-enums follow the Fombok annotations (`@FombokModel`, `@FombokEnum` with an
-optional `fombokUnknown` member for open enums), and the first build passes.
-The only remaining manual work is the `package:dio` imports listed at the end
-of the command output.
+`package:dio` so they can be migrated by hand.
+
+The simple CRUD test front (`usertest`, a Flutter client for a Spring Boot
+backend) followed this path. Its `fombok.yaml` keeps the infrastructure files
+out of generation:
+
+```yaml
+# fombok.yaml: Fombok configuration.
+version: 1
+
+exclude:
+  # Infrastructure files that are not models or @FombokApi clients.
+  - lib/api/api_exception.dart
+  - lib/api/api_services.dart
+  - lib/controllers
+
+# Enum-only files are discovered automatically and get their generated codec.
+classes: []
+
+generate:
+  folder: lib/fombok_generated   # where the generated code lives
+  mix: true                     # Mix and chaining generator family
+  client: true                  # API client generator (false keeps your own dio)
+
+generated_files_visible: false   # editor hiding only, never generation
+```
+
+A model uses `@FombokModel` and field annotations; the trimmed real
+`lib/models/user.dart`:
+
+```dart
+import 'package:fombok/fombok.dart';
+
+@FombokModel()
+class User {
+  final int? id;
+  final String name;
+
+  @Email()
+  final String email;
+
+  @Phone(localeField: 'locale')
+  final String phone;
+
+  @Cpf(optional: true)
+  final String? cpf;
+
+  @Date(localeField: 'locale')
+  final FombokLocalDate birthDate;
+
+  @Money(currencyField: 'currency', optional: true)
+  final FombokMoney? income;
+
+  final UserLocale? locale;
+  final Currency? currency;
+  final UserStatus? status;
+  final UserRole? role;
+}
+```
+
+An enum uses `@FombokEnum()`, as in `lib/models/user_status.dart`:
+
+```dart
+import 'package:fombok/fombok.dart' show FombokEnum;
+
+@FombokEnum()
+enum UserStatus { active, pendingPayment, blocked }
+```
+
+The HTTP contract uses `@FombokApi` with `@GET`, `@POST`, `@Path`, `@Body`
+and `@Query`, as in `lib/api/user_api.dart`:
+
+```dart
+import 'package:fombok/fombok.dart';
+
+import '../models/calendar_date_patch.dart';
+import '../models/user.dart';
+import '../models/user_request.dart';
+
+@FombokApi()
+abstract class UserApi {
+  @GET('/users')
+  Future<FombokPage<User>> listUsers({
+    @Query('page') required int page,
+    @Query('size') required int size,
+    @Query('sort') required String sort,
+  });
+
+  @GET('/users/{id}')
+  Future<User> getUser(@Path('id') int id);
+
+  @POST('/users')
+  Future<User> createUser(@Body() UserRequest body);
+
+  @PUT('/users/{id}')
+  Future<User> updateUser(@Path('id') int id, @Body() UserRequest body);
+
+  @PATCH('/users/{id}')
+  Future<User> patchUser(@Path('id') int id, @Body() CalendarDatePatch body);
+
+  @DELETE('/users/{id}')
+  Future<void> deleteUser(@Path('id') int id);
+}
+```
+
+In this scenario the first build passes: the project only had models and API
+enums, already using `@FombokModel` and `@FombokEnum()`. The only remaining
+manual work is the list of `package:dio` imports printed at the end of the
+command output.
 
 ### Scenario 3: Migration of a real production project
 
 A real production project has more code than models: UI enums, helpers,
-localization, repositories and files that are not data models. If the first
-`dart run fombok start -g` exits with code 1, that is not a library bug. Fombok
-discovers every public class and enum under `lib/`; when it finds a
+localization, views, repositories and files that are not data models. If the
+first `dart run fombok start -g` exits with code 1, that is not a library bug.
+Fombok discovers every public class and enum under `lib/`; when it finds a
 declaration it cannot map safely, it stops and lists the options instead of
-guessing.
+guessing. The migration is iterative:
 
-The production front (`company_front`) was migrated with configuration only,
-without changing any application logic. UI-only enums (`AppButtonVariantEnum`,
-`AppIconEnum`, `ListStateEnum`, `ProductReleaseEnum`, `VacancyAreaEnum`,
-`WorkModeEnum`) and non-data files (`lib/l10n`, `CepRepository`,
-`ProductListing`, `StatusContact`, `error_messages.dart` with `ValidationRule`)
-were added to `exclude:` in `fombok.yaml`:
+1. Run `dart run fombok start -g`.
+2. Read the error or the list of options printed by the CLI.
+3. Either add the file or folder to `exclude:` in `fombok.yaml`, or annotate a
+   backend enum with `@FombokEnum()`.
+4. Run `dart run fombok start -g` again and repeat until the command finishes
+   green.
+
+The command is always `dart run fombok start -g`; `fombok start -g` without
+`dart run` does not exist.
+
+#### Example
+
+A generic production project with `lib/data`, `lib/ui`, `lib/l10n` and helper
+files configures the exclusions and annotates its backend enum:
 
 ```yaml
 exclude:
@@ -218,28 +330,103 @@ exclude:
   - lib/ui/enums/work_mode_enum.dart
 ```
 
-Enums that come from the backend (`ApiErrorEnum`, `LoadStatusEnum`,
-`MancheteBlockEnum`, `TokenFailureEnum`) received `@FombokEnum()` so they use
-the open codec and an unknown value decodes to null, or a `fombokUnknown`
-member when the enum needs to preserve the raw value:
-
 ```dart
+import 'package:fombok/fombok.dart';
+
 @FombokEnum()
 enum ApiErrorEnum { badRequest, conflict, notFound, unknown }
 ```
 
-The procedure is iterative:
+#### Real migration
 
-1. Run `dart run fombok start -g`.
-2. Read the error or list of options printed by the CLI.
-3. Either add the file or folder to `exclude:` in `fombok.yaml`, or annotate
-   the backend enum with `@FombokEnum()` (plus `fombokUnknown` if needed).
-4. Run `dart run fombok start -g` again and repeat until the command finishes
-   green.
+The production front `company_front` was migrated with configuration only,
+without changing any application logic. Its complete `fombok.yaml`:
 
-The command is always `dart run fombok start -g`; `fombok start -g` without
-`dart run` does not exist. The manual `package:dio` imports listed at the end
-of the output are not handled by the installer and need separate treatment.
+```yaml
+version: 1
+
+exclude:
+  - lib/l10n
+  - lib/repositories/cep_repository.dart
+  - lib/views/product_listing.dart
+  - lib/views/status_notice.dart
+  - lib/views/components/error_messages.dart
+  - lib/enums/load_status_enum.dart
+  - lib/enums/token_failure_enum.dart
+  - lib/enums/product_release_enum.dart
+  - lib/enums/app_button_variant_enum.dart
+  - lib/enums/app_icon_enum.dart
+  - lib/enums/list_state_enum.dart
+
+classes: []
+
+generate:
+  folder: lib/fombok_generated
+  mix: false
+  client: true
+```
+
+The backend enums received `@FombokEnum()`, which uses the open codec so an
+unknown value decodes to null:
+
+`lib/enums/api_error_enum.dart`:
+
+```dart
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+enum ApiErrorEnum {
+  network,
+  unavailable,
+  unauthorized,
+  notFound,
+  validation,
+  conflict,
+  tooLarge,
+  server,
+  invalidResponse,
+  notFoundResource,
+  unknown,
+}
+```
+
+`lib/enums/manchete_block_enum.dart`:
+
+```dart
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+enum MancheteBlockEnum { paragraph, heading, quote }
+```
+
+`lib/enums/vacancy_area_enum.dart`:
+
+```dart
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+enum VacancyAreaEnum { technology, product, research, commercial, other }
+```
+
+`lib/enums/work_mode_enum.dart`:
+
+```dart
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+enum WorkModeEnum { remote, hybrid, onsite }
+```
+
+The real migration finished green with the generation output:
+
+```text
+Built with build_runner/aot in 8s; wrote 29 outputs.
+```
+
+Only `fombok.yaml` and the `@FombokEnum()` annotations were needed; no
+application logic changed. The manual `package:dio` imports listed at the end
+of the `dart run fombok start -g` output are not handled by the installer and
+remain for a later manual step.
 
 ## How it was applied in the reference application
 

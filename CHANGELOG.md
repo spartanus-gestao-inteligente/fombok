@@ -2,6 +2,13 @@
 
 Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at Spartanus Gestão Inteligente.
 
+## 1.0.2
+
+Documentation correction: updated the README migration section with the real
+`fombok.yaml` and annotated enum examples of the production migration, the
+correct file paths and enum classification, the real green build output, and
+the real code examples for the small CRUD scenario. No functional API changes.
+
 ## 1.0.1
 
 Metadata and quality update with no functional API changes: shortened the
