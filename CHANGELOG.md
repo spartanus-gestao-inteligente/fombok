@@ -4,10 +4,14 @@ Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at S
 
 ## 1.0.2
 
-Documentation correction: updated the README migration section with the real
-`fombok.yaml` and annotated enum examples of the production migration, the
-correct file paths and enum classification, the real green build output, and
-the real code examples for the small CRUD scenario. No functional API changes.
+Generation error messages were simplified to show only the error, the file and
+how to resolve the problem, without internal decision numbers or references to
+the old libraries. Documentation: updated the README migration section with the
+real `fombok.yaml` and annotated enum examples of the production migration,
+the correct file paths and enum classification, the real green build output,
+and the real code examples for the small CRUD scenario; expanded Scenario 1
+with the complete new project flow, the watcher outputs, the `lib/user.dart`
+example and the real error message behavior. No functional API changes.
 
 ## 1.0.1
 

@@ -154,17 +154,91 @@ and replaces them with Fombok.
 
 ### Scenario 1: New empty project
 
-A new project with no legacy libraries and no generated code needs one
-command:
+Create a new Flutter project and add Fombok from pub.dev:
+
+```sh
+flutter create my_app
+cd my_app
+flutter pub add fombok
+```
+
+Then run the installer once:
 
 ```sh
 dart run fombok start -g
 ```
 
-The command asks for confirmation, installs Fombok, writes `fombok.yaml` and
-`build.yaml`, runs the first generation pass and finishes without errors. The
-generated code appears under `lib/fombok_generated/` and the project works on
-the first run.
+The command installs `build_runner` and the dependencies, writes `fombok.yaml`
+and `build.yaml`, runs the first generation pass and exits with code 0. The
+initial output is only `lib/fombok_generated/fombok_registry.dart`:
+
+```text
+Built with build_runner/aot in 40s; wrote 1 output.
+Fombok is installed. Review fombok.yaml if you need to exclude something or adjust a file, then run "fombok start" to watch and regenerate on save.
+```
+
+Start the watcher in the foreground:
+
+```sh
+dart run fombok start
+```
+
+It prints:
+
+```text
+Starting the watcher. Keep this terminal open; Control C ends it.
+Generating... No files changed.
+```
+
+Create a file `lib/user.dart` with an enum and a model:
+
+```dart
+import 'package:fombok/fombok.dart';
+
+@FombokEnum()
+enum UserStatus { active, blocked }
+
+class User {
+  final int? id;
+  final String name;
+  final UserStatus? status;
+}
+```
+
+On save the watcher generates the enum codec, the model mapper and the
+updated registry by itself:
+
+```text
+Generated 3 files: lib/fombok_generated/enums/user.generated.dart
+lib/fombok_generated/fombok_registry.dart
+lib/fombok_generated/models/user.generated.dart
+```
+
+Edit `lib/user.dart` and add one field; the watcher regenerates only the
+affected file:
+
+```text
+Generated 1 file: lib/fombok_generated/models/user.generated.dart
+```
+
+If a saved file cannot be mapped, the watcher reports a clear message with
+the file and how to fix it, then keeps watching without stopping or looping.
+For an unannotated enum in `lib/broken_status.dart`:
+
+```text
+Generating... Error in lib/broken_status.dart: lib/broken_status.dart: enum BrokenStatus must declare the member fombokUnknown or carry @FombokEnum so an unknown back end value has a defined behavior. Add "fombokUnknown" to the enum, annotate the enum with @FombokEnum, or add the file to exclude in fombok.yaml.
+```
+
+After the file is fixed, generation resumes on the next save. A class with no
+public field reports:
+
+```text
+Class X in lib/x.dart has no public field, so it cannot be mapped. Expose the fields or exclude the file in fombok.yaml.
+```
+
+Press Control C in the terminal to stop the watcher. Generation error messages
+show only the error, the file and how to resolve it, with no internal decision
+numbers and no references to the old libraries.
 
 ### Scenario 2: New or small project that still uses the old libraries
 
@@ -308,7 +382,13 @@ guessing. The migration is iterative:
    green.
 
 The command is always `dart run fombok start -g`; `fombok start -g` without
-`dart run` does not exist.
+`dart run` does not exist. Generation error messages show only the error, the
+file and how to resolve it, without internal decision numbers. In the real
+migration an unannotated enum produces:
+
+```text
+Error in lib/foo_status.dart: lib/foo_status.dart: enum FooStatus must declare the member fombokUnknown or carry @FombokEnum so an unknown back end value has a defined behavior. Add "fombokUnknown" to the enum, annotate the enum with @FombokEnum, or add the file to exclude in fombok.yaml.
+```
 
 #### Example
 
