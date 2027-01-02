@@ -2,7 +2,7 @@
 
 Fombok is designed and maintained by Leandro Batista Dias, Product Engineer at Spartanus Gestão Inteligente.
 
-## 1.0.2
+## 2.0.0
 
 - Global back-end message translations (decision 0094):
   `generate.translations: true` in `fombok.yaml` makes `fombok start -g` and
